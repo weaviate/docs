@@ -52,7 +52,21 @@ Check out the Academy course [“Run Weaviate on Kubernetes”](https://docs.wea
 <details>
   <summary> An example of RBAC enabled on your Helm chart </summary>
 
+The chart enables anonymous access by default. Weaviate does not start with both anonymous access and RBAC enabled, so turn anonymous access off. Users also need a way to log in, such as API keys or OIDC. This example maps one API key to each root user.
+
 ```yaml
+authentication:
+  anonymous_access:
+    enabled: false
+  apikey:
+    enabled: true
+    allowed_keys:
+      - admin-user1-key
+      - admin-user2-key
+    users:
+      - admin_user1
+      - admin_user2
+
 authorization:
   rbac:
     enabled: true
@@ -66,17 +80,28 @@ authorization:
 <details>
 <summary> An example of admin lists implemented on your Helm chart (if not using RBAC)</summary>
 
+Nest `admin_list` under `authorization`. Helm ignores a top-level `admin_list` key without an error, and the cluster stays open to anonymous users. Turn anonymous access off and give each listed user a way to log in. This example maps one API key to each listed user.
+
 ```yaml
-admin_list:
-  enabled: true
-  users:
-    - admin_user1
-    - admin_user2
-    - api-key-user-admin
-  read_only_users:
-    - readonly_user1
-    - readonly_user2
-    - api-key-user-readOnly
+authentication:
+  anonymous_access:
+    enabled: false
+  apikey:
+    enabled: true
+    allowed_keys:
+      - admin-plainText-API-Key
+      - readOnly-plainText-API-Key
+    users:
+      - api-key-user-admin
+      - api-key-user-readOnly
+
+authorization:
+  admin_list:
+    enabled: true
+    users:
+      - api-key-user-admin
+    read_only_users:
+      - api-key-user-readOnly
 ```
 
 [Admin List Configuration](/deploy/configuration/authorization.md#admin-list-kubernetes)
