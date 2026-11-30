@@ -9,28 +9,28 @@ const client: WeaviateClient = await weaviate.connectToLocal({
     port: 8580,
     grpcPort: 50551,
     // START AdminClient
-    authCredentials: new weaviate.ApiKey("user-a-key")
+    authCredentials: new weaviate.ApiKey("root-user-key")
 })
 // END AdminClient
 
-// TODO: Remove if not used
-const customUserClient: WeaviateClient = await weaviate.connectToLocal({
-    port: 8580,
-    grpcPort: 50551,
-    authCredentials: new weaviate.ApiKey("user-b-key")
-})
-
 const allRolesCheck = await client.roles.listAll()
 
-for await (const [key, value] of Object.entries(allRolesCheck)) {
-    if (!["viewer", "root", "admin"].includes(key)) {
+for (const key of Object.keys(allRolesCheck)) {
+    try {
         await client.roles.delete(key)
+    } catch (e: any) {
+        // Built-in roles (viewer, root, admin, read-only, ...) cannot be deleted
+        if (!(e.code == 400 && String(e.message).includes("built-in role"))) throw e
     }
 }
 
-// Todo: This will be added in upcoming release
+// The role assignment examples below use this DB user
+await client.users.db.delete("user-b")  // delete if exists
+await client.users.db.create("user-b")
+
+// Weaviate rejects a role without permissions (422), so the call stays commented out
 // START CreateRole
-await client.roles.create("testRole")
+// await client.roles.create("testRole")
 // END CreateRole
 
 // START AddClusterPermission // START AddManageRolesPermission // START AddCollectionsPermission // START AddTenantPermission // START AddDataObjectPermission // START AddBackupPermission // START AddNodesPermission // START AddRoles // START RemovePermissions
@@ -58,7 +58,7 @@ await client.roles.delete("testRole")
 // START AddManageUsersPermission
 
 const userPermission = permissions.users({
-    user: "testRole",  // Applies to all users starting with "testUser"
+    user: "testUser*",  // Applies to all users starting with "testUser"
     assignAndRevoke: true,  // Allow assigning and revoking roles to and from users
     read: true,  // Allow reading user info
 })
@@ -88,7 +88,7 @@ await client.roles.create("testRole", collectionPermissions)
 const getCollectionPermissions = await client.roles.byName("testRole")
 
 if (getCollectionPermissions) {
-    assert.equal((getCollectionPermissions.dataPermissions.some(
+    assert.equal((getCollectionPermissions.collectionsPermissions.some(
         permission => permission.collection == "TargetCollection*"
     )), true)
 }
@@ -113,12 +113,12 @@ await client.roles.create("testRole", AddTenantPermissions)
 const getTenantCollection = await client.roles.byName("testRole")
 
 if (getTenantCollection) {
-    assert.equal((getTenantCollection.dataPermissions.some(
+    assert.equal((getTenantCollection.tenantsPermissions.some(
         permission => permission.collection == "TargetCollection*"
     )), true)
 }
 
-client.roles.delete("testRole")
+await client.roles.delete("testRole")
 
 // START AddDataObjectPermission
 
@@ -161,7 +161,7 @@ await client.roles.create("testRole", backupsPermissions)
 const getBackupsPermissions = await client.roles.byName("testRole")
 
 if (getBackupsPermissions) {
-    assert.equal((getBackupsPermissions.dataPermissions.some(
+    assert.equal((getBackupsPermissions.backupsPermissions.some(
         permission => permission.collection == "TargetCollection*"
     )), true)
 }
@@ -207,7 +207,7 @@ await client.roles.create("testRole", verboseNodePermissions)  // or `minimalNod
 const getNodePermissions = await client.roles.byName("testRole")
 
 if (getNodePermissions) {
-    assert.equal((getNodePermissions.dataPermissions.some(
+    assert.equal((getNodePermissions.nodesPermissions.some(
         permission => permission.collection == "TargetCollection*"
     )), true)
 }
@@ -240,7 +240,7 @@ if (getAliasPermissions) {
     )), true)
 }
 
-client.roles.delete("testRole")
+await client.roles.delete("testRole")
 
 // START AddReplicationsPermission
 // todo
@@ -258,21 +258,13 @@ const replicationPermissions = [
 await client.roles.create("testRole", replicationPermissions)
 // END AddReplicationsPermission
 
-const getReplicationPermissions = client.roles.byName("testRole")
+const getReplicationPermissions = await client.roles.byName("testRole")
 
-// assert any(
-//     permission.collection == "TargetCollection*" and
-//     permission.shard == "TargetShard*"
-//     for permission in permissions.replicate_permissions
-// )
-
-if (getAliasPermissions) {
-    assert.equal((getAliasPermissions.aliasPermissions.some(
-        permission => permission.alias == "TargetAlias*"
+if (getReplicationPermissions) {
+    assert.equal((getReplicationPermissions.replicatePermissions.some(
+        permission => permission.collection == "TargetCollection*" && permission.shard == "TargetShard*"
     )), true)
 }
-
-// todo
 
 await client.roles.delete("testRole")
 
@@ -301,14 +293,14 @@ const additionalDataPermissions = [
     }),
 ]
 
-client.roles.addPermissions("testRole", additionalDataPermissions)
+await client.roles.addPermissions("testRole", additionalDataPermissions)
 // END AddRoles
 
 // START AssignRole
 await client.users.assignRoles(["testRole", "viewer"], "user-b")
 // END AssignRole
 assert.equal((Object.keys(await client.users.getAssignedRoles("user-b")).some(
-    role => role == "viewer*"
+    role => role == "viewer"
 )), true)
 
 assert.equal((Object.keys(await client.users.getAssignedRoles("user-b")).some(
@@ -355,7 +347,7 @@ for (const users of assignedUsers) {
 }
 // END AssignedUsers
 assert.equal(assignedUsers.some(
-    role => role.id == "custom-user"
+    role => role.id == "user-b"
 ), true)
 
 // START ListAllRoles
@@ -386,7 +378,7 @@ await client.roles.removePermissions("testRole", permissionsToRemove)
 // END RemovePermissions
 
 // START RevokeRoles
-await client.users.revokeRoles("user-b", "testRole")
+await client.users.revokeRoles("testRole", "user-b")
 // END RevokeRoles
 assert.equal((Object.keys(await client.users.getAssignedRoles("user-b")).some(
     role => role == "testRole"
@@ -396,5 +388,9 @@ assert.equal((Object.keys(await client.users.getAssignedRoles("user-b")).some(
 await client.roles.delete("testRole")
 // END DeleteRole
 
-client.close()
-customUserClient.close()
+assert.equal(await client.roles.exists("testRole"), false)
+// With OIDC on, the legacy assignRoles above also gave the OIDC user-b "viewer"
+await client.users.oidc.revokeRoles("viewer", "user-b")
+await client.users.db.delete("user-b")
+
+await client.close()
