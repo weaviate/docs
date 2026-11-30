@@ -29,6 +29,9 @@ services:
       EXPORT_ENABLED: 'true'
       EXPORT_DEFAULT_PATH: '/var/lib/weaviate/exports'
       WEAVIATE_PREVIEW_NESTED_FILTERING: 'on'
+      # kagome_ja properties are rejected unless the tokenizer is enabled
+      # (manage-collections.tokenizer-user-dict.py)
+      ENABLE_TOKENIZER_KAGOME_JA: 'true'
   text2vec-transformers:
     image: cr.weaviate.io/semitechnologies/transformers-inference:sentence-transformers-multi-qa-MiniLM-L6-cos-v1
   ollama:

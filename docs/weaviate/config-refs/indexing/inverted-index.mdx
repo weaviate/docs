@@ -248,7 +248,8 @@ Part of `invertedIndexConfig`. Added in `v1.34.1`. Sets a per-collection user di
     {
       "tokenizer": "kagome_ja",
       "replacements": [
-        { "source": "関西国際空港", "target": "関西 国際 空港" }
+        { "source": "東京スカイツリー", "target": "東京 スカイツリー" },
+        { "source": "スカイツリー", "target": "スカイツリー" }
       ]
     }
   ]
@@ -259,8 +260,16 @@ Part of `invertedIndexConfig`. Added in `v1.34.1`. Sets a per-collection user di
 
 Each entry sets one tokenizer, and a tokenizer may appear only once. `source` is the term as it appears in the text, and `target` is how that term should be segmented, with a space between tokens. Both fields are required, and each `source` must be unique within the entry.
 
+In the example, `kagome_ja` would otherwise split `東京スカイツリー` (Tokyo Skytree) into `東京`, `スカイ` and `ツリー`, so a keyword search for `ツリー` ("tree") would match it. Query text is tokenized with the same dictionary, which is why `スカイツリー` also has its own entry: a search for it would otherwise be split too and miss the indexed token.
+
+To set a user dictionary with a client library, see [Manage collections: Set a tokenizer user dictionary](../../manage-collections/inverted-index.mdx#set-a-tokenizer-user-dictionary).
+
 :::caution Existing data is not re-tokenized
 Changing a user dictionary does not re-tokenize data that is already indexed. The new segmentation applies only to objects written after the change. To apply it to existing objects, re-import them.
+:::
+
+:::caution Use Weaviate `v1.38.8` or later with `kagome_ja`
+On Weaviate versions before `v1.38.8`, inserting or searching `kagome_ja` text in a collection that has a `kagome_ja` user dictionary can hang. `kagome_kr` is not affected.
 :::
 
 #### `indexTimestamps`
