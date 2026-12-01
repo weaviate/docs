@@ -116,6 +116,12 @@ For more code examples, check out the [How-to manuals & Guides](../../guides.mdx
 
 The Python client library provides a synchronous API by default through the `WeaviateClient` class, which is covered on this page. An asynchronous API is also available through the `WeaviateAsyncClient` class (from `weaviate-client` `v4.7.0` and up). See the [async client API page](./async.md) for further details.
 
+## Web client (`weaviate-client-web`)
+
+`weaviate-client-web` runs the async client under [Pyodide](https://pyodide.org/), in browsers and notebooks such as [marimo](https://marimo.io/). It connects over gRPC-Web on the HTTP(S) port.
+
+For install steps and browser notes, see [Web client](./web-client.mdx).
+
 ## Releases
 
 Go to the [GitHub releases page](https://github.com/weaviate/weaviate-python-client/releases) to see the history of the Python client library releases and change logs.
