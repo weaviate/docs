@@ -816,6 +816,7 @@ const sidebars = {
           },
           items: [
             "weaviate/client-libraries/python/async",
+            "weaviate/client-libraries/python/web-client",
             "weaviate/client-libraries/python/notes-best-practices",
             {
               type: "link",
