@@ -5,11 +5,11 @@ description: "Browse collections and run keyword, semantic, hybrid, and aggregat
 image: og/wcd/user_guides.jpg
 ---
 
-The Explorer tool is a graphical interface for working with the data in a Weaviate Cloud cluster. Browse [collections](/weaviate/concepts/data.md#collections), examine [objects](/weaviate/concepts/data.md#data-object-concepts), inspect metadata and vectors, and run keyword, semantic, hybrid, and aggregation searches, all without writing a query.
+The Explorer tool is a graphical interface for working with the data in a Weaviate Cloud database. Browse [collections](/weaviate/concepts/data.md#collections), examine [objects](/weaviate/concepts/data.md#data-object-concepts), inspect metadata and vectors, and run keyword, semantic, hybrid, and aggregation searches, all without writing a query.
 
 :::info Moving from the Query tool
 
-The Query tool was removed from the Weaviate Cloud console on **September 14, 2026**. Nothing changes for your clusters. This is console tooling only, so they keep running exactly as they are, with no downtime and nothing you need to do on your end.
+The Query tool was removed from the Weaviate Cloud console on **September 14, 2026**. Nothing changes for your databases. This is console tooling only, so they keep running exactly as they are, with no downtime and nothing you need to do on your end.
 
 The Explorer tool covers the everyday Query tool tasks without writing a query: [keyword](#keyword-search), [semantic](#semantic-search), and [hybrid](#hybrid-search) search, [aggregations](#aggregate), [filters](#filter-and-sort), and [inference keys](#inference-keys). For anything beyond that, use a [client library](/weaviate/client-libraries/index.mdx) to query your data from your application code.
 
@@ -51,13 +51,13 @@ The Explorer tool is available for collections that are hosted in Weaviate Cloud
   <summary>Open the Explorer tool step by step</summary>
 
 1. Open the [Weaviate Cloud console](/go/console?utm_content=cloud).
-2. Select a cluster from the list.
+2. Select a database from the list.
 3. Select the `Explorer` tool from the left sidebar.
 4. Select a collection to see its objects.
 
 </details>
 
-If you don't see any available clusters, click the `+` button next to the `CLUSTER` label in the left sidebar, and follow the steps to [create a new cluster](/cloud/manage-clusters/create).
+If you don't see any available databases, click the `+` button next to the `CLUSTER` {/* TODO(Ivan): console label, confirm after the console rename ships */} label in the left sidebar, and follow the steps to [create a new database](/cloud/manage-clusters/create).
 
 To review how the collection itself is configured, click the `View collection details` button in the page header.
 

@@ -1,24 +1,24 @@
 ---
-title: Create a cluster
+title: Create a database
 sidebar_position: 2
-description: "Step-by-step guide to create and configure new free or Shared Cloud clusters."
+description: "Step-by-step guide to create and configure new free or Shared Cloud databases."
 image: og/wcd/user_guides.jpg
 ---
 
-[Weaviate Cloud (WCD)](/go/console?utm_content=cloud) provides two cluster types.
+[Weaviate Cloud (WCD)](/go/console?utm_content=cloud) provides two database types.
 
-- **[Free clusters](#free-clusters)**: Free clusters are free forever and need no credit card, which makes them the easiest way to get started. They are perfect for learning, hobby projects, and small workloads, and you can upgrade to a paid plan at any time without losing your data. See the [free tier allowance](#free-tier-allowance) below.
-- **[Shared Cloud clusters](#shared-cloud-clusters)**: Shared Cloud clusters are robust, paid clusters designed for production use.
+- **[Free databases](#free-clusters)**: Free databases are free forever and need no credit card, which makes them the easiest way to get started. They are perfect for learning, hobby projects, and small workloads, and you can upgrade to a paid plan at any time without losing your data. See the [free tier allowance](#free-tier-allowance) below.
+- **[Shared Cloud databases](#shared-cloud-clusters)**: Shared Cloud databases are robust, paid databases designed for production use.
 
-When you log into the Weaviate Cloud web console, you land on the [Overview](/cloud/console-overview) page. The `Database` card lists your clusters, and the `CLUSTER` selector in the left sidebar switches between them. A new account has no clusters yet.
+When you log into the Weaviate Cloud web console, you land on the [Overview](/cloud/console-overview) page. The `Database` card lists your databases, and the `CLUSTER` {/* TODO(Ivan): console label, confirm after the console rename ships */} selector in the left sidebar switches between them. A new account has no databases yet.
 
-You can also create a free cluster from a terminal or an AI coding agent with the [wcloud CLI](/cloud/manage-clusters/cli).
+You can also create a free database from a terminal or an AI coding agent with the [wcloud CLI](/cloud/manage-clusters/cli).
 
-## Free clusters
+## Free databases {#free-clusters}
 
-Free clusters are the easiest way to start building with Weaviate. They are free forever, need no credit card, and are ideal for learning, hobby projects, and small workloads. Each user can create one free cluster, and you can upgrade to a paid plan at any time without losing your data.
+Free databases are the easiest way to start building with Weaviate. They are free forever, need no credit card, and are ideal for learning, hobby projects, and small workloads. Each user can create one free database, and you can upgrade to a paid plan at any time without losing your data.
 
-The free tier includes an allowance for the database, [Weaviate Embeddings](/cloud/embeddings/index.md), and the [Query Agent](/query-agent/index.md). The create-cluster form shows the current allowance as you create the cluster.
+The free tier includes an allowance for the database, [Weaviate Embeddings](/cloud/embeddings/index.md), and the [Query Agent](/query-agent/index.md). The create-database form shows the current allowance as you create the database.
 
 ### Free tier allowance {#free-tier-allowance}
 
@@ -26,7 +26,7 @@ As of September 2026. The [pricing page](https://weaviate.io/pricing) is the aut
 
 | Resource | Allowance |
 | :-- | :-- |
-| Clusters | 1 free cluster per user, always free |
+| Databases | 1 free database per user, always free |
 | Object limit | 100,000 objects |
 | Collections | 1 |
 | Tenants | Up to 3 |
@@ -62,38 +62,38 @@ As of September 2026. The [pricing page](https://weaviate.io/pricing) is the aut
 <br />
 
 <details>
-    <summary>Steps to create a free cluster</summary>
+    <summary>Steps to create a free database</summary>
 
-To create a free cluster, follow these steps:
+To create a free database, follow these steps:
 
-1. Click the `+` button next to the `CLUSTER` label in the left sidebar.
+1. Click the `+` button next to the `CLUSTER` {/* TODO(Ivan): console label, confirm after the console rename ships */} label in the left sidebar.
 2. Select the `Free` option.
-3. Choose a name for your cluster.
-4. The [optimization profile](#optimization-profile) is set to `Cost Optimized` for free clusters.
+3. Choose a name for your database.
+4. The [optimization profile](#optimization-profile) is set to `Cost Optimized` for free databases.
 5. Configure the `Advanced configuration` settings if needed (AWS region, auto schema generation, and CORS settings).
-6. Click the `Create cluster` button.
+6. Click the `Create database` button.
 
-#### Advanced cluster configuration
+#### Advanced database configuration {#advanced-cluster-configuration}
 
 The following advanced configuration settings are available:
 
-- AWS region. Free clusters run on AWS, and you select the region.
+- AWS region. Free databases run on AWS, and you select the region.
 - [`Enable auto schema generation`](/weaviate/config-refs/collections#auto-schema)
 - `Allow all CORS origins`
 
-The [MCP server](/weaviate/configuration/mcp-server#weaviate-cloud) is always enabled on Weaviate Cloud clusters. The `Enable MCP Read-Only` switch, which restricts it to its read tools, is off by default (so the write tool is available) and is not part of the free cluster creation form. Set it after creation from the cluster's `Advanced configuration`, no restart needed.
+The [MCP server](/weaviate/configuration/mcp-server#weaviate-cloud) is always enabled on Weaviate Cloud databases. The `Enable MCP Read-Only` switch, which restricts it to its read tools, is off by default (so the write tool is available) and is not part of the free database creation form. Set it after creation from the database's `Advanced configuration`, no restart needed.
 
 </details>
 
-:::note Free cluster lifecycle
-A free cluster runs for as long as you use it. After **7 days of inactivity**, the cluster is **suspended** and your data is preserved. You can reactivate a suspended cluster from the [Weaviate Cloud console](https://console.weaviate.cloud/).
+:::note Free database lifecycle
+A free database runs for as long as you use it. After **7 days of inactivity**, the database is **suspended** and your data is preserved. You can reactivate a suspended database from the [Weaviate Cloud console](https://console.weaviate.cloud/).
 
-If a cluster stays inactive, it is permanently deleted after **30 days** of total inactivity (about 23 days after it is suspended). Weaviate sends a warning email **1 day before** the cluster is deleted. To keep a cluster running indefinitely, or to run production workloads, [upgrade to a paid plan](https://weaviate.io/pricing).
+If a database stays inactive, it is permanently deleted after **30 days** of total inactivity (about 23 days after it is suspended). Weaviate sends a warning email **1 day before** the database is deleted. To keep a database running indefinitely, or to run production workloads, [upgrade to a paid plan](https://weaviate.io/pricing).
 :::
 
-## Shared Cloud clusters
+## Shared Cloud databases {#shared-cloud-clusters}
 
-Shared Cloud clusters require billing details. Weaviate Cloud prompts you to add billing details if you have not already added them.
+Shared Cloud databases require billing details. Weaviate Cloud prompts you to add billing details if you have not already added them.
 
 <div
   style={{
@@ -124,75 +124,75 @@ Shared Cloud clusters require billing details. Weaviate Cloud prompts you to add
 <br />
 
 <details>
-    <summary>Steps to create a Shared Cloud cluster</summary>
+    <summary>Steps to create a Shared Cloud database</summary>
 
-To create a Shared Cloud cluster, follow these steps:
+To create a Shared Cloud database, follow these steps:
 
-1. Click the `+` button next to the `CLUSTER` label in the left sidebar.
+1. Click the `+` button next to the `CLUSTER` {/* TODO(Ivan): console label, confirm after the console rename ships */} label in the left sidebar.
 2. Select the `Shared Cloud` option.
-3. Choose a name for your cluster.
+3. Choose a name for your database.
 4. Select an [optimization profile](#optimization-profile) (`Cost Optimized` or `Performance Optimized`).
 5. Configure the `Advanced configuration` settings if needed (cloud provider and region, auto schema generation, CORS, and the MCP read-only setting).
-6. Click the `Create cluster` button.
+6. Click the `Create database` button.
 
-#### Advanced configuration for Shared Cloud clusters
+#### Advanced configuration for Shared Cloud databases {#advanced-configuration-for-shared-cloud-clusters}
 
 The following advanced configuration settings are available:
 
-- Cloud provider and region. Shared Cloud clusters can run on AWS or GCP.
+- Cloud provider and region. Shared Cloud databases can run on AWS or GCP.
 - [`Enable auto schema generation`](/weaviate/config-refs/collections#auto-schema)
 - `Allow all CORS origins`
 - [`Enable MCP Read-Only`](/weaviate/configuration/mcp-server#weaviate-cloud)
 
-The [MCP server](/weaviate/configuration/mcp-server#weaviate-cloud) is always enabled on Weaviate Cloud clusters. `Enable MCP Read-Only` is off by default, so the write tool is available. Turn it on to restrict the server to its read tools, on the creation form or at any time after creation without a restart.
+The [MCP server](/weaviate/configuration/mcp-server#weaviate-cloud) is always enabled on Weaviate Cloud databases. `Enable MCP Read-Only` is off by default, so the write tool is available. Turn it on to restrict the server to its read tools, on the creation form or at any time after creation without a restart.
 
 </details>
 
 ## Optimization profile
 
-When you create a cluster, the **Optimization profile** sets the default [vector index](/weaviate/concepts/vector-index) and [compression](/weaviate/configuration/compression) for new collections in that cluster. Choose the profile that matches your workload:
+When you create a database, the **Optimization profile** sets the default [vector index](/weaviate/concepts/vector-index) and [compression](/weaviate/configuration/compression) for new collections in that database. Choose the profile that matches your workload:
 
 - **Cost Optimized**: Uses the **[HFresh](/weaviate/concepts/vector-index#hfresh-index)** vector index for a lower memory footprint and reduced storage costs. Suitable for small or non-latency-sensitive workloads.
 - **Performance Optimized**: Uses the **HNSW** vector index for efficient in-memory retrieval that balances speed and search quality. Suitable for most workloads.
 
 The optimization profile only sets the *default* for new collections. You can still configure the [vector index and compression for each collection](/weaviate/manage-collections/vector-config) when you create it.
 
-:::note Free clusters
-Index type and compression are enforced on the free tier: free clusters use the **Cost Optimized** (HFresh) profile. To choose your own optimization profile, including **Performance Optimized** (HNSW), [upgrade to Shared](https://weaviate.io/pricing).
+:::note Free databases
+Index type and compression are enforced on the free tier: free databases use the **Cost Optimized** (HFresh) profile. To choose your own optimization profile, including **Performance Optimized** (HNSW), [upgrade to Shared](https://weaviate.io/pricing).
 :::
 
 ## Authentication
 
-Weaviate Cloud clusters use API key authentication. The authentication approach depends on whether [RBAC (Role-Based Access Control)](/weaviate/configuration/rbac) is enabled:
+Weaviate Cloud databases use API key authentication. The authentication approach depends on whether [RBAC (Role-Based Access Control)](/weaviate/configuration/rbac) is enabled:
 
 #### Authentication with RBAC enabled
 
-New clusters with Weaviate version `v1.30` (or later) have RBAC enabled by default. With RBAC enabled, you create API keys with specific roles for granular access control.
+New databases with Weaviate version `v1.30` (or later) have RBAC enabled by default. With RBAC enabled, you create API keys with specific roles for granular access control.
 
-When you develop your client application, use an API key to connect your client to the cluster. For detailed instructions on finding and managing your API keys, including creating new keys and managing roles, check out this guide:
+When you develop your client application, use an API key to connect your client to the database. For detailed instructions on finding and managing your API keys, including creating new keys and managing roles, check out this guide:
 
-- **[Manage clusters: Authentication](/cloud/manage-clusters/authentication.mdx)**
+- **[Manage databases: Authentication](/cloud/manage-clusters/authentication.mdx)**
 
 #### Authentication with RBAC disabled (deprecated)
 
-If RBAC is not enabled (before `v1.30`), clusters use the traditional approach with two default API keys:
+If RBAC is not enabled (before `v1.30`), databases use the traditional approach with two default API keys:
 
 - **Admin keys**: Provide read-write access to the database
 - **ReadOnly keys**: Provide read-only access to the database
 
 ## Weaviate Database version
 
-When you provision a new cluster, Weaviate Cloud uses the latest version of Weaviate to set up the new cluster. There may be a short delay between the release of a new Weaviate version and its availability in Weaviate Cloud.
+When you provision a new database, Weaviate Cloud uses the latest version of Weaviate to set up the new database. There may be a short delay between the release of a new Weaviate version and its availability in Weaviate Cloud.
 
-Weaviate Cloud automatically updates existing clusters as new Weaviate versions become available.
+Weaviate Cloud automatically updates existing databases as new Weaviate versions become available.
 
 For more details on Weaviate Cloud versioning, see:
 
 - **[Account management: Server version](/cloud/platform/version)**.
 
-## Number of clusters
+## Number of databases {#number-of-clusters}
 
-Each user can create one (1) free cluster. By default, an organization can have up to six (6) Shared Cloud clusters at the same time. To change these limits, [contact support](https://support.weaviate.io).
+Each user can create one (1) free database. By default, an organization can have up to six (6) Shared Cloud databases at the same time. To change these limits, [contact support](https://support.weaviate.io).
 
 ## Support
 

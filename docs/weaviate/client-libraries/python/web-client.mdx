@@ -83,7 +83,7 @@ The web client needs Weaviate `v1.38.3` or later. For the server side, see [gRPC
 
 A request blocked by CORS looks like a network failure (`TypeError: Failed to fetch`), and the client retries it.
 
-**Weaviate Cloud needs CORS enabled.** In the Weaviate Cloud console, enable **Allow all CORS origins** in the cluster settings. The change takes a few minutes to apply. Until then, the client fails at its first REST call with a `Failed to fetch` error.
+**Weaviate Cloud needs CORS enabled.** In the Weaviate Cloud console, enable **Allow all CORS origins** in the database settings. The change takes a few minutes to apply. Until then, the client fails at its first REST call with a `Failed to fetch` error.
 
 :::warning Browser credentials are visible to the user
 Anyone who opens your page or notebook can read the keys it holds, including Weaviate and model provider API keys. Use a read-only API key with the least [RBAC](/deploy/configuration/authorization.md) permissions the app needs. Never ship an admin key to a browser.
