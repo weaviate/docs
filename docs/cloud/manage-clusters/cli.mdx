@@ -70,23 +70,23 @@ Once you are signed in, `wcloud` renews your sign-in on its own. For the sign-in
 ## Create a free database {#create-a-free-cluster}
 
 ```bash
-wcloud cluster create --name my-cluster --wait
+wcloud database create --name my-database --wait
 ```
 
-The CLI calls a database a `cluster` in its commands, flags, and output.
+`wcloud cluster` is an alias for `wcloud database`, so existing scripts keep working.
 
-`--name` is optional. `--wait` keeps the command running until the database is `READY`. Without it, run `wcloud cluster status` until it reports `READY`.
+`--name` is optional. `--wait` keeps the command running until the database is `READY`. Without it, run `wcloud database status` until it reports `READY`.
 
-The result includes the database's REST and gRPC endpoints and a **one-time API key**. The key is shown once, either by `wcloud cluster create --wait` when the database becomes `READY`, or by the first `wcloud cluster get` after it is ready. `wcloud` never stores it, and every later call shows the key field empty, so save it when you see it. To add, rotate, or delete database API keys afterwards, see [Authentication](/cloud/manage-clusters/authentication).
+The result includes the database's REST and gRPC endpoints and a **one-time API key**. The key is shown once, either by `wcloud database create --wait` when the database becomes `READY`, or by the first `wcloud database get` after it is ready. `wcloud` never stores it, and every later call shows the key field empty, so save it when you see it. To add, rotate, or delete database API keys afterwards, see [Authentication](/cloud/manage-clusters/authentication).
 
 By default, `wcloud` creates a `free` database in `eu-central-1`, currently the only region. `--tier` accepts only `free`. For a paid [Shared Cloud](/cloud/manage-clusters/create#shared-cloud-clusters) database or advanced settings, use the console as in [Create a database](/cloud/manage-clusters/create). For every flag, see the README's [Commands section](https://github.com/weaviate/weaviate-cloud#commands).
 
 View databases and regions:
 
 ```bash
-wcloud cluster list
-wcloud cluster get <cluster-id>
-wcloud cluster status <cluster-id>
+wcloud database list
+wcloud database get <database-id>
+wcloud database status <database-id>
 wcloud region list
 ```
 
@@ -100,9 +100,9 @@ Delete a database in the [Weaviate Cloud console](https://console.weaviate.cloud
 
 ### One free database per account {#one-free-cluster-per-account}
 
-Each account gets one free database at a time, across every organization. A suspended database still uses the slot. `wcloud cluster list` shows only the current organization, so it may not show the database that uses your slot. The [console](https://console.weaviate.cloud/) shows all organizations. To free the slot, delete the database there or [upgrade to a paid plan](https://weaviate.io/pricing). [Free databases](/cloud/manage-clusters/create#free-clusters) explains when a free database is suspended or deleted. For current limits, see [Free tier allowance](/cloud/manage-clusters/create#free-tier-allowance).
+Each account gets one free database at a time, across every organization. A suspended database still uses the slot. `wcloud database list` shows only the current organization, so it may not show the database that uses your slot. The [console](https://console.weaviate.cloud/) shows all organizations. To free the slot, delete the database there or [upgrade to a paid plan](https://weaviate.io/pricing). [Free databases](/cloud/manage-clusters/create#free-clusters) explains when a free database is suspended or deleted. For current limits, see [Free tier allowance](/cloud/manage-clusters/create#free-tier-allowance).
 
-When the slot is taken, `wcloud cluster create` fails with the error code `quota_exceeded`. Retrying does not help. For every error code and exit code, see the README's [Exit codes section](https://github.com/weaviate/weaviate-cloud#exit-codes).
+When the slot is taken, `wcloud database create` fails with the error code `quota_exceeded`. Retrying does not help. For every error code and exit code, see the README's [Exit codes section](https://github.com/weaviate/weaviate-cloud#exit-codes).
 
 ## Use wcloud from an AI coding agent
 
