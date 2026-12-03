@@ -5,23 +5,23 @@ description: "Information about Weaviate Database server versions running on Wea
 image: og/wcd/user_guides.jpg
 ---
 
-[Weaviate Cloud (WCD)](/go/console?utm_content=cloud) hosts clusters that run Weaviate.
+Each database in [Weaviate Cloud (WCD)](/go/console?utm_content=cloud) runs a version of Weaviate.
 
-## New clusters
+## New databases {#new-clusters}
 
-When you provision a new cluster, Weaviate Cloud uses the latest available version of Weaviate to set up the new cluster.
+When you provision a new database, Weaviate Cloud uses the latest available version of Weaviate to set up the new database.
 
 ## Updates
 
-Weaviate Cloud automatically updates existing clusters as new Weaviate versions become available. You do not need to trigger updates manually.
+Weaviate Cloud automatically updates existing databases as new Weaviate versions become available. You do not need to trigger updates manually.
 
 A complete backup of your data is created before each update. Clusters with high availability (HA) enabled are updated with no downtime; stand-alone clusters incur a short restart period during the update.
 
 ## Additional considerations
 
-- **Billing**: If your cluster's Weaviate version cannot support the billing requirements for your pricing plan, Weaviate Cloud updates your cluster to the current production version or the most recent compatible version.
-- **Data integrity**: If your cluster's Weaviate version has a known risk of data loss or corruption, Weaviate Cloud updates the cluster when a fix is released.
-- **Downgrade**: You cannot downgrade your cluster to an earlier version of Weaviate.
+- **Billing**: If your database's Weaviate version cannot support the billing requirements for your pricing plan, Weaviate Cloud updates your database to the current production version or the most recent compatible version.
+- **Data integrity**: If your database's Weaviate version has a known risk of data loss or corruption, Weaviate Cloud updates the database when a fix is released.
+- **Downgrade**: You cannot downgrade your database to an earlier version of Weaviate.
 - **Dedicated Cloud customers**: If you are a Dedicated Cloud customer and you require a specific version of Weaviate, contact your support representative. In some circumstances, Weaviate Cloud can install a specific Weaviate version.
 
 ## Support

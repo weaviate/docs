@@ -13,12 +13,12 @@ import TSCode from '!!raw-loader!/docs/query-agent/_includes/code/quickstart.mts
 
 <CloudOnlyBadge />
 
-This quickstart walks through connecting to a Weaviate Cloud cluster, pointing the Query Agent at one or more existing collections, and running your first natural-language queries in both Search Mode and Ask Mode.
+This quickstart walks through connecting to a Weaviate Cloud database, pointing the Query Agent at one or more existing collections, and running your first natural-language queries in both Search Mode and Ask Mode.
 
 ## Prerequisites
 
 Ensure you have access to:
-* A **Weaviate Cloud Instance**, such as a [free cluster](/go/console?utm_content=agents).
+* A **Weaviate Cloud Instance**, such as a [free database](/go/console?utm_content=agents).
 * Either the **[Python Client](./installation.md#python-client)** or the **[TypeScript Client](./installation.md#javascripttypescript-client)**.
 
 ## Step 1: Start the Query Agent

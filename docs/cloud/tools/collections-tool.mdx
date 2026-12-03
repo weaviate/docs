@@ -39,12 +39,12 @@ The collections tool is available for collections that are hosted in Weaviate Cl
 
 1. Open the [Weaviate Cloud console](/go/console?utm_content=cloud).
 2. Select the `Collections` tool from the left sidebar.
-3. Select a cluster from the list to see its collections.
+3. Select a database from the list to see its collections.
 4. Click `View details` to check the collection config, or `Explore data` to view collection objects.
 
 </details>
 
-If you don't see any available clusters, click the `+` button next to the `CLUSTER` label in the left sidebar, and follow the steps to [create a new cluster](/cloud/manage-clusters/create).
+If you don't see any available databases, click the `+` button next to the `DATABASE` label in the left sidebar, and follow the steps to [create a new database](/cloud/manage-clusters/create).
 
 ## Create a collection
 
@@ -92,7 +92,7 @@ If you don't see any available clusters, click the `+` button next to the `CLUST
 
 ### Create collections with PDF data
 
-The Weaviate Cloud (WCD) _Collection tool_ allows you to easily upload data from a PDF file into a new Weaviate collection. The tool guides you through selecting your cluster, configuring the collection, and then automatically imports the data and vectorizes the PDF pages.
+The Weaviate Cloud (WCD) _Collection tool_ allows you to easily upload data from a PDF file into a new Weaviate collection. The tool guides you through selecting your database, configuring the collection, and then automatically imports the data and vectorizes the PDF pages.
 
 For this guide, we will use the following file: *NASA's Plan for Sustainable Lunar Exploration (c. 2024)*.
 
@@ -139,7 +139,7 @@ For this guide, we will use the following file: *NASA's Plan for Sustainable Lun
 
 ### Create collections with CSV/Excel data
 
-The Weaviate Cloud (WCD) _Collection tool_ allows you to easily upload data from a CSV file into a new Weaviate collection. The tool guides you through selecting your cluster, configuring the collection, mapping CSV columns to Weaviate properties, and then automatically imports the data.
+The Weaviate Cloud (WCD) _Collection tool_ allows you to easily upload data from a CSV file into a new Weaviate collection. The tool guides you through selecting your database, configuring the collection, mapping CSV columns to Weaviate properties, and then automatically imports the data.
 
 For this guide, we will use the following `import.csv` file:
 
@@ -292,7 +292,7 @@ Some collection settings that are not available in the console can be updated pr
   <summary>Enable TTL step by step</summary>
 
 1. Open the [Weaviate Cloud console](/go/console?utm_content=cloud).
-2. Select your organization and cluster in the left sidebar.
+2. Select your organization and database in the left sidebar.
 3. Open the `Collections` tool from the left sidebar and select the collection you want to modify.
 4. Click the pencil icon next to the Time to live (TTL) field.
 5. Select your desired [TTL settings](/weaviate/manage-collections/time-to-live.mdx) and save them.
@@ -301,7 +301,7 @@ Some collection settings that are not available in the console can be updated pr
 
 ## Delete a collection
 
-Once a collection is deleted, it cannot be restored. The collection schema and all of the collection objects are deleted from the cluster. This operation cannot be undone.
+Once a collection is deleted, it cannot be restored. The collection schema and all of the collection objects are deleted from the database. This operation cannot be undone.
 
 <div
   style={{
@@ -332,7 +332,7 @@ Once a collection is deleted, it cannot be restored. The collection schema and a
 
 1. Open the [Weaviate Cloud console](/go/console?utm_content=cloud).
 2. Select the `Collections` tool from the left sidebar.
-3. Select a cluster from the list to see its collections.
+3. Select a database from the list to see its collections.
 4. Click the trashcan icon next to the collection you want to delete.
 5. Enter the collection name in the text box to confirm, then press `Delete collection`.
 

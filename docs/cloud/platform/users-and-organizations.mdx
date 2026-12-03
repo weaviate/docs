@@ -15,14 +15,14 @@ User accounts are identified by email addresses. Each user account has its own d
 
 ## Organizations
 
-Organizations group user accounts together. An organization owns its clusters and billing, and each member's access is determined by their [role](#user-roles):
+Organizations group user accounts together. An organization owns its databases and billing, and each member's access is determined by their [role](#user-roles):
 
-- Cluster management
+- Database management
 - User management
 - Organization management
 - Billing configuration
 
-Be cautious when granting elevated roles (`Owner`, `Admin`) in production. Those users can modify the organization, its clusters, and its billing.
+Be cautious when granting elevated roles (`Owner`, `Admin`) in production. Those users can modify the organization, its databases, and its billing.
 
 ## Manage organizations {#manage-organizations}
 
@@ -95,7 +95,7 @@ To switch between organizations, select an organization name in the organization
 <br />
 
 :::caution
-You cannot delete an organization that still has clusters. Delete all clusters first.
+You cannot delete an organization that still has databases. Delete all databases first.
 :::
 
 _Owners_ also see the `SSO Configuration` tab here, where they set up [single sign-on](/cloud/platform/single-sign-on). They turn on [MFA enforcement](/cloud/platform/multi-factor-auth#mfa-enforcement) on the `Users and Members` tab.
@@ -164,15 +164,15 @@ To remove a user, follow these steps:
 1. Click the trashcan icon to delete the user.
 1. Enter the email of the user and click `Confirm and remove`.
 
-Clusters created by the removed user remain available to the organization.
+Databases created by the removed user remain available to the organization.
 
 ## Billing
 
 [Billing](/cloud/platform/billing.mdx) is configured at the organization level by _Owners_ and _Admins_.
 
-Once a billing account is configured, _Owners_, _Admins_, and _Editors_ can create new clusters or modify existing ones. _Viewers_ have read-only access.
+Once a billing account is configured, _Owners_, _Admins_, and _Editors_ can create new databases or modify existing ones. _Viewers_ have read-only access.
 
-The account gets an invoice for each cluster. Clusters are billed on the 1st day of each month.
+The account gets an invoice for each database. Databases are billed on the 1st day of each month.
 
 ## Support
 

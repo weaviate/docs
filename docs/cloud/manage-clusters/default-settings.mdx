@@ -1,17 +1,17 @@
 ---
-title: Default cluster settings
+title: Default database settings
 sidebar_position: 7
-description: "Default configuration settings for Weaviate Cloud clusters."
+description: "Default configuration settings for Weaviate Cloud databases."
 image: og/wcd/user_guides.jpg
 ---
 
-This page describes the default configuration settings applied to Weaviate Cloud clusters. These settings control various aspects of your cluster's behavior, including database limits, authentication, backups, and usage metrics.
+This page describes the default configuration settings applied to Weaviate Cloud databases. These settings control how your database behaves, including its limits, authentication, backups, and usage metrics.
 
 The majority of these settings are configured via environment variables. For more details on each environment variable, refer to the [environment variable pages](/deploy/configuration/env-vars) in the [Deployment section](/deploy) of our documentation.
 
 ## Weaviate Database settings
 
-These settings control core database functionality and limits. User configurable settings can be viewed and updated under `Advanced configuration` on the cluster `Dashboard`.
+These settings control core database functionality and limits. User configurable settings can be viewed and updated under `Advanced configuration` on the database `Dashboard`.
 
 import AdvancedOptions from "/docs/cloud/img/weaviate-cloud-cluster-advanced-settings.png";
 
@@ -23,42 +23,42 @@ import AdvancedOptions from "/docs/cloud/img/weaviate-cloud-cluster-advanced-set
 | `Enable MCP Read-Only` (console setting) | No | false | Yes (see [Weaviate MCP server](/weaviate/configuration/mcp-server#weaviate-cloud)) |
 | [`ASYNC_REPLICATION_DISABLED`](/deploy/configuration/env-vars/index.md#ASYNC_REPLICATION_DISABLED) | No | false | No |
 | [`ASYNC_INDEXING`](/deploy/configuration/env-vars/index.md#ASYNC_INDEXING) | Yes | true | No |
-| [`DEFAULT_QUANTIZATION`](/deploy/configuration/env-vars/index.md#DEFAULT_QUANTIZATION) | No | Set by the cluster's [optimization profile](/cloud/manage-clusters/create#optimization-profile) | Yes (via the optimization profile) |
-| [`DEFAULT_VECTOR_INDEX`](/deploy/configuration/env-vars/index.md#DEFAULT_VECTOR_INDEX) | No | Set by the cluster's [optimization profile](/cloud/manage-clusters/create#optimization-profile) | Yes (via the optimization profile) |
-| [`DISABLE_GRAPHQL`](/deploy/configuration/env-vars/index.md#DISABLE_GRAPHQL) | No | true (new clusters) | No |
+| [`DEFAULT_QUANTIZATION`](/deploy/configuration/env-vars/index.md#DEFAULT_QUANTIZATION) | No | Set by the database's [optimization profile](/cloud/manage-clusters/create#optimization-profile) | Yes (via the optimization profile) |
+| [`DEFAULT_VECTOR_INDEX`](/deploy/configuration/env-vars/index.md#DEFAULT_VECTOR_INDEX) | No | Set by the database's [optimization profile](/cloud/manage-clusters/create#optimization-profile) | Yes (via the optimization profile) |
+| [`DISABLE_GRAPHQL`](/deploy/configuration/env-vars/index.md#DISABLE_GRAPHQL) | No | true (new databases) | No |
 | `CORS_ALLOW_ORIGIN` | Yes | https://console.weaviate.cloud | Yes (to allow any) |
 | [`REPLICATION_MINIMUM_FACTOR`](/deploy/configuration/env-vars/index.md#REPLICATION_MINIMUM_FACTOR) | Yes | 3 (for HA clusters) | No |
 
-The GraphQL API is deprecated. Weaviate Cloud switches it off on existing clusters on May 1, 2027. Clusters that have not used GraphQL in the last 30 days have it switched off from December 1, 2026. See [Migrating from the GraphQL API](/weaviate/api/graphql/migration).
+The GraphQL API is deprecated. Weaviate Cloud switches it off on existing databases on May 1, 2027. Databases that have not used GraphQL in the last 30 days have it switched off from December 1, 2026. See [Migrating from the GraphQL API](/weaviate/api/graphql/migration).
 
 {/* TODO(ivan): Q7. Confirm Weaviate Cloud sets DISABLE_GRAPHQL to true on existing clusters at the switch-off, or uses another mechanism. */}
 
-The user configurable settings appear as toggles in the `Advanced configuration` section of the cluster `Dashboard`: `Enable MCP Read-Only`, `Enable auto schema generation`, and `Allow all CORS origins`.
+The user configurable settings appear as toggles in the `Advanced configuration` section of the database `Dashboard`: `Enable MCP Read-Only`, `Enable auto schema generation`, and `Allow all CORS origins`.
 
 <div class="row">
   <div class="card">
     <div class="card__image">
       <img
         src={AdvancedOptions}
-        alt="The Advanced configuration section of a Weaviate Cloud cluster dashboard, with the Enable MCP Read-Only, Enable auto schema generation, and Allow all CORS origins toggles, and the Save Configuration button"
+        alt="The Advanced configuration section of a Weaviate Cloud database dashboard, with the Enable MCP Read-Only, Enable auto schema generation, and Allow all CORS origins toggles, and the Save Configuration button"
       />
     </div>
     <div class="card__body">
       <p>
-        <code>Advanced configuration</code> on the cluster{" "}
+        <code>Advanced configuration</code> on the database{" "}
         <code>Dashboard</code>. Select <code>Save Configuration</code> to apply
-        your changes; the CORS setting takes effect after a cluster restart.
+        your changes; the CORS setting takes effect after a database restart.
       </p>
     </div>
   </div>
 </div>
 <br />
 
-The `Optimization profile` and the cluster details (Weaviate Database version, cloud provider, cloud region, product, and deployment) are further down the same `Dashboard` page. On a free cluster, `Cost Optimized` is the current profile and `Performance Optimized` is available for Shared.
+Further down the same `Dashboard` page are the `Optimization profile` and these details: Weaviate Database version, cloud provider, cloud region, product, and deployment. On a free database, `Cost Optimized` is the current profile and `Performance Optimized` is available for Shared.
 
 :::note Default vector index, quantization, and the optimization profile
 
-`DEFAULT_VECTOR_INDEX` and `DEFAULT_QUANTIZATION` are not set directly. They are determined by the [optimization profile](/cloud/manage-clusters/create#optimization-profile) you pick when you create the cluster: the `Cost Optimized` profile defaults to the HFresh vector index with automatic compression, and the `Performance Optimized` profile defaults to HNSW with [RQ](/weaviate/configuration/compression/rq-compression.md). Index type and compression are enforced on the free tier, which uses `Cost Optimized`. Upgrade to Shared to choose your own profile.
+`DEFAULT_VECTOR_INDEX` and `DEFAULT_QUANTIZATION` are not set directly. They are determined by the [optimization profile](/cloud/manage-clusters/create#optimization-profile) you pick when you create the database: the `Cost Optimized` profile defaults to the HFresh vector index with automatic compression, and the `Performance Optimized` profile defaults to HNSW with [RQ](/weaviate/configuration/compression/rq-compression.md). Index type and compression are enforced on the free tier, which uses `Cost Optimized`. Upgrade to Shared to choose your own profile.
 
 The profile only sets the default for new collections. An explicit vector index in a [collection definition](/weaviate/manage-collections/vector-config) always takes precedence.
 
@@ -66,13 +66,13 @@ The profile only sets the default for new collections. An explicit vector index 
 
 :::note MCP server settings
 
-The MCP server is always enabled on Weaviate Cloud clusters. `Enable MCP Read-Only` is a console setting with no matching environment variable: it drives the [`mcp_server_write_access_enabled` runtime override](/deploy/configuration/env-vars/runtime-config.md#mcp) (inverted — switch on means write access off), so changes apply without a restart. The switch is off by default on all cluster types, which means the write tool is available by default. See [Weaviate MCP server](/weaviate/configuration/mcp-server#weaviate-cloud).
+The MCP server is always enabled on Weaviate Cloud databases. `Enable MCP Read-Only` is a console setting with no matching environment variable: it drives the [`mcp_server_write_access_enabled` runtime override](/deploy/configuration/env-vars/runtime-config.md#mcp) (inverted — switch on means write access off), so changes apply without a restart. The switch is off by default on all database types, which means the write tool is available by default. See [Weaviate MCP server](/weaviate/configuration/mcp-server#weaviate-cloud).
 
 :::
 
 ## User management & permissions
 
-These settings control authentication and authorization for your cluster. These settings are not user configurable.
+These settings control authentication and authorization for your database. These settings are not user configurable.
 
 | Setting | Default value |
 | --- | --- |
@@ -88,7 +88,7 @@ For more information on authentication and authorization, see:
 
 Each Weaviate Cloud instance is automatically backed up daily by default. Additional backups can be triggered manually via the API.
 
-Backups are retained per the applicable backup retention period of that cluster, such as 7 days for Flex Shared Cloud clusters.
+Backups are retained per the applicable backup retention period of that database, such as 7 days for Flex Shared Cloud databases.
 
 To restore a backup, [contact Weaviate Cloud support](https://support.weaviate.io).
 
@@ -103,9 +103,9 @@ These settings control default query behavior.
 
 ## Modules
 
-Weaviate Cloud clusters do not have a default vectorizer module configured. To use vector search, configure a vector when you create a collection. Specify a vectorizer integration, or configure a vector for your own embeddings (for example `self_provided`) and import them.
+Weaviate Cloud databases do not have a default vectorizer module configured. To use vector search, configure a vector when you create a collection. Specify a vectorizer integration, or configure a vector for your own embeddings (for example `self_provided`) and import them.
 
-To view the list of enabled modules on your cluster, see [Cluster Status: Enabled Modules](/cloud/manage-clusters/status#enabled-modules).
+To view the list of enabled modules on your database, see [Database status: Enabled modules](/cloud/manage-clusters/status#enabled-modules).
 
 ## Support
 

@@ -1626,7 +1626,7 @@ const sidebars = {
     },
     {
       type: "category",
-      label: "Manage clusters",
+      label: "Manage databases",
       className: "sidebar-main-category",
       collapsible: false,
       collapsed: false,
