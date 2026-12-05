@@ -148,7 +148,7 @@ The rerank query is required. See [rerank query requirements](../../search/reran
 </Tabs>
 
 :::caution Reranking is billed per request
-Weaviate sends one billed request to TypeSafe AI per 50 texts on the page, and one per image.
+Weaviate batches up to 50 distinct, nonblank text values per request and sends one request per distinct, nonblank image value. Batches that exceed the provider's token limit are split into smaller requests, so the number of billed requests can be higher.
 :::
 
 The reranker does not remove results. Every object stays on the page, sorted by rerank score. To keep only the objects where the condition holds, filter on the score yourself:
