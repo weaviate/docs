@@ -151,8 +151,8 @@ The rerank query is required. See [rerank query requirements](../../search/reran
 
 </Tabs>
 
-:::caution Each result is a billed request
-Weaviate sends one billed request to OpenAI per object on the page. A search limit of 100 sends 100 requests.
+:::caution Reranking can send many billed requests
+Weaviate sends one billed request to OpenAI per distinct, nonblank rerank-property value on the page. A page containing 100 distinct, nonblank values sends 100 requests; duplicate values share a request and blank values are skipped.
 :::
 
 The reranker does not remove results. Every object stays on the page, sorted by rerank score. To keep only the objects where the condition holds, filter on the score yourself:
