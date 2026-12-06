@@ -818,6 +818,17 @@ console.log(JSON.stringify(allCollections, null, 2));
 // ===== UPDATE A COLLECTION =====
 // ================================
 
+// The update below targets the default named vector, so create one
+await client.collections.delete('Article')
+await client.collections.create({
+  name: 'Article',
+  properties: [
+    { name: 'title', dataType: dataType.TEXT },
+    { name: 'body', dataType: dataType.TEXT },
+  ],
+  vectorizers: vectors.selfProvided(),
+})
+
 articles = client.collections.use('Article')
 
 // START UpdateCollection
