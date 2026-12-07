@@ -240,7 +240,7 @@ curl -X POST "http://localhost:8080/v1/users/db/customer1:api_user" \
   </TabItem>
 </Tabs>
 
-The response contains the new user's API key. Save the key. The last step connects with it. A namespace administrator who creates a user in their own namespace sends the short ID instead, and Weaviate adds the prefix.
+The response contains the new user's API key. Save the key. A later step connects with it. A namespace administrator who creates a user in their own namespace sends the short ID instead, and Weaviate adds the prefix.
 
 Define the user's role without a namespace prefix. Weaviate applies its permissions within the namespace of the user who makes each request. A permission that contains a namespace prefix is refused.
 
