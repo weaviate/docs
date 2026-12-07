@@ -53,7 +53,7 @@ A reference can't cross namespaces. Weaviate resolves a reference target in the 
 
 ## Home nodes
 
-Every shard of every collection in a namespace, including tenant shards, is placed on the namespace's home nodes. A collection or tenant with a replication factor of N goes on the first N home nodes in the `home_nodes` list that are current storage nodes, one replica per node. Later entries act as fallbacks. A collection's replication factor can't be higher than the number of home nodes in its namespace.
+Every shard of every collection in a namespace, including tenant shards, is placed on the namespace's home nodes. A collection or tenant with a replication factor of N goes on the first N home nodes in the `home_nodes` list that are current storage nodes, one replica per node. Later entries act as fallbacks. A collection's replication factor can't be higher than the number of home nodes in its namespace. The list needs at least [`REPLICATION_MINIMUM_FACTOR`](/deploy/configuration/env-vars/index.md#REPLICATION_MINIMUM_FACTOR) entries.
 
 If you create a namespace without `home_nodes`, Weaviate picks [`REPLICATION_MAXIMUM_FACTOR`](/deploy/configuration/env-vars/index.md#REPLICATION_MAXIMUM_FACTOR) storage nodes, or every storage node if there are fewer. If `REPLICATION_MAXIMUM_FACTOR` is not set, the create request is refused.
 
@@ -92,6 +92,7 @@ Deleting a namespace marks it `deleting` and returns at once. A background job o
 | **Shards per collection** | `1` for a single-tenant collection. A collection can't set a `desiredCount` other than `1`. A multi-tenant collection still has one shard per tenant. |
 | **GraphQL** | Unavailable. Use the REST and gRPC APIs. |
 | **gRPC** | Carries short collection names. gRPC has no namespace field. You manage namespaces over REST only. |
+| **Object requests without a collection** | Refused with `410`. Object and reference requests must name the collection, for example `/v1/objects/{collection}/{id}`. |
 | **Node removal** | You can't remove a node from the cluster while it is a home node of any namespace. |
 
 ## Further resources
