@@ -1,6 +1,5 @@
 # Decision-model rerankers (reranker-typesafeai, reranker-openai).
-# These examples need a Python client release that is not out yet,
-# so this file is not part of the test suite. Do not add it to tests/ until that release ships.
+# This file is not part of the test suite yet.
 import os
 
 import weaviate
@@ -96,30 +95,6 @@ client.collections.create(
     # Additional parameters not shown
 )
 # END RerankerOpenAIDecisionCustomModel
-
-# START RerankerTypeSafeAIReconfigure
-from weaviate.classes.config import Reconfigure
-
-tickets = client.collections.use("Tickets")
-
-# highlight-start
-tickets.config.update(
-    reranker_config=Reconfigure.Reranker.typesafeai()
-)
-# highlight-end
-# END RerankerTypeSafeAIReconfigure
-
-# START RerankerOpenAIDecisionReconfigure
-from weaviate.classes.config import Reconfigure
-
-tickets = client.collections.use("Tickets")
-
-# highlight-start
-tickets.config.update(
-    reranker_config=Reconfigure.Reranker.openai()
-)
-# highlight-end
-# END RerankerOpenAIDecisionReconfigure
 
 # START RerankerDecisionQuery
 from weaviate.classes.query import Rerank

@@ -25,10 +25,6 @@ TypeSafe AI's reranker models are decision models. The rerank query is a conditi
 <!-- TODO(Ivan): replace placeholder image -->
 ![Reranker integration illustration](../_includes/integration_typesafeai_reranker.png)
 
-:::info Python client release
-The Python examples on this page need the next Python client release. See the [Python client releases](https://github.com/weaviate/weaviate-python-client/releases).
-:::
-
 ## Requirements
 
 ### Weaviate configuration
@@ -74,9 +70,7 @@ Provide the API key to Weaviate using one of the following methods:
 
 ## Configure the reranker
 
-import MutableRerankerConfig from '/_includes/mutable-reranker-config.md';
-
-<MutableRerankerConfig />
+You can update the reranker configuration of an existing collection. See [Update the reranker model integration](/weaviate/manage-collections/generative-reranker-models#update-the-reranker-model-integration).
 
 Configure a Weaviate collection to use a TypeSafe AI reranker model as follows:
 
@@ -115,9 +109,14 @@ The [default model](#available-models) is used if no model is specified.
 You can provide the API key as well as some optional parameters at runtime through additional headers in the request. The following headers are available:
 
 - `X-Typesafeai-Api-Key`: The TypeSafe AI API key.
-- `X-Typesafeai-Baseurl`: The base URL to use (e.g. a proxy) instead of the default TypeSafe AI URL. Give the host only. Weaviate appends the API path, so a base URL that ends in `/v1` fails.
+- `X-Typesafeai-Baseurl`: The base URL to use (e.g. a proxy) instead of the default TypeSafe AI URL. Give the host only. Weaviate appends the API path.
 
 Any additional headers provided at runtime will override the existing Weaviate configuration.
+
+From Weaviate `v1.41.1`, Weaviate sends the API key from its environment only to the default TypeSafe AI URL. This affects custom base URLs as follows:
+
+- A request that sets `X-Typesafeai-Baseurl` to a URL other than the collection's base URL must also send `X-Typesafeai-Api-Key`.
+- A collection with a custom base URL needs `X-Typesafeai-Api-Key` in each request, unless the origin of that URL is listed in the `MODULES_ALLOWED_BASE_URLS` environment variable. This variable takes a comma-separated list of origins, such as `https://proxy.example.com`.
 
 Provide the headers as shown in the [API credentials examples](#api-credentials) above.
 
@@ -147,9 +146,7 @@ The rerank query is required. See [rerank query requirements](../../search/reran
 
 </Tabs>
 
-:::caution Reranking is billed per request
-Weaviate batches up to 50 distinct, nonblank text values per request and sends one request per distinct, nonblank image value. Batches that exceed the provider's token limit are split into smaller requests, so the number of billed requests can be higher.
-:::
+Each request to TypeSafe AI is billed. Weaviate batches up to 50 distinct, nonblank text values per request. It sends one request for each distinct, nonblank image value. A batch that exceeds the provider's token limit is split into smaller requests, so the number of billed requests can be higher.
 
 The reranker does not remove results. Every object stays on the page, sorted by rerank score. To keep only the objects where the condition holds, filter on the score yourself:
 

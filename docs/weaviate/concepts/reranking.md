@@ -8,7 +8,7 @@ image: og/docs/concepts.jpg
 
 Reranking seeks to improve search relevance by reordering the result set returned by a search with a different model.
 
-Most rerankers compute a relevance score between the query and each data object, and return the objects sorted from the most to the least relevant. [Decision models](#decision-models) score a condition instead. Computing this score for all `(query, data_object)` pairs would typically be prohibitively slow, which is why reranking is used as a second stage after retrieving the relevant objects first.
+Most rerankers compute a relevance score between the query and each data object, and return the objects sorted from the most to the least relevant. Computing this score for all `(query, data_object)` pairs would typically be prohibitively slow, which is why reranking is used as a second stage after retrieving the relevant objects first. [Decision models](#decision-models) score how likely a stated condition holds, not relevance.
 
 As the reranker works on a smaller subset of data after retrieval, different, potentially more computationally expensive approaches can be used to improve search relevance.
 

@@ -38,6 +38,7 @@ const domainsToIgnore = [
     'https://docs.aws.amazon.com', // 403s automated/bot requests
     'https://docs.x.ai',
     'https://doi.org', // 403s automated requests (resolves to dl.acm.org)
+    'https://console.typesafe.ai', // 403s automated requests
     'https://dspy.ai/', // TODO[g-despot]: only temporarily added until we can fix the link
     'https://github.com', // TODO[g-despot]: started throwing Too Many Requests 429
     'https://huggingface.co', // 429 Too Many Requests when validating many model/dataset links

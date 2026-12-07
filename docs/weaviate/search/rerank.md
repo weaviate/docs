@@ -45,14 +45,14 @@ import QueryAgentTip from '/_includes/query-agent-tip.mdx';
 Starting in `v1.41`, Weaviate checks the rerank request before the search runs. A request that fails a check returns an error, whether or not the search would return objects. These checks apply to client (gRPC) queries, for every reranker.
 
 - **The rerank query is required.** A missing or blank rerank query fails with `rerank: query is required`. Before `v1.41`, Weaviate sent an empty query to the reranker.
-- **The rerank property must be a `text` or `blob` property.** The deprecated `string` type is also accepted for legacy collections. Any other type fails before the search. Name a top-level property of the collection. For example: `rerank: property "tags" of collection "Tickets" is of type text[]; a rerank reads a text or blob property`.
+- **The rerank property must be a top-level `text` or `blob` property.** Legacy collections can also use the deprecated `string` type. Any other type fails before the search.
 - **Only decision-model rerankers rank images.** The [TypeSafe AI](../model-providers/typesafeai/reranker.md) and [OpenAI](../model-providers/openai/reranker.md) rerankers judge images in a `blob` property. Other rerankers send the base64 string to the provider as text, so don't use them on a `blob` property.
 
+## Pagination
+
+A reranker reorders only the objects of the requested page. The next page is the next set of search results, sorted on its own. Results are not ranked across pages. The top rerank score on page 2 can be higher than the lowest on page 1.
+
 When two results get the same rerank score, they stay in the order the search returned them.
-
-### Pagination
-
-A reranker reorders only the objects of the requested page. The next page is the next set of search results, sorted on its own. So an object can appear on two pages, or on none.
 
 ## Named vectors
 
@@ -242,10 +242,6 @@ The response should look like this:
 
 A [decision model](../concepts/reranking.md#decision-models) judges a condition instead of scoring relevance. In this example, a hybrid search finds tickets about refunds. The decision model then ranks them by how likely the customer is to churn.
 
-:::info Python client release
-The Python example in this section needs the next Python client release. See the [Python client releases](https://github.com/weaviate/weaviate-python-client/releases).
-:::
-
 <Tabs className="code" groupId="languages">
   <TabItem value="py" label="Python">
     <FilteredTextBlock
@@ -257,7 +253,7 @@ The Python example in this section needs the next Python client release. See the
   </TabItem>
 </Tabs>
 
-The collection must use a decision-model reranker. See the [TypeSafe AI](../model-providers/typesafeai/reranker.md) and [OpenAI](../model-providers/openai/reranker.md) reranker pages for setup, images, limits and errors.
+The collection must use a decision-model reranker. See the [TypeSafe AI](../model-providers/typesafeai/reranker.md) and [OpenAI](../model-providers/openai/reranker.md) reranker pages for setup, image input and request limits.
 
 ## Soft-rank with Boost
 

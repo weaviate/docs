@@ -61,13 +61,13 @@ response = jeopardy.query.near_text(
 
 for o in response.objects:
     print(o.properties)
-    print(o.metadata.score)
+    print(o.metadata.rerank_score)
 # END nearTextRerank Python
 
 
 # Tests
 assert response.objects[0].collection == "JeopardyQuestion"
-assert response.objects[0].metadata.score is not None
+assert response.objects[0].metadata.rerank_score is not None
 # End test
 
 

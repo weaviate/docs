@@ -28,10 +28,6 @@ OpenAI's reranker models are decision models. The rerank query is a condition, s
 <!-- TODO(Ivan): replace placeholder image -->
 ![Reranker integration illustration](../_includes/integration_openai_reranker.png)
 
-:::info Python client release
-The Python examples on this page need the next Python client release. See the [Python client releases](https://github.com/weaviate/weaviate-python-client/releases).
-:::
-
 ## Requirements
 
 ### Weaviate configuration
@@ -77,9 +73,7 @@ Provide the API key to Weaviate using one of the following methods:
 
 ## Configure the reranker
 
-import MutableRerankerConfig from '/_includes/mutable-reranker-config.md';
-
-<MutableRerankerConfig />
+You can update the reranker configuration of an existing collection. See [Update the reranker model integration](/weaviate/manage-collections/generative-reranker-models#update-the-reranker-model-integration).
 
 Configure a Weaviate collection to use an OpenAI reranker model as follows:
 
@@ -118,10 +112,15 @@ The [default model](#available-models) is used if no model is specified.
 You can provide the API key as well as some optional parameters at runtime through additional headers in the request. The following headers are available:
 
 - `X-Openai-Api-Key`: The OpenAI API key.
-- `X-Openai-Baseurl`: The base URL to use (e.g. a proxy) instead of the default OpenAI URL. Give the host only. Weaviate appends the API path, so a base URL that ends in `/v1` fails.
+- `X-Openai-Baseurl`: The base URL to use (e.g. a proxy) instead of the default OpenAI URL. Give the host only. Weaviate appends the API path.
 - `X-Openai-Organization`: The OpenAI organization ID.
 
 Any additional headers provided at runtime will override the existing Weaviate configuration.
+
+From Weaviate `v1.41.1`, Weaviate sends the API key from its environment only to the default OpenAI URL. This affects custom base URLs as follows:
+
+- A request that sets `X-Openai-Baseurl` to a URL other than the collection's base URL must also send `X-Openai-Api-Key`.
+- A collection with a custom base URL needs `X-Openai-Api-Key` in each request, unless the origin of that URL is listed in the `MODULES_ALLOWED_BASE_URLS` environment variable. This variable takes a comma-separated list of origins, such as `https://proxy.example.com`.
 
 Provide the headers as shown in the [API credentials examples](#api-credentials) above.
 
@@ -152,7 +151,7 @@ The rerank query is required. See [rerank query requirements](../../search/reran
 </Tabs>
 
 :::caution Reranking can send many billed requests
-Weaviate sends one billed request to OpenAI per distinct, nonblank rerank-property value on the page. A page containing 100 distinct, nonblank values sends 100 requests; duplicate values share a request and blank values are skipped.
+Weaviate sends one billed request to OpenAI for each distinct, nonblank value of the rerank property on the page. Duplicate values share a request. Blank values are skipped. A query can rerank at most 1,000 distinct, nonblank values. A larger page fails before any request is sent.
 :::
 
 The reranker does not remove results. Every object stays on the page, sorted by rerank score. To keep only the objects where the condition holds, filter on the score yourself:
