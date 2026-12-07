@@ -20,7 +20,7 @@ This enables an enhanced developed experience, such as the ability to:
 | --- | --- | --- | --- |
 | [Anthropic](./anthropic/index.md) | - | [Text](./anthropic/generative.md) | - |
 | [Anyscale](./anyscale/index.md) | - | [Text](./anyscale/generative.md) | - |
-| [AWS](./aws/index.md) | [Text](./aws/embeddings.md) | [Text](./aws/generative.md) | - |
+| [AWS](./aws/index.md) | [Text](./aws/embeddings.md), [Multimodal](./aws/embeddings-multimodal.md) | [Text](./aws/generative.md) | - |
 | [Cohere](./cohere/index.md) | [Text](./cohere/embeddings.md), [Multimodal](./cohere/embeddings-multimodal.md) | [Text](./cohere/generative.md) | [Reranker](./cohere/reranker.md) |
 | [Contextual AI](./contextualai/index.md) | - | [Text](./contextualai/generative.md) | [Reranker](./contextualai/reranker.md) |
 | [Databricks](./databricks/index.md) | [Text](./databricks/embeddings.md) | [Text](./databricks/generative.md) | - |
@@ -129,7 +129,7 @@ Weaviate generates embeddings for objects as follows:
 - Prepends the collection name if configured
 
 :::note Case sensitivity
-For Weaviate versions before `v1.27`, the string created above is lowercased before being sent to the model provider. Starting in `v1.27`, the string is sent as is.
+The string created above is sent to the model provider as is.
 
 If you prefer the text to be lowercased, you can do so by setting the `LOWERCASE_VECTORIZATION_INPUT` environment variable.
 The text is always lowercased for the `text2vec-contextionary` integration.

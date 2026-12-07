@@ -1,29 +1,29 @@
 ---
 title: Connect to Weaviate Cloud
-sidebar_label: Connect to a cluster
+sidebar_label: Connect to a database
 sidebar_position: 1
-description: "Multiple connection options and methods for accessing your Weaviate Cloud cluster instances."
+description: "Multiple connection options and methods for accessing your Weaviate Cloud database instances."
 image: og/wcd/user_guides.jpg
 ---
 
-[Weaviate Cloud (WCD)](/go/console?utm_content=cloud) offers multiple options on how to connect to your cluster:
+[Weaviate Cloud (WCD)](/go/console?utm_content=cloud) offers multiple options on how to connect to your database:
 
 - **[Connect with APIs](#connect-with-an-api-programmatically)**:
   - Use [client libraries](/weaviate/client-libraries) to connect to a Weaviate Cloud instance.
   - Use a tool, such as cURL, to connect to the [REST API](/weaviate/api/rest).
 - **[Open the Weaviate Cloud console](#open-the-weaviate-cloud-console)**:
-  - Login to manage your clusters, users, and billing.
+  - Login to manage your databases, users, and billing.
   - Use built-in tools to work with your data.
 
 ## Connect with an API programmatically
 
-The guide below applies to clusters that have [RBAC (Role-Based Access Control)](/weaviate/configuration/rbac/index.mdx) enabled. New clusters with Weaviate version `v1.30` (or later) have RBAC enabled by default.
+The guide below applies to databases that have [RBAC (Role-Based Access Control)](/weaviate/configuration/rbac/index.mdx) enabled. New databases with Weaviate version `v1.30` (or later) have RBAC enabled by default.
 
 ### Retrieve your API key and REST endpoint
 
-When connecting to a Weaviate Cloud cluster, you need an API key and the REST endpoint URL for authentication.
+When connecting to a Weaviate Cloud database, you need an API key and the REST endpoint URL for authentication.
 
-If you created the cluster with the [wcloud CLI](/cloud/manage-clusters/cli), it printed the API key and REST endpoint when the cluster became ready. The API key was shown only once.
+If you created the database with the [wcloud CLI](/cloud/manage-clusters/cli), it printed the API key and REST endpoint when the database became ready. The API key was shown only once.
 
 If you don't have an existing API key, you'll need to create one. Follow these steps to find the API keys section and create a new key if necessary:
 
@@ -59,8 +59,8 @@ If you don't have an existing API key, you'll need to create one. Follow these s
 
 <summary>Steps to create a new API key</summary>
 
-1.  Open the [Weaviate Cloud console](/go/console?utm_content=cloud) and [select your cluster](/cloud/manage-clusters/status#select-a-cluster).
-2.  Navigate to the `API Keys` section of the cluster `Dashboard`. A new cluster has no API keys.
+1.  Open the [Weaviate Cloud console](/go/console?utm_content=cloud) and [select your database](/cloud/manage-clusters/status#select-a-cluster).
+2.  Navigate to the `API Keys` section of the database `Dashboard`. A new database has no API keys.
 3.  Click the `+ New key` button.
 4.  In the `Create API Key` form, provide a descriptive name for your key.
 5.  Choose the role for this API key. You can either select an existing role like `admin` or `viewer`, or [create a new role](/cloud/manage-clusters/authorization) with specific permissions.
@@ -73,7 +73,7 @@ If you don't have an existing API key, you'll need to create one. Follow these s
 
 <summary>Steps to retrieve your REST Endpoint</summary>
 
-1. On the cluster `Dashboard` or within the API Keys section, find the `REST Endpoint` URL.
+1. On the database `Dashboard` or within the API Keys section, find the `REST Endpoint` URL.
 2. Copy the `REST Endpoint` URL and store it securely.
 
 </details>
@@ -166,17 +166,17 @@ Alternatively, leave the default timeout values, but skip the initial connection
 
 ### gRPC health check error
 
-**Problem**: gRPC returns a health check error after you update a Shared Cloud cluster.
+**Problem**: gRPC returns a health check error after you update a Shared Cloud database.
 
 ```
 weaviate.exceptions.WeaviateGRPCUnavailableError: gRPC health check could not be completed.
 ```
 
-**Solution**: Verify the cluster URL is correct and update the URL if needed.
+**Solution**: Verify the database URL is correct and update the URL if needed.
 
-When a Shared Cloud cluster is updated, the cluster URL may change slightly. Weaviate Cloud still routes the old URL, so some connections continue to work. However, the new gRPC URL and the old HTTP URL are different, so connections that require gRPC fail.
+When a Shared Cloud database is updated, the database URL may change slightly. Weaviate Cloud still routes the old URL, so some connections continue to work. However, the new gRPC URL and the old HTTP URL are different, so connections that require gRPC fail.
 
-To check the URLs, open the Weaviate Cloud console and check the cluster `Dashboard`. If you prefix Cluster URL with `grpc-`, the Cluster URL and the Cluster gRPC URL should match. Compare the Cluster URL with the connection URL in your application. The old URL and the new URL are similar, but the new one may have an extra subdomain such as `.c0.region`. If the URLs are different, update your application's connection code to use the new Cluster URL.
+To check the URLs, open the Weaviate Cloud console and check the database `Dashboard`. If you prefix the `REST Endpoint` with `grpc-`, it should match the `gRPC Endpoint`. Compare the `REST Endpoint` with the connection URL in your application. The old URL and the new URL are similar, but the new one may have an extra subdomain such as `.c0.region`. If the URLs are different, update your application's connection code to use the new `REST Endpoint`.
 
 ## More resources
 

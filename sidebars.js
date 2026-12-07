@@ -194,6 +194,7 @@ const sidebars = {
               },
               items: [
                 "weaviate/model-providers/aws/embeddings",
+                "weaviate/model-providers/aws/embeddings-multimodal",
                 "weaviate/model-providers/aws/generative",
               ],
             },
@@ -820,6 +821,7 @@ const sidebars = {
           },
           items: [
             "weaviate/client-libraries/python/async",
+            "weaviate/client-libraries/python/web-client",
             "weaviate/client-libraries/python/notes-best-practices",
             {
               type: "link",
@@ -1629,7 +1631,7 @@ const sidebars = {
     },
     {
       type: "category",
-      label: "Manage clusters",
+      label: "Manage databases",
       className: "sidebar-main-category",
       collapsible: false,
       collapsed: false,

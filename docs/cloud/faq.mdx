@@ -14,7 +14,7 @@ Frequently asked questions (FAQs) about [Weaviate Cloud (WCD)](/go/console?utm_c
 <details>
 <summary> Answer </summary>
 
-Using Weaviate Cloud gives you access to a free cluster that is free forever and ideal for testing and small projects. You also get access to advanced features like [Weaviate Embeddings](/cloud/embeddings/index.md) and the [Query Agent](/query-agent/index.md), which are not available in self-hosted deployment methods. For the current free tier limits, see the [pricing page](https://weaviate.io/pricing).
+Using Weaviate Cloud gives you access to a free database that is free forever and ideal for testing and small projects. You also get access to advanced features like [Weaviate Embeddings](/cloud/embeddings/index.md) and the [Query Agent](/query-agent/index.md), which are not available in self-hosted deployment methods. For the current free tier limits, see the [pricing page](https://weaviate.io/pricing).
 
 </details>
 
@@ -63,57 +63,57 @@ If you don’t see the verification email in your inbox, check your spam folder.
 
 ## Instance management
 
-#### Q: Are Weaviate Cloud clusters backed up?
+#### Q: Are Weaviate Cloud databases backed up? {#q-are-weaviate-cloud-clusters-backed-up}
 
 <details>
 <summary> Answer </summary>
 
-Yes. Weaviate Cloud performs daily automated backups. It also backs up your data before applying a version update to your cluster.
+Yes. Weaviate Cloud performs daily automated backups. It also backs up your data before applying a version update to your database.
 
 </details>
 
-#### Q: Are Weaviate Cloud clusters updated to newer versions?
+#### Q: Are Weaviate Cloud databases updated to newer versions? {#q-are-weaviate-cloud-clusters-updated-to-newer-versions}
 
 <details>
 <summary> Answer </summary>
 
-Yes. Weaviate Cloud automatically updates existing clusters as new Weaviate versions become available, so you do not need to trigger updates manually. A complete backup is created before each update. For details on the update process, see [Cluster versions](/cloud/platform/version).
+Yes. Weaviate Cloud automatically updates existing databases as new Weaviate versions become available, so you do not need to trigger updates manually. A complete backup is created before each update. For details on the update process, see [Database versions](/cloud/platform/version).
 
 </details>
 
-#### Q: Are cluster resources scaled automatically?
+#### Q: Are database resources scaled automatically? {#q-are-cluster-resources-scaled-automatically}
 
 <details>
 <summary> Answer </summary>
 
-Weaviate Cloud runs on automatically scaling infrastructure that adapts the underlying capacity to your workload as it grows, keeping your cluster performant and available without manual intervention. Your cluster is also continuously monitored, and Weaviate Cloud flags when a resize is recommended. [Contact Weaviate Cloud Support](/support) if you anticipate significant growth.
+Weaviate Cloud runs on automatically scaling infrastructure that adapts the underlying capacity to your workload as it grows, keeping your database performant and available without manual intervention. Your database is also continuously monitored, and Weaviate Cloud flags when a resize is recommended. [Contact Weaviate Cloud Support](/support) if you anticipate significant growth.
 
 </details>
 
-#### Q: Can I request more cluster resources?
+#### Q: Can I request more database resources? {#q-can-i-request-more-cluster-resources}
 
 <details>
 <summary> Answer </summary>
 
-Possibly. [Contact support](/support) to discuss custom provisioning or increased resource needs for your cluster.
+Possibly. [Contact support](/support) to discuss custom provisioning or increased resource needs for your database.
 
 </details>
 
-#### Q: How many clusters can I have at once?
+#### Q: How many databases can I have at once? {#q-how-many-clusters-can-i-have-at-once}
 
 <details>
 <summary> Answer </summary>
 
-Each user can have one (1) free cluster, and by default each organization can have up to **six (6)** Shared Cloud clusters. If you need more, [contact support](/support).
+Each user can have one (1) free database, and by default each organization can have up to **six (6)** Shared Cloud databases. If you need more, [contact support](/support).
 
 </details>
 
-#### Q: Can I create a cluster from the command line?
+#### Q: Can I create a database from the command line? {#q-can-i-create-a-cluster-from-the-command-line}
 
 <details>
 <summary> Answer </summary>
 
-Yes. The [wcloud CLI](/cloud/manage-clusters/cli) creates a free cluster from a terminal or an AI coding agent.
+Yes. The [wcloud CLI](/cloud/manage-clusters/cli) creates a free database from a terminal or an AI coding agent.
 
 </details>
 
@@ -122,7 +122,7 @@ Yes. The [wcloud CLI](/cloud/manage-clusters/cli) creates a free cluster from a 
 <details>
 <summary> Answer </summary>
 
-New Weaviate Cloud clusters are created with GraphQL disabled (the `DISABLE_GRAPHQL` environment variable is set to `true`). The GraphQL API is deprecated, and Weaviate Cloud switches it off on existing clusters on **May 1, 2027**. Clusters that have not used GraphQL in the last 30 days have it switched off from December 1, 2026. See [Migrating from the GraphQL API](/weaviate/api/graphql/migration).
+New Weaviate Cloud databases are created with GraphQL disabled (the `DISABLE_GRAPHQL` environment variable is set to `true`). The GraphQL API is deprecated, and Weaviate Cloud switches it off on existing databases on **May 1, 2027**. Databases that have not used GraphQL in the last 30 days have it switched off from December 1, 2026. See [Migrating from the GraphQL API](/weaviate/api/graphql/migration).
 
 {/* TODO(ivan): Q7. Confirm whether existing clusters can turn GraphQL off early, and whether extensions exist. */}
 
@@ -144,9 +144,9 @@ The Query tool was removed from the Weaviate Cloud console on **September 14, 20
 
 Weaviate Cloud runs on **AWS** and **Google Cloud Platform (GCP)**.
 
-Free clusters run on AWS. You can pick the AWS region under **Show advanced configuration** on the create-cluster form.
+Free databases run on AWS. You can pick the AWS region under **Show advanced configuration** on the create-database form.
 
-Shared Cloud clusters can choose which provider to use. Choose the provider and the region under **Show advanced configuration**.
+Shared Cloud databases can choose which provider to use. Choose the provider and the region under **Show advanced configuration**.
 
 </details>
 
@@ -161,12 +161,12 @@ The console does **not** collect data from your Weaviate instance. It does colle
 
 </details>
 
-#### Q: What are Serverless and Enterprise clusters in Weaviate Cloud?
+#### Q: What are Serverless and Enterprise clusters in Weaviate Cloud? {#q-what-are-serverless-and-enterprise-clusters-in-weaviate-cloud}
 
 <details>
 <summary> Answer </summary>
 
-Weaviate updated its Cloud offering on October 27th, 2025. Before that, **Shared Cloud** clusters were called **Serverless** clusters and **Dedicated Cloud** clusters were called **Enterprise** clusters.
+Weaviate updated its Cloud offering on October 27th, 2025. Before that, **Shared Cloud** databases were called **Serverless** clusters, and **Dedicated Cloud** databases were called **Enterprise** clusters.
 
 </details>
 

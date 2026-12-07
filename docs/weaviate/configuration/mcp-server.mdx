@@ -5,7 +5,7 @@ image: og/docs/configuration.jpg
 faq:
   - question: Does Weaviate offer an MCP server?
     answer: >-
-      Yes. Weaviate ships a built-in Model Context Protocol (MCP) server (generally available as of v1.38, introduced in v1.37.1). On a self-hosted instance, enable it with the MCP_SERVER_ENABLED=true environment variable. On Weaviate Cloud it is always enabled, and the "Enable MCP Read-Only" switch in the cluster's advanced configuration controls write access. It runs on the same port as the REST API at /v1/mcp.
+      Yes. Weaviate ships a built-in Model Context Protocol (MCP) server (generally available as of v1.38, introduced in v1.37.1). On a self-hosted instance, enable it with the MCP_SERVER_ENABLED=true environment variable. On Weaviate Cloud it is always enabled, and the "Enable MCP Read-Only" switch in the database's advanced configuration controls write access. It runs on the same port as the REST API at /v1/mcp.
   - question: Is the MCP server an external library?
     answer: >-
       No. It's built into the Weaviate Server binary, not a separate package you install. Setting MCP_SERVER_ENABLED=true exposes the MCP endpoint on the same port as the REST API; nothing extra to run or deploy. The separate "Weaviate Docs MCP server" (Kapa-powered, serves documentation to LLMs) is a distinct product.
@@ -154,21 +154,21 @@ The MCP server is built into Weaviate. On a self-hosted instance it is **disable
 
 ### Weaviate Cloud
 
-On Weaviate Cloud, the MCP server is always enabled. There is no console setting to turn it off. What you control is write access, with a single switch in the cluster's advanced configuration: `Enable MCP Read-Only`. The switch is **off by default** on all Weaviate Cloud clusters, so `weaviate-objects-upsert` is available out of the box. Turning it on restricts the server to its read tools. No environment variables are involved and no restart is needed: a saved change applies after a short delay, from under a minute to a few minutes.
+On Weaviate Cloud, the MCP server is always enabled. There is no console setting to turn it off. What you control is write access, with a single switch in the database's advanced configuration: `Enable MCP Read-Only`. The switch is **off by default** on all Weaviate Cloud databases, so `weaviate-objects-upsert` is available out of the box. Turning it on restricts the server to its read tools. No environment variables are involved and no restart is needed: a saved change applies after a short delay, from under a minute to a few minutes.
 
-To change the switch on an existing cluster:
+To change the switch on an existing database:
 
-1. Open the cluster `Dashboard` in the [Weaviate Cloud console](https://console.weaviate.cloud/) and click `Show advanced options`.
+1. Open the database `Dashboard` in the [Weaviate Cloud console](https://console.weaviate.cloud/) and click `Show advanced options`.
 2. Under `Advanced configuration`, set `Enable MCP Read-Only`.
 3. Click `Save Configuration`.
 
-On Shared Cloud clusters, the switch is also available on the cluster creation form under `Advanced configuration` (see [Create a cluster](/cloud/manage-clusters/create#shared-cloud-clusters)).
+On Shared Cloud databases, the switch is also available on the database creation form under `Advanced configuration` (see [Create a database](/cloud/manage-clusters/create#shared-cloud-clusters)).
 
-The switch is cluster-wide, while a `viewer` API key is per-credential: to keep one agent read-only without restricting the whole cluster, connect it with an API key that has the read-only `viewer` role (see [Permissions](#permissions)).
+The switch is database-wide, while a `viewer` API key is per-credential: to keep one agent read-only without restricting the whole database, connect it with an API key that has the read-only `viewer` role (see [Permissions](#permissions)).
 
-:::caution Connecting to a Weaviate Cloud cluster
+:::caution Connecting to a Weaviate Cloud database
 
-Use your cluster's REST endpoint with `/v1/mcp` appended and a cluster [API key](/cloud/manage-clusters/authentication) as the Bearer token. If the cluster vectorizes with [Weaviate Embeddings](/weaviate/model-providers/weaviate/embeddings.md) (`text2vec-weaviate`), the client must also send the `X-Weaviate-Cluster-Url` header set to the cluster URL. The `MCP` tab of the cluster's `How to connect` modal in the console generates this setup for you.
+Use your database's REST endpoint with `/v1/mcp` appended and a database [API key](/cloud/manage-clusters/authentication) as the Bearer token. If the database vectorizes with [Weaviate Embeddings](/weaviate/model-providers/weaviate/embeddings.md) (`text2vec-weaviate`), the client must also send the `X-Weaviate-Cluster-Url` header set to the database URL. The `MCP` tab of the database's `How to connect` modal in the console generates this setup for you.
 
 ```json
 {
