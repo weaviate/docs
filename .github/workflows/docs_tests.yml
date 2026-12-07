@@ -278,11 +278,8 @@ jobs:
         with:
           python-version: ${{ env.PYTHON_VERSION }}
 
-      # Reported, not enforced: `tsx` transpiles without type-checking, so an
-      # unknown client option passes the snippet lane. Known pre-existing
-      # failures keep this non-blocking for now.
+      # tsx transpiles without type-checking, so this step is the only type check.
       - name: Typecheck TypeScript snippets
-        continue-on-error: true
         run: |
           echo "🔍 Type-checking TypeScript snippet sources..."
           yarn typecheck:ts
