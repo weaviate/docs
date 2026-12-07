@@ -26,11 +26,14 @@ You can only enable namespaces on a cluster with no existing collections, and yo
 | [`LICENSE_KEY`](/deploy/enterprise#activate-the-enterprise-edition) or `LICENSE_KEY_FILE` | A valid license key |
 | [`DISABLE_GRAPHQL`](/deploy/configuration/env-vars/index.md#DISABLE_GRAPHQL) | `true` |
 | [`AUTHORIZATION_RBAC_ENABLED`](/deploy/configuration/env-vars/index.md#AUTHORIZATION_RBAC_ENABLED) | `true` |
-| [`REPLICATION_MAXIMUM_FACTOR`](/deploy/configuration/env-vars/index.md#REPLICATION_MAXIMUM_FACTOR) | `1` |
 
 If you use [OIDC](/deploy/configuration/oidc.md), also set [`AUTHENTICATION_OIDC_NAMESPACE_CLAIM`](/deploy/configuration/env-vars/index.md#AUTHENTICATION_OIDC_NAMESPACE_CLAIM) and [`AUTHENTICATION_OIDC_GLOBAL_PRINCIPAL_CLAIM`](/deploy/configuration/env-vars/index.md#AUTHENTICATION_OIDC_GLOBAL_PRINCIPAL_CLAIM).
 
-Weaviate refuses to start if any of these requirements is not met, except the license key. Without a valid license key, Weaviate starts and logs a warning, and requests are refused.
+Static API-key user names in `AUTHENTICATION_APIKEY_USERS` can't contain `:`.
+
+In `v1.40` and `v1.41.0`, also set [`REPLICATION_MAXIMUM_FACTOR`](/deploy/configuration/env-vars/index.md#REPLICATION_MAXIMUM_FACTOR) to `1`.
+
+Weaviate refuses to start if any of these requirements is not met, except the license key. Without a license key, Weaviate starts and logs a warning. Namespace operations, and requests that name a collection, return `403`.
 
 A minimal Docker Compose environment for one node:
 
@@ -42,6 +45,7 @@ services:
     - 8080:8080
     - 50051:50051
     environment:
+      CLUSTER_HOSTNAME: "weaviate-0"
       LICENSE_KEY: "<your-license-key>"
       NAMESPACES_ENABLED: "true"
       DISABLE_GRAPHQL: "true"
@@ -93,7 +97,7 @@ The response is the namespace:
 { "name": "customer1", "home_nodes": ["weaviate-0"], "home_node": "weaviate-0", "state": "active" }
 ```
 
-Home nodes are optional. If you omit them, Weaviate picks a node. Each home node must be a current storage node. See [Home nodes](../concepts/namespaces.md#home-nodes).
+Home nodes are optional. If you omit them, Weaviate picks `REPLICATION_MAXIMUM_FACTOR` storage nodes, or every storage node if there are fewer. If `REPLICATION_MAXIMUM_FACTOR` is not set, the request is refused. Each home node must be a current storage node. See [Home nodes](../concepts/namespaces.md#home-nodes).
 
 :::note Mixed-version clusters
 `home_node` is deprecated. It holds the first entry of `home_nodes`. Until every node runs `v1.41` or later, send only `home_node` in create and update requests, because older nodes don't read `home_nodes`. Don't send both fields.
@@ -129,7 +133,9 @@ curl "http://localhost:8080/v1/namespaces" \
 
 ## Change the home nodes
 
-The home nodes are required and follow the same rules as on creation. The new list applies to [future placements only](../concepts/namespaces.md#home-nodes).
+The home nodes are required and follow the same rules as on creation. Weaviate doesn't pick nodes on update, so an empty list is refused. The list must also have at least as many nodes as the largest replication factor among the namespace's collections. The new list applies to [future placements only](../concepts/namespaces.md#home-nodes).
+
+This example assumes a multi-node cluster with a node named `weaviate-1`.
 
 <Tabs className="code" groupId="languages">
   {/* Python tab hidden until the Python client ships the namespaces API.
