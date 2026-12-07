@@ -25,7 +25,6 @@ This two-step process involves Weaviate first performing a search and then reran
 
 OpenAI's reranker models are decision models. The rerank query is a condition, such as "The customer is about to churn". The rerank score is the probability that the condition holds, from 0 to 1. See [Decision models](../../concepts/reranking.md#decision-models) to learn how to write a condition.
 
-<!-- TODO(Ivan): replace placeholder image -->
 ![Reranker integration illustration](../_includes/integration_openai_reranker.png)
 
 ## Requirements
@@ -134,7 +133,6 @@ Any search in Weaviate can be combined with a reranker to perform reranking oper
 
 The rerank query is required. See [rerank query requirements](../../search/rerank.md#rerank-query-requirements) for the checks that run before the search.
 
-<!-- TODO(Ivan): replace placeholder image -->
 ![Reranker integration illustration](../_includes/integration_openai_reranker.png)
 
 <Tabs className="code" groupId="languages">

@@ -16,7 +16,6 @@ These integrations empower developers to build sophisticated AI-driven applicati
 
 ### Reranker models
 
-<!-- TODO(Ivan): replace placeholder image -->
 ![Reranker integration illustration](../_includes/integration_typesafeai_reranker.png)
 
 TypeSafe AI's reranker models score each search result by the probability that a condition holds for it, such as "The customer is about to churn".
