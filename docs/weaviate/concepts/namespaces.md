@@ -53,7 +53,11 @@ A reference can't cross namespaces. Weaviate resolves a reference target in the 
 
 ## Home nodes
 
-Every shard of every collection in a namespace, including tenant shards, is placed on the namespace's home nodes. A namespace-enabled cluster requires `REPLICATION_MAXIMUM_FACTOR=1`, so every namespaced collection has a replication factor of `1`. A new collection or tenant goes on the first available home node in the `home_nodes` list, so later entries act as fallbacks. If you create a namespace without `home_nodes`, Weaviate picks one node.
+Every shard of every collection in a namespace, including tenant shards, is placed on the namespace's home nodes. A collection or tenant with a replication factor of N goes on the first N home nodes in the `home_nodes` list that are current storage nodes, one replica per node. Later entries act as fallbacks. A collection's replication factor can't be higher than the number of home nodes in its namespace.
+
+If you create a namespace without `home_nodes`, Weaviate picks [`REPLICATION_MAXIMUM_FACTOR`](/deploy/configuration/env-vars/index.md#REPLICATION_MAXIMUM_FACTOR) storage nodes, or every storage node if there are fewer. If `REPLICATION_MAXIMUM_FACTOR` is not set, the create request is refused.
+
+In `v1.40` and `v1.41.0`, a namespace-enabled cluster requires `REPLICATION_MAXIMUM_FACTOR=1`, so every namespaced collection has a replication factor of `1`.
 
 When you change a namespace's home nodes, only future placements use the new list. That covers new collections, new tenants, and reactivated tenants. Existing shards stay where they are.
 
@@ -70,6 +74,7 @@ While a namespace is suspended:
 - Changes to the namespace's collection definitions, properties, and indexes are refused.
 - Data requests to the namespace's collections are refused.
 - Replica movements for the namespace's shards are refused.
+- Deleting the namespace's collections, tenants, and aliases is refused.
 - A background job on every node unloads the namespace's shards to free their memory. It runs every [`SUSPEND_RECONCILE_INTERVAL`](/deploy/configuration/env-vars/index.md#SUSPEND_RECONCILE_INTERVAL).
 
 Weaviate keeps everything the namespace owns. Nothing is deleted.
