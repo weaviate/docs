@@ -55,14 +55,17 @@ services:
       AUTHORIZATION_RBAC_ROOT_USERS: "admin-user"
 ```
 
+{/* Re-enable this note together with the Python tabs.
 <!-- TODO(Ivan): remove this note and the guard in howto.configure.namespaces.py once the Python client version is known. -->
 :::info Python client not released yet
 The Python examples need the next [Python client release](https://github.com/weaviate/weaviate-python-client/releases).
 :::
+*/}
 
 ## Create a namespace
 
 <Tabs className="code" groupId="languages">
+  {/* Python tab hidden until the Python client ships the namespaces API.
   <TabItem value="py" label="Python">
   <FilteredTextBlock
     text={PyCode}
@@ -71,6 +74,7 @@ The Python examples need the next [Python client release](https://github.com/wea
     language="pyindent"
   />
   </TabItem>
+  */}
   <TabItem value="curl" label="cURL">
 
 ```bash
@@ -100,6 +104,7 @@ Home nodes are optional. If you omit them, Weaviate picks a node. Each home node
 Read one namespace by name, or list every namespace you have permission for. A caller without a matching permission gets an empty list.
 
 <Tabs className="code" groupId="languages">
+  {/* Python tab hidden until the Python client ships the namespaces API.
   <TabItem value="py" label="Python">
   <FilteredTextBlock
     text={PyCode}
@@ -108,6 +113,7 @@ Read one namespace by name, or list every namespace you have permission for. A c
     language="pyindent"
   />
   </TabItem>
+  */}
   <TabItem value="curl" label="cURL">
 
 ```bash
@@ -126,6 +132,7 @@ curl "http://localhost:8080/v1/namespaces" \
 The home nodes are required and follow the same rules as on creation. The new list applies to [future placements only](../concepts/namespaces.md#home-nodes).
 
 <Tabs className="code" groupId="languages">
+  {/* Python tab hidden until the Python client ships the namespaces API.
   <TabItem value="py" label="Python">
   <FilteredTextBlock
     text={PyCode}
@@ -134,6 +141,7 @@ The home nodes are required and follow the same rules as on creation. The new li
     language="pyindent"
   />
   </TabItem>
+  */}
   <TabItem value="curl" label="cURL">
 
 ```bash
@@ -151,6 +159,7 @@ curl -X PUT "http://localhost:8080/v1/namespaces/customer1" \
 To learn what a suspended namespace refuses, see [What suspension does](../concepts/namespaces.md#what-suspension-does). Suspend a namespace, then return it to `active`:
 
 <Tabs className="code" groupId="languages">
+  {/* Python tab hidden until the Python client ships the namespaces API.
   <TabItem value="py" label="Python">
   <FilteredTextBlock
     text={PyCode}
@@ -159,6 +168,7 @@ To learn what a suspended namespace refuses, see [What suspension does](../conce
     language="pyindent"
   />
   </TabItem>
+  */}
   <TabItem value="curl" label="cURL">
 
 ```bash
@@ -175,6 +185,7 @@ curl -X POST "http://localhost:8080/v1/namespaces/customer1/resume" \
 ## Delete a namespace
 
 <Tabs className="code" groupId="languages">
+  {/* Python tab hidden until the Python client ships the namespaces API.
   <TabItem value="py" label="Python">
   <FilteredTextBlock
     text={PyCode}
@@ -183,6 +194,7 @@ curl -X POST "http://localhost:8080/v1/namespaces/customer1/resume" \
     language="pyindent"
   />
   </TabItem>
+  */}
   <TabItem value="curl" label="cURL">
 
 ```bash
@@ -200,6 +212,7 @@ Weaviate removes the namespace in the background. See [Deletion is asynchronous]
 As an operator, put the namespace in the user ID:
 
 <Tabs className="code" groupId="languages">
+  {/* Python tab hidden until the Python client ships the namespaces API.
   <TabItem value="py" label="Python">
   <FilteredTextBlock
     text={PyCode}
@@ -208,6 +221,7 @@ As an operator, put the namespace in the user ID:
     language="pyindent"
   />
   </TabItem>
+  */}
   <TabItem value="curl" label="cURL">
 
 ```bash
@@ -225,6 +239,7 @@ The response contains the new user's API key. Save the key. The last step connec
 Define the user's role without a namespace prefix. Weaviate applies its permissions within the namespace of the user who makes each request. A permission that contains a namespace prefix is refused.
 
 <Tabs className="code" groupId="languages">
+  {/* Python tab hidden until the Python client ships the namespaces API.
   <TabItem value="py" label="Python">
   <FilteredTextBlock
     text={PyCode}
@@ -233,6 +248,7 @@ Define the user's role without a namespace prefix. Weaviate applies its permissi
     language="pyindent"
   />
   </TabItem>
+  */}
   <TabItem value="curl" label="cURL">
 
 ```bash
@@ -254,6 +270,7 @@ curl -X POST "http://localhost:8080/v1/authz/roles" \
 Assign the role to the user by its qualified ID:
 
 <Tabs className="code" groupId="languages">
+  {/* Python tab hidden until the Python client ships the namespaces API.
   <TabItem value="py" label="Python">
   <FilteredTextBlock
     text={PyCode}
@@ -262,6 +279,7 @@ Assign the role to the user by its qualified ID:
     language="pyindent"
   />
   </TabItem>
+  */}
   <TabItem value="curl" label="cURL">
 
 ```bash
@@ -277,6 +295,7 @@ curl -X POST "http://localhost:8080/v1/authz/users/customer1:api_user/assign" \
 The user now works with short names. With the API key from the create call, create a collection:
 
 <Tabs className="code" groupId="languages">
+  {/* Python tab hidden until the Python client ships the namespaces API.
   <TabItem value="py" label="Python">
   <FilteredTextBlock
     text={PyCode}
@@ -285,6 +304,7 @@ The user now works with short names. With the API key from the create call, crea
     language="pyindent"
   />
   </TabItem>
+  */}
   <TabItem value="curl" label="cURL">
 
 ```bash
@@ -304,6 +324,7 @@ The cluster stores the collection as `customer1:Movies`, but the user reads it b
 Every namespace operation requires the `manage_namespaces` permission on a `namespaces` resource. Scope it to one namespace, to a regex, or to all namespaces with `*`:
 
 <Tabs className="code" groupId="languages">
+  {/* Python tab hidden until the Python client ships the namespaces API.
   <TabItem value="py" label="Python">
   <FilteredTextBlock
     text={PyCode}
@@ -312,6 +333,7 @@ Every namespace operation requires the `manage_namespaces` permission on a `name
     language="pyindent"
   />
   </TabItem>
+  */}
   <TabItem value="curl" label="cURL">
 
 ```bash
