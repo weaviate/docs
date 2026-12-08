@@ -54,12 +54,12 @@ import PromptStarter from "/src/components/PromptStarter";
 
 ## Prerequisites
 
-A **[Weaviate Cloud](https://console.weaviate.cloud/)** free cluster - you will need an admin **API key** and a **REST endpoint URL** to connect to your instance. See the instructions below for more info. If you don't want to use Weaviate Cloud, check out the [Local Quickstart](local.md) with Docker.
+A **[Weaviate Cloud](https://console.weaviate.cloud/)** free database - you will need an admin **API key** and a **REST endpoint URL** to connect to your instance. See the instructions below for more info. If you don't want to use Weaviate Cloud, check out the [Local Quickstart](local.md) with Docker.
 
 <details>
-<summary>How to set up a Weaviate Cloud free cluster</summary>
+<summary>How to set up a free Weaviate Cloud database</summary>
 
-Go to the [Weaviate Cloud console](https://console.weaviate.cloud) and create a free cluster as shown in the interactive example below.
+Go to the [Weaviate Cloud console](https://console.weaviate.cloud) and create a free database as shown in the interactive example below.
 
 <div
   style={{
@@ -91,10 +91,10 @@ Go to the [Weaviate Cloud console](https://console.weaviate.cloud) and create a 
 
 :::note
 
-- Cluster provisioning typically takes 1-3 minutes.
-- When the cluster is ready, Weaviate Cloud displays a checkmark (`✔️`) next to the cluster name.
-- Note that Weaviate Cloud may add a random suffix to cluster names to ensure uniqueness.
-- If you prefer a terminal, the [wcloud CLI](/cloud/manage-clusters/cli) creates a free cluster and prints the endpoint and API key.
+- Database provisioning typically takes 1-3 minutes.
+- When the database is ready, Weaviate Cloud displays a checkmark (`✔️`) next to the database name.
+- Note that Weaviate Cloud may add a random suffix to database names to ensure uniqueness.
+- If you prefer a terminal, the [wcloud CLI](/cloud/manage-clusters/cli) creates a free database and prints the endpoint and API key.
 
 :::
 
@@ -144,7 +144,7 @@ Weaviate supports both REST and gRPC protocols. For Weaviate Cloud deployments, 
 
 :::
 
-Once you have the **REST Endpoint URL** and the **admin API key**, you can connect to your cluster, and work with Weaviate.
+Once you have the **REST Endpoint URL** and the **admin API key**, you can connect to your database, and work with Weaviate.
 
 </details>
 
@@ -161,7 +161,7 @@ import CodeClientInstall from "/\_includes/code/quickstart/clients.install.new.m
 <details>
   <summary>Verify your setup</summary>
 
-Before you create anything, you can also check that the client can reach your cluster:
+Before you create anything, you can also check that the client can reach your database:
 
 import QuickstartIsReady from "/\_includes/code/quickstart/quickstart.short.is_ready.mdx";
 
@@ -171,7 +171,7 @@ Some common first errors include:
 
 | What you see | What it means |
 | --- | --- |
-| `unauthorized: invalid api key` (HTTP 401) | The key is wrong or is not an admin key. Copy the **Admin** key from your cluster's **API keys** tab. |
+| `unauthorized: invalid api key` (HTTP 401) | The key is wrong or is not an admin key. Copy the **Admin** key from your database's **API keys** tab. |
 | `Unfortunately, the gRPC health check against Weaviate could not be completed.` | The client reached REST but not gRPC. Check the endpoint format for your client: the Go and C# clients want a bare hostname, without `https://`. On a self-hosted instance, also check that port `50051` is published and not blocked. |
 | `no vectorizer found for class "Movie"` | You ran a `nearText` query against a collection that has no vectorizer. Create the collection with a vectorizer, or query with `nearVector` and supply the vector yourself. |
 | `no api key found neither in request header: ... nor in environment variable under ...` | The model provider key never reached Weaviate. Pass it in the connection headers, as in the [model provider](../model-providers/index.md) examples. |
