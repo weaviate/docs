@@ -76,7 +76,12 @@ def test_recipes_requiring_openai_pyv4(script_loc):
     ],
 )
 def test_ts(script_loc):
-    temp_proc_script_loc = utils.load_and_prep_temp_file(script_loc, lang="ts")
+    # The snippet runs as tests/temp.ts, so point its util import back at the source dir.
+    temp_proc_script_loc = utils.load_and_prep_temp_file(
+        script_loc,
+        lang="ts",
+        custom_replace_pairs=[("'./util.mjs'", "'../docs/query-agent/_includes/code/util.mjs'")],
+    )
     command = ["npx", "tsx", temp_proc_script_loc]
 
     try:
