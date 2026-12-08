@@ -15,6 +15,7 @@ To install and configure Weaviate, see the following:
 
 - **[Weaviate Cloud](/cloud)**: Managed services for development and production environments.
 - **[Docker Compose](/deploy/installation-guides/docker-installation.md)**: Docker containers are well suited for development and testing.
+- **<SkipValidationLink href="https://weeny.cloud/deploy/weaviate">Weeny Cloud</SkipValidationLink>**: Deploy a self-managed Weaviate instance with Docker Compose on a single VM.
 - **[Kubernetes](/deploy/installation-guides/k8s-installation.md)**: Kubernetes is ideal for scalable, production deployments.
 - **[AWS Marketplace](./aws-marketplace.md)**: Deploy Weaviate directly from the AWS Marketplace.
 - **[GCP Marketplace](./gcp-marketplace.md)**: Deploy Weaviate directly from the Google Cloud Marketplace.
