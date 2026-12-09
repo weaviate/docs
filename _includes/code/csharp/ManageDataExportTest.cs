@@ -90,7 +90,7 @@ public class ManageDataExportTest : IAsyncLifetime
     {
         var asyncId = $"my-async-export-{Guid.NewGuid():N}".Substring(0, 28);
 
-        // START CreateExportAsync
+        // START CreateAsyncExport
         await using var operation = await client.Export.Create(
             new ExportCreateRequest(
                 Id: asyncId,
@@ -101,7 +101,7 @@ public class ManageDataExportTest : IAsyncLifetime
         );
 
         Console.WriteLine(operation.Current.Status); // Started or Transferring
-        // END CreateExportAsync
+        // END CreateAsyncExport
 
         Assert.Contains(
             operation.Current.Status,
