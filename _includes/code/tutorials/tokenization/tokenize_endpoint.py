@@ -27,12 +27,12 @@ assert "the" not in result.query, f"Expected 'the' removed from query: {result.q
 # Test: non-stopwords are in both
 assert "organic" in result.indexed and "organic" in result.query
 
-# TokenizeEndpointFreeformResult
+# TokenizeResultFreeform
 """
 indexed: ['the', 'organic', 'cafe', 'creme', 'blend']
 query:   ['organic', 'cafe', 'creme', 'blend']
 """
-# END TokenizeEndpointFreeformResult
+# END TokenizeResultFreeform
 
 # TokenizeEndpointCustomPreset
 # Define a named "fr" preset and reference it from analyzer_config.
@@ -55,12 +55,12 @@ assert "la" in result.indexed and "et" in result.indexed and "le" in result.inde
 assert "la" not in result.query and "et" not in result.query and "le" not in result.query
 assert "tasse" in result.query and "bleue" in result.query and "bol" in result.query
 
-# TokenizeEndpointCustomPresetResult
+# TokenizeResultCustomPreset
 """
 indexed: ['la', 'tasse', 'bleue', 'et', 'le', 'bol']
 query:   ['tasse', 'bleue', 'bol']
 """
-# END TokenizeEndpointCustomPresetResult
+# END TokenizeResultCustomPreset
 
 # Setup: create collection for property-based tokenization example
 from weaviate.classes.config import Property, DataType
@@ -109,9 +109,9 @@ assert len(result.query) == 3    # only 3 non-stopwords in query
 client.collections.delete("TokenizeDemo")
 client.close()
 
-# TokenizeEndpointPropertyResult
+# TokenizeResultProperty
 """
 indexed: ['la', 'tasse', 'bleue', 'et', 'le', 'bol']
 query:   ['tasse', 'bleue', 'bol']
 """
-# END TokenizeEndpointPropertyResult
+# END TokenizeResultProperty

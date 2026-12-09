@@ -280,7 +280,7 @@ public class SearchFiltersTest : IAsyncLifetime
     [Fact]
     public async Task TestCrossReferenceQuery()
     {
-        // CrossReference
+        // START CrossReference
         var jeopardy = client.Collections.Use("JeopardyQuestion");
 
         var response = await jeopardy.Query.FetchObjects(

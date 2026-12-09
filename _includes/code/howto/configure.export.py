@@ -39,7 +39,7 @@ assert result.status == ExportStatus.SUCCESS
 assert "TempData" not in result.collections
 assert "Articles" in result.collections
 
-# START CreateExportAsync
+# START CreateAsyncExport
 result = client.export.create(
     export_id="my-async-export-" + uuid.uuid4().hex[:8],
     backend=ExportStorage.FILESYSTEM,
@@ -48,7 +48,7 @@ result = client.export.create(
 )
 
 print(result.status)  # ExportStatus.STARTED or ExportStatus.TRANSFERRING
-# END CreateExportAsync
+# END CreateAsyncExport
 
 assert result.status in [ExportStatus.STARTED, ExportStatus.TRANSFERRING, ExportStatus.SUCCESS]
 async_export_id = result.export_id
