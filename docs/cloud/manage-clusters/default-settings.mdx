@@ -54,11 +54,11 @@ The user configurable settings appear as toggles in the `Advanced configuration`
 </div>
 <br />
 
-Further down the same `Dashboard` page are the `Optimization profile` and these details: Weaviate Database version, cloud provider, cloud region, product, and deployment. On a free database, `Cost Optimized` is the current profile and `Performance Optimized` is available for Shared.
+Further down the same `Dashboard` page are the `Optimization profile` and these details: Weaviate Database version, cloud provider, cloud region, product, and deployment. On a free database, `Cost Optimized` is the current profile and `Performance Optimized` is available on paid plans.
 
 :::note Default vector index, quantization, and the optimization profile
 
-`DEFAULT_VECTOR_INDEX` and `DEFAULT_QUANTIZATION` are not set directly. They are determined by the [optimization profile](/cloud/manage-clusters/create#optimization-profile) you pick when you create the database: the `Cost Optimized` profile defaults to the HFresh vector index with automatic compression, and the `Performance Optimized` profile defaults to HNSW with [RQ](/weaviate/configuration/compression/rq-compression.md). Index type and compression are enforced on the free tier, which uses `Cost Optimized`. Upgrade to Shared to choose your own profile.
+`DEFAULT_VECTOR_INDEX` and `DEFAULT_QUANTIZATION` are not set directly. They are determined by the [optimization profile](/cloud/manage-clusters/create#optimization-profile) you pick when you create the database: the `Cost Optimized` profile defaults to the HFresh vector index with automatic compression, and the `Performance Optimized` profile defaults to HNSW with [RQ](/weaviate/configuration/compression/rq-compression.md). Index type and compression are enforced on the free tier, which uses `Cost Optimized`. Upgrade to a paid plan to choose your own profile.
 
 The profile only sets the default for new collections. An explicit vector index in a [collection definition](/weaviate/manage-collections/vector-config) always takes precedence.
 
@@ -86,9 +86,9 @@ For more information on authentication and authorization, see:
 
 ## Backups
 
-Each Weaviate Cloud instance is automatically backed up daily by default. Additional backups can be triggered manually via the API.
+Weaviate Cloud backs up paid databases automatically every day. Additional backups can be triggered manually via the API.
 
-Backups are retained per the applicable backup retention period of that database, such as 7 days for Flex Shared Cloud databases.
+Free databases do not include backups. How long backups are kept depends on your plan. For the retention period of each paid plan, see the [pricing page](https://weaviate.io/pricing).
 
 To restore a backup, [contact Weaviate Cloud support](https://support.weaviate.io).
 
