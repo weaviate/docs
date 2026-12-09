@@ -75,6 +75,7 @@ See [Rerank with a condition](../search/rerank.md#rerank-with-a-condition-decisi
 - [VoyageAI reranker integration](../model-providers/voyageai/reranker.md)
 - [TypeSafe AI reranker integration](../model-providers/typesafeai/reranker.md)
 - [OpenAI reranker integration](../model-providers/openai/reranker.md)
+- [Recipe: Pokédex decision reranker notebook](https://github.com/weaviate/recipes/blob/main/weaviate-features/reranking/decision-models/pokedex-decision-reranker.ipynb)
 :::
 
 ## Questions and feedback

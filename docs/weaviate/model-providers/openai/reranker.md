@@ -199,6 +199,8 @@ See the [OpenAI decisions guide](https://developers.openai.com/api/docs/guides/d
 
 ### Code examples
 
+The [Pokédex decision reranker notebook](https://github.com/weaviate/recipes/blob/main/weaviate-features/reranking/decision-models/pokedex-decision-reranker.ipynb) reranks text search results by a condition on each object's image.
+
 Once the integrations are configured at the collection, the data management and search operations in Weaviate work identically to any other collection. See the following model-agnostic examples:
 
 - The [How-to: Manage collections](../../manage-collections/index.mdx) and [How-to: Manage objects](../../manage-objects/index.mdx) guides show how to perform data operations (i.e. create, read, update, delete collections and objects within them).
