@@ -1100,7 +1100,7 @@ print(article_shards)
 shards = articles.config.get_shards()
 shard_names = [s.name for s in shards]
 
-# START UpdateCollectionShards
+# START UpdateShardStatus
 articles = client.collections.use("Article")
 
 # highlight-start
@@ -1111,7 +1111,7 @@ article_shards = articles.config.update_shards(
 # highlight-end
 
 print(article_shards)
-# END UpdateCollectionShards
+# END UpdateShardStatus
 
 
 client.close()
