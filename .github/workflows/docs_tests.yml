@@ -639,7 +639,7 @@ jobs:
       - name: Ensure Ollama models are available
         run: |
           echo "🤖 Checking Ollama models..."
-          for model in nomic-embed-text; do
+          for model in nomic-embed-text llama3.2; do
             if ! docker exec tests-ollama-1 ollama list 2>/dev/null | grep -q "$model"; then
               echo "⬇️ Pulling model: $model"
               docker exec tests-ollama-1 ollama pull "$model"
