@@ -5,6 +5,11 @@
   [headers.values]
     access-control-allow-origin = "*"
 
+[[headers]]
+  for = "/"
+  [headers.values]
+    Link = '<https://weaviate.io/agents.md>; rel="describedby", <https://docs.weaviate.io/weaviate>; rel="service-doc", <https://weaviate.io/.well-known/ai-catalog.json>; rel="ai-catalog"'
+
 [functions]
   directory = ".netlify/functions/"
 
