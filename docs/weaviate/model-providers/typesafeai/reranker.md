@@ -161,7 +161,7 @@ The reranker does not remove results. Every object stays on the page, sorted by 
 
 </Tabs>
 
-The model can also judge images. Rerank on a `blob` property that holds a base64-encoded PNG or JPEG image of 280 to 1,568 pixels per side. Image input is not yet production-ready at TypeSafe AI. See [TypeSafe AI's image documentation](https://docs.typesafe.ai/images).
+The model can also judge images. Rerank on a `blob` property that holds a base64-encoded PNG or JPEG image of 280 to 1,568 pixels per side and at most 16 MiB. Animated PNG images are not accepted. If an image breaks a limit, the search fails before any request is sent to TypeSafe AI. Image input is not yet production-ready at TypeSafe AI. See [TypeSafe AI's image documentation](https://docs.typesafe.ai/images).
 
 <Tabs className="code" groupId="languages">
 

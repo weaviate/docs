@@ -167,7 +167,7 @@ The reranker does not remove results. Every object stays on the page, sorted by 
 
 </Tabs>
 
-The model can also judge images. Rerank on a `blob` property that holds a base64-encoded image:
+The model can also judge images. Each image must be a PNG, JPEG, GIF or WebP image of at most 20 MiB. If an image breaks a limit, the search fails before any request is sent to OpenAI. Rerank on a `blob` property that holds a base64-encoded image:
 
 <Tabs className="code" groupId="languages">
 

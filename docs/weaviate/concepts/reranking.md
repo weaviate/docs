@@ -52,11 +52,11 @@ Most reranker models are relevance rerankers. They score how well an object answ
 
 With a decision model, the rerank query is a condition, a statement about the object. For example, "The customer is about to churn". The model judges whether the condition holds for each object. The rerank score is the probability that the condition holds, from 0 to 1.
 
-Write the rerank query as a statement, not as search terms. "The review complains about the breakfast" works. "breakfast complaint" does not.
+Write the rerank query as a full statement that is either true or false for each object, not as search terms. For example, write "The review complains about the breakfast", not "breakfast complaint". The model returns a score for search terms too, but that score has no clear meaning, because search terms don't say what should be true of the object.
 
 The search query and the rerank query do different jobs, so they usually differ. The search query picks the candidates. The rerank query judges them. For example, a hybrid search for "refund not received" finds support tickets about refunds. The condition "The customer is about to churn" then ranks them by how likely each customer is to leave.
 
-Decision models can also judge images stored in a `blob` property. For example, the condition "The product has visible damage, such as a crack, chip or dent" ranks product photos. No other reranker ranks images.
+Decision models can also judge images stored in a `blob` property. For example, the condition "The product has visible damage, such as a crack, chip or dent" ranks product photos. No other reranker ranks images. Each provider limits the format and size of the images it accepts. The provider pages below list the limits.
 
 Weaviate integrates with these decision models from `v1.41`:
 
