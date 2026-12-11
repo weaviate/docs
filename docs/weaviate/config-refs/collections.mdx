@@ -763,6 +763,10 @@ For more code example and configuration guides visit the [How-to: Vectorizer and
 
 :::
 
+#### Vector names {#vector-names}
+
+Vector names can contain the following characters: `/[_A-Za-z][_0-9A-Za-z]*/`. A name can be at most 230 characters long. Weaviate rejects a collection definition that contains an invalid vector name. For the reserved name `default`, see [The `default` vector name](#default-vector-name).
+
 #### The `default` vector name {#default-vector-name}
 
 `default` is a reserved vector name, and it means different things in the two approaches.

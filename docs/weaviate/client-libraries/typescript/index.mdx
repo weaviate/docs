@@ -25,6 +25,12 @@ export const typescriptCardsData = [
   },
 ];
 
+:::warning The `weaviate-client` package is deprecated
+
+`weaviate-client` is the previous package name. It is deprecated and does not get new features. To get new versions, switch to `@weaviate/node` for Node.js or [`@weaviate/web`](./web-client.mdx) for browsers and edge runtimes, as described in [Installation](#installation).
+
+:::
+
 :::note JavaScript/TypeScript client (SDK)
 
 The latest TypeScript client is version `v||site.typescript_client_version||`.
@@ -56,9 +62,9 @@ The client ships as these packages:
 | `@weaviate/node` | Node.js applications. |
 | `@weaviate/web` | Browsers and edge runtimes. See [Web client](./web-client.mdx). |
 | `@weaviate/core` | The shared base of both clients. Apps do not install it. |
-| `weaviate-client` | Existing projects. The previous package name, still released for a transition period. |
+| `weaviate-client` | Deprecated. The previous package name. It does not get new features. |
 
-Move existing projects to `@weaviate/node`. The v2 compatibility export is only in `weaviate-client`.
+To get new versions, switch to `@weaviate/node` for Node.js or `@weaviate/web` for browsers and edge runtimes.
 
 The Query Agent client is published as [`@weaviate/agents`](../../../query-agent/clients/typescript.md) and works with `@weaviate/node` and `@weaviate/web`.
 
