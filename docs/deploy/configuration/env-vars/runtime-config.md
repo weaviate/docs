@@ -85,6 +85,7 @@ The following overrides are currently supported:
 | `objects_ttl_pause_duration`                      | `OBJECTS_TTL_PAUSE_DURATION`                 |
 | `objects_ttl_pause_every_no_batches`              | `OBJECTS_TTL_PAUSE_EVERY_NO_BATCHES`         |
 | `operational_mode`                               | `OPERATIONAL_MODE`                           |
+| `query_admission_control_disabled`               | `QUERY_ADMISSION_CONTROL_DISABLED`           |
 | `query_slow_log_enabled`                         | `QUERY_SLOW_LOG_ENABLED`                     |
 | `query_slow_log_threshold`                       | `QUERY_SLOW_LOG_THRESHOLD`                   |
 | `replica_movement_minimum_async_wait`            | `REPLICA_MOVEMENT_MINIMUM_ASYNC_WAIT`        |

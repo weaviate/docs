@@ -391,6 +391,8 @@ The `*` character matches any sequence of characters. For example, `Article*` ma
 | `CompressionLevel`| string | no | `DefaultCompression` | An optional [compression level](#compression-levels) to be used. |
 | `Bucket`          | string | no | The backend's configured bucket | An optional bucket, container or volume name that overrides the one configured for the backup backend. |
 | `Path`            | string | no | `""` | An optional string to manually set the backup location. If not provided, the backup will be stored in the default location. Introduced in Weaviate `v1.27.2`. |
+| `dedupeReplicas`  | boolean | no | `false` | Back up in-sync replicas of a shard once instead of once per replica. See [Deduplicated backups](#deduplicated-backups). Added in `v1.40`. |
+| `dedupeConvergenceTimeoutSeconds` | integer | no | [`BACKUP_DEDUPE_CONVERGENCE_TIMEOUT`](./env-vars/index.md#BACKUP_DEDUPE_CONVERGENCE_TIMEOUT) (`15s`) | How long, in seconds, to wait for the replicas to agree. Allowed values are 1 to 600. Used only with `dedupeReplicas`. See [Deduplicated backups](#deduplicated-backups). Added in `v1.40`. |
 
 The `config` object also accepts an `Endpoint` property, on both backup and restore. Weaviate does not use it. Set the endpoint in the backend's environment variables, such as `BACKUP_S3_ENDPOINT`.
 
@@ -459,7 +461,8 @@ While you are waiting for a backup to complete, [Weaviate stays available](#read
 By default, a backup captures all RBAC roles with their role assignments, and all database users. `includeRoles` and `includeUsers` narrow what is captured:
 
 - If the property is omitted, everything is captured.
-- An empty list captures nothing. Before `v1.39.9`, an empty list also captures everything.
+- An empty list captures no roles or users. Before `v1.39.9`, an empty list also captures everything.
+  - An empty `includeRoles` list still keeps the `admin` and `viewer` role assignments of the users the backup captures.
 - Names and wildcards (`*` and `?`) select the matching roles or users. A name that does not exist is rejected.
 - Built-in roles cannot be selected by name, and wildcards do not match them.
 
@@ -705,7 +708,7 @@ incremental-backup-2 BackupStatus.SUCCESS incremental-backup-1
 
 An ongoing backup can be cancelled at any time. The backup process will be stopped, and the backup will be marked as `CANCELED`.
 
-A backup that is interrupted by a node restart keeps the status `STARTED`, unless [`ENABLE_CLEANUP_UNFINISHED_BACKUPS`](/deploy/configuration/env-vars/index.md#ENABLE_CLEANUP_UNFINISHED_BACKUPS) is set to `true`, which marks it `CANCELED` at startup.
+A backup that is interrupted by a node restart keeps its unfinished status (`STARTED`, `TRANSFERRING` or `TRANSFERRED`), unless [`ENABLE_CLEANUP_UNFINISHED_BACKUPS`](/deploy/configuration/env-vars/index.md#ENABLE_CLEANUP_UNFINISHED_BACKUPS) is set to `true`, which marks it `CANCELED` at startup.
 
 <Tabs className="code" groupId="languages">
   <TabItem value="py" label="Python">
@@ -787,7 +790,11 @@ Versions prior to `v1.23.13` had a bug that could lead to data not being stored 
 
 ##### Restore roles and users
 
-With `rolesOptions` set to `"all"`, the restore replaces all roles and role assignments on the target with the ones in the backup. With `usersOptions` set to `"all"`, it replaces all database users on the target with the ones in the backup. Restored database users keep their API keys. If the backup was created with an empty `includeRoles` or `includeUsers` list, it holds no roles or users, and the restore leaves the target's roles or users unchanged.
+With `rolesOptions` set to `"all"`, the restore replaces all roles and role assignments on the target with the ones in the backup. It keeps the built-in roles. With `usersOptions` set to `"all"`, the restore replaces all database users on the target with the ones in the backup. Restored database users keep their API keys.
+
+- If `usersOptions` is `"noRestore"`, database users keep their target assignments to built-in roles and to roles that are in the backup. Assignments to other custom roles are removed with those roles.
+- If the backup was created with an empty `includeUsers` list, it holds no users. The restore leaves the target's users unchanged.
+- If the backup was created with an empty `includeRoles` list, it holds no custom roles. It keeps the `admin` and `viewer` assignments of the users it captures. With `rolesOptions` set to `"all"`, if any captured user holds `admin` or `viewer`, the restore deletes the target's custom roles and role assignments and applies those `admin` and `viewer` assignments. To keep the target's roles, set `rolesOptions` to `"noRestore"`, or also pass an empty `includeUsers` list when you create the backup.
 
 :::warning Roles and users that exist only on the target are removed
 With `"all"`, roles, role assignments and database users that are not in the backup are deleted from the target. Only the built-in roles are kept. This also happens when the restore of the collections fails.

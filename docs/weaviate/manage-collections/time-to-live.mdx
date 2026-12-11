@@ -33,7 +33,7 @@ For TTLs relative to the creation or last update time, the minimum TTL is set by
 
 You can enable TTL on an existing collection. It applies to the objects that already exist. Objects that are already past their expiry are deleted at the next run of the deletion process.
 
-TTLs relative to the creation or last update time need the collection's [`indexTimestamps`](/weaviate/config-refs/indexing/inverted-index.mdx#indextimestamps) setting. It is switched on automatically when you create a collection with TTL. It cannot be switched on for an existing collection. An existing collection without it can use only a TTL relative to a `DATE` property.
+TTLs relative to the creation or last update time need the collection's [`indexTimestamps`](/weaviate/config-refs/indexing/inverted-index.mdx#indextimestamps) setting. It is switched on automatically only when you create a collection with a TTL relative to the creation or last update time. It cannot be switched on for an existing collection. An existing collection without it can use only a TTL relative to a `DATE` property.
 
 ## Relative to a creation time
 

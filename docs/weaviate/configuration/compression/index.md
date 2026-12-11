@@ -20,10 +20,10 @@ You can also [disable quantization](uncompressed.md) for a collection.
 
 ## Default quantization {#default-quantization}
 
-Weaviate applies no vector compression by default. Starting with `v1.33`, you can set a default quantization for new collections using the [`DEFAULT_QUANTIZATION`](/deploy/configuration/env-vars#DEFAULT_QUANTIZATION) environment variable. When set (e.g., to 8-bit [RQ quantization](/weaviate/configuration/compression/rq-compression)), all newly created collections will use that quantization setting.
+Self-hosted Weaviate applies no vector compression by default. Starting with `v1.33`, you can set a default quantization for new collections using the [`DEFAULT_QUANTIZATION`](/deploy/configuration/env-vars#DEFAULT_QUANTIZATION) environment variable. When set (e.g., to 8-bit [RQ quantization](/weaviate/configuration/compression/rq-compression)), all newly created collections will use that quantization setting.
 
 - The default applies only when a collection is created. It does not change existing collections.
-- To keep a new collection out of the default, set the collection's skip-default-quantization option when you create it. Changing it later has no effect.
+- To keep a new collection out of the default, set `skipDefaultQuantization` in the collection's vector index configuration when you create it. Changing it later has no effect.
 - The stored collection definition records whether the default was applied.
 - Default quantization won't be applied to a collection if the index type isn't supported (for example PQ and SQ aren't supported for the flat index).
 - Once set on a collection, quantization can't be disabled.

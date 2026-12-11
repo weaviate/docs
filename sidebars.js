@@ -1237,11 +1237,6 @@ const sidebars = {
         },
         {
           type: "doc",
-          id: "deploy/configuration/raft-recovery",
-          className: "sidebar-item",
-        },
-        {
-          type: "doc",
           id: "deploy/configuration/horizontal-scaling",
           className: "sidebar-item",
         },

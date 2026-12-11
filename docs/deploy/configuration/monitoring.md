@@ -40,7 +40,7 @@ These are all the variables that shape the metrics Weaviate exposes. They take e
 | --- | --- | --- |
 | [`PROMETHEUS_MONITORING_ENABLED`](./env-vars/index.md#PROMETHEUS_MONITORING_ENABLED) | Collect metrics and serve them at `/metrics`. | `false` |
 | [`PROMETHEUS_MONITORING_PORT`](./env-vars/index.md#PROMETHEUS_MONITORING_PORT) | Port the metrics endpoint listens on. | `2112` |
-| [`PROMETHEUS_MONITORING_GROUP`](./env-vars/index.md#PROMETHEUS_MONITORING_GROUP) | Report metrics per node instead of per shard. Weaviate sets the `class_name` and `shard_name` labels to `n/a`, so each metric has one series per node, not one per collection. `lsm_active_segments` is not reported in this mode. | `false` |
+| [`PROMETHEUS_MONITORING_GROUP`](./env-vars/index.md#PROMETHEUS_MONITORING_GROUP) | Group metrics by node, not by collection and shard. Weaviate sets the `class_name` and `shard_name` labels to `n/a`. Other labels, such as `operation` or `collection_namespace`, still split a metric into several series. In this mode, Weaviate does not report the [LSM segment metrics](#general-lsm-store) or `lsm_memtable_size`. | `false` |
 | [`PROMETHEUS_MONITORING_METRIC_NAMESPACE`](./env-vars/index.md#PROMETHEUS_MONITORING_METRIC_NAMESPACE) | Read, but has no effect in `v1.41`. It does not change any metric name. See [Metric names and labels](#metric-names-and-labels). | `""` |
 | [`PROMETHEUS_MONITOR_CRITICAL_BUCKETS_ONLY`](./env-vars/index.md#PROMETHEUS_MONITOR_CRITICAL_BUCKETS_ONLY) | Report per-segment LSM metrics only for the objects bucket and the compressed-vector buckets. Cuts cardinality on clusters with many collections or tenants. | `false` |
 
@@ -69,7 +69,7 @@ command. In this setup the following components are used:
 
 ### Multi-tenancy
 
-When using multi-tenancy, we suggest setting the `PROMETHEUS_MONITORING_GROUP` [environment variable](./env-vars/index.md#PROMETHEUS_MONITORING_GROUP) as `true`. Metrics are then reported once per node instead of once per tenant.
+When using multi-tenancy, we suggest setting the `PROMETHEUS_MONITORING_GROUP` [environment variable](./env-vars/index.md#PROMETHEUS_MONITORING_GROUP) as `true`. Metrics are then not split by tenant.
 
 ### Metric names and labels
 
@@ -130,7 +130,7 @@ This page describes metrics and their uses. Typically metrics are quite granular
 
 | Metric                 | Description                                                                                                                                                                                                                                  | Labels                                          | Type      |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- | --------- |
-| `object_count`         | Numbers of objects present. Granularity is a shard of a class. Updated when a shard flushes its in-memory data to disk or when an object count is requested, not on every insert, so it can lag by tens of seconds after an import. With `PROMETHEUS_MONITORING_GROUP`, it is one node-wide value that Weaviate updates periodically. | `class_name`, `shard_name`, `collection_namespace` | `Gauge`   |
+| `object_count`         | Numbers of objects present. Granularity is a shard of a class. Updated when a shard flushes its in-memory data to disk or when an object count is requested, not on every insert, so it can lag by tens of seconds after an import. With `PROMETHEUS_MONITORING_GROUP`, Weaviate updates it periodically, with one value per namespace on each node. Without namespaces, that is one value per node. | `class_name`, `shard_name`, `collection_namespace` | `Gauge`   |
 | `objects_durations_ms` | Duration of an individual object operation, such as `put`, `delete`, etc. as indicated by the `operation` label, also as part of a batch. The `step` label adds additional precision to each `operation`. Granularity is a shard of a class. | `operation`, `step`, `class_name`, `shard_name` | `Summary` |
 
 #### Query operations
@@ -228,6 +228,8 @@ These metrics cover the requests that the REST (including GraphQL) and gRPC serv
 The following sections provide detailed metrics for LSM (Log-Structured Merge-tree) bucket operations and replication functionality.
 
 #### General LSM store
+
+When `PROMETHEUS_MONITORING_GROUP` is `true`, Weaviate does not report the segment metrics `lsm_active_segments`, `lsm_objects_bucket_segment_count`, `lsm_compressed_vecs_bucket_segment_count`, `lsm_segment_count`, `lsm_segment_size` and `lsm_segment_unloaded`. It also does not report `lsm_memtable_size`.
 
 | Metric                                     | Description                                                                                                     | Labels                                                          | Type      |
 | ------------------------------------------ | --------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- | --------- |
