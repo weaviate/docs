@@ -283,7 +283,8 @@ For more information on authentication and authorization, see the [Authenticatio
 | `RAFT_BOOTSTRAP_EXPECT` | The number of voter notes at bootstrapping time | `string - number` | `1` |
 | `RAFT_BOOTSTRAP_TIMEOUT` | The time in seconds to wait for the cluster to bootstrap | `string - number` | `90` |
 | `RAFT_DRAIN_SLEEP` | Grace period before shutdown to allow ongoing operations to complete. (Default: `200ms`) | `string - number` | `2s` |
-| `RAFT_ENABLE_ONE_NODE_RECOVERY` | Enable running the single node recovery routine on restart. This is useful if the default hostname has changed and a single node cluster believes there are supposed to be two nodes. | `boolean` | `false` |
+| `RAFT_ENABLE_ONE_NODE_RECOVERY` | Enable running the one-node recovery routine on restart. This is useful if the default hostname has changed and a single node cluster believes there are supposed to be two nodes. A forced recovery on a node of a multi-node cluster also needs `RAFT_FORCE_ONE_NODE_RECOVERY`. See [Raft metadata and recovery](/deploy/configuration/raft-recovery.md#forced-one-node-recovery). | `boolean` | `false` |
+| `RAFT_FORCE_ONE_NODE_RECOVERY` | Force the one-node recovery routine on restart, even when the node's Raft configuration lists other nodes. Use it only when the Raft quorum is permanently lost. Has no effect unless `RAFT_ENABLE_ONE_NODE_RECOVERY` is also `true`. The recovery runs again on every restart until you remove both variables. See [Raft metadata and recovery](/deploy/configuration/raft-recovery.md#forced-one-node-recovery). Default: `false` | `boolean` | `true` |
 | `RAFT_GRPC_MESSAGE_MAX_SIZE` | The maximum internal raft gRPC message size in bytes. Defaults to 1073741824 | `string - number` | `1073741824` |
 | `RAFT_JOIN` | Manually set Raft voter nodes. If set, RAFT_BOOTSTRAP_EXPECT needs to be adjusted manually to match the number of Raft voters. | `string` | `weaviate-0,weaviate-1` |
 | `RAFT_METADATA_ONLY_VOTERS` | If `true`, voter nodes only handle the schema. They do not accept any data. | `boolean` | `false` |
@@ -336,7 +337,6 @@ For more information on authentication and authorization, see the [Authenticatio
 Undocumented environment variables - for internal use only:
 MAINTENANCE_NODES
 ASYNC_BRUTE_FORCE_SEARCH_LIMIT
-RAFT_FORCE_ONE_NODE_RECOVERY
 -->
 
 ## Questions and feedback
