@@ -140,9 +140,11 @@ import NumericalTypeTs from '!!raw-loader!/\_includes/code/typescript/config-ref
   </TabItem>
 </Tabs>
 
-### Note: GraphQL and `int64`
+### Note: `int` range and GraphQL {#note-graphql-and-int64}
 
-Although Weaviate supports `int64`, GraphQL currently only supports `int32`, and does not support `int64`. This means that currently _integer_ data fields in Weaviate with integer values larger than `int32`, will not be returned using GraphQL queries. We are working on solving this [issue](https://github.com/weaviate/weaviate/issues/1563). As current workaround is to use a `string` instead.
+Weaviate accepts `int` values as 64-bit integers (`int64`), but stores them as double-precision floating-point numbers. Values are exact up to 2^53 (9,007,199,254,740,992) in absolute value. Larger values are rounded when they are stored. To store larger identifiers exactly, use the `text` type.
+
+GraphQL currently only supports `int32`, and does not support `int64`. This means that currently _integer_ data fields in Weaviate with integer values larger than `int32` are returned as `null` by GraphQL queries. We are working on solving this [issue](https://github.com/weaviate/weaviate/issues/1563). As a workaround, store such values as `text`.
 
 ## `date`
 

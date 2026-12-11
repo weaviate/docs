@@ -31,7 +31,7 @@ import CompressionByDefault from '/\_includes/compression-by-default.mdx';
 
 <Rq8bit/>
 
-[8-bit RQ](../../concepts/vector-quantization.md#8-bit-rq) provides up-to 4x compression while maintaining 98-99% recall in internal testing. It is generally recommended for most use cases as the default quantization techniques.
+[8-bit RQ](../../concepts/vector-quantization.md#8-bit-rq) provides up-to 4x compression while maintaining 98-99% recall in internal testing. It is the recommended quantization technique for most use cases.
 
 ### Enable compression for new collection
 

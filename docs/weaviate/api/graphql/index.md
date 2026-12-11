@@ -67,7 +67,7 @@ GraphQL queries follow a defined structure. Queries are structured as follows:
 
 ### Limitations
 
-GraphQL _integer_ data currently only supports `int32`, and does not support `int64`. This means that currently _integer_ data fields in Weaviate with integer values larger than `int32`, will not be returned using GraphQL queries. We are working on solving this [issue](https://github.com/weaviate/weaviate/issues/1563). As current workaround is to use a `string` instead.
+GraphQL integers are `int32`. GraphQL returns `null` for an `int` value above the `int32` range. To keep such values, store them as `text`. See [`int` range and GraphQL](/weaviate/config-refs/datatypes.md#note-graphql-and-int64).
 
 ### Consistency level
 

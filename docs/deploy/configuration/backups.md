@@ -34,6 +34,11 @@ Weaviate's Backup feature is designed to work natively with cloud technology. Mo
 - **Hard links required**: From `v1.41`, Weaviate refuses a backup if the filesystem of the node's data directory does not support hard links. Clusters whose nodes mix filesystems are not supported.
 :::
 
+Backup and restore work on whole collections. You cannot select a tenant or a shard. A multi-tenant collection is backed up and restored with all its tenants. To copy a single tenant to another collection or instance, use one of these options:
+
+- Read the tenant's objects with the [cursor API](/weaviate/manage-objects/read-all-objects.mdx#read-all-objects---multi-tenant-collections) and import them into the target.
+- [Export the collection](./export.md) and use that tenant's files. Weaviate has no API to import the exported files.
+
 <details>
   <summary>What a backup covers</summary>
 
@@ -43,8 +48,8 @@ A backup is taken at instance or collection granularity. Tenants are not a backu
 | --- | --- | --- |
 | Whole instance | Yes. This is the default when you set neither `include` nor `exclude`. | Yes. |
 | A collection | Yes. Name it in `include`, or leave it out of `exclude`. | Yes. On restore, `include` and `exclude` select from the collections the backup contains. |
-| A tenant | Yes, as part of its collection. Since `v1.37`, both `active` (HOT) and `inactive` (COLD) tenants are included; `offloaded` (FROZEN) tenants are skipped, because they hold no local data. | **No.** There is no tenant-level restore — restoring brings back the whole collection. If you need to restore one tenant at a time, give each tenant its own collection. |
-| RBAC roles and users | Yes, captured alongside the collections. | Not by default. Set `rolesOptions` and `usersOptions` to `"all"` when you [restore a backup](#restore-backup); see the backup API `include` parameters for narrowing what is captured. |
+| A tenant | Yes, as part of its collection. Since `v1.37`, both `active` (HOT) and `inactive` (COLD) tenants are included. `offloaded` (FROZEN) tenants are skipped, because they hold no local data. | **No.** There is no tenant-level restore. Restoring brings back the whole collection with all its tenants. If you need to restore one tenant at a time, give each tenant its own collection. |
+| RBAC roles and users | Yes, captured alongside the collections. To narrow what is captured, see [Roles and users in a backup](#roles-and-users-in-a-backup). | Not by default. See [Restore roles and users](#restore-roles-and-users). |
 
 </details>
 
@@ -354,6 +359,8 @@ You can choose to include or exclude specific collections in the backup. If you 
 
 The `include` and `exclude` options are mutually exclusive. You can set none or exactly one of those.
 
+Every backup needs an `id`. It can contain only lowercase letters, numbers, `_` and `-`. An `id` cannot be reused once a backup with that `id` exists in the backend, whatever the status of that backup.
+
 #### Wildcard matching
 
 :::info Added in `v1.36.0`
@@ -363,6 +370,18 @@ The `include` and `exclude` options support wildcard patterns to match multiple 
 
 The `*` character matches any sequence of characters. For example, `Article*` matches `Article`, `ArticleV1`, and `ArticleV2`, but not `article` or `Publication`.
 
+##### Available request properties
+
+| name | type | required | default | description |
+| ---- | ---- | ---- | ---- |---- |
+| `id` | string | yes | - | The backup identifier. Only lowercase letters, numbers, `_` and `-` are allowed. |
+| `include` | array | no | - | The collections to back up. Cannot be used together with `exclude`. |
+| `exclude` | array | no | - | The collections to leave out. Cannot be used together with `include`. |
+| `includeRoles` | array | no | All roles | The RBAC roles to capture. See [Roles and users in a backup](#roles-and-users-in-a-backup). Added in `v1.40`, backported to `v1.38.10` and `v1.39.1`. |
+| `includeUsers` | array | no | All database users | The database users to capture. See [Roles and users in a backup](#roles-and-users-in-a-backup). Added in `v1.39`, backported to `v1.38.3`. |
+| `incremental_base_backup_id` | string | no | `None` | The ID of a previous backup to use as the base for an [incremental backup](#incremental-backups). Files unchanged since the base backup are stored as references rather than copied. Introduced in Weaviate `v1.37`. |
+| `config` | object | no | - | Backup settings. See the next table. |
+
 ##### Available `config` object properties
 
 | name | type | required | default | description |
@@ -370,8 +389,10 @@ The `*` character matches any sequence of characters. For example, `Article*` ma
 | `CPUPercentage`   | number | no | `50%` | An optional integer to set the desired CPU core utilization ranging from 1%-80%. |
 | `ChunkSize`       | number | no | - | **Deprecated. This option has no effect.** Weaviate ignores any value sent here, so it neither sets nor caps the chunk size. Chunk sizing is now controlled by the [`BACKUP_CHUNK_TARGET_SIZE`](#chunking-and-file-splitting) environment variable, which replaced it. |
 | `CompressionLevel`| string | no | `DefaultCompression` | An optional [compression level](#compression-levels) to be used. |
+| `Bucket`          | string | no | The backend's configured bucket | An optional bucket, container or volume name that overrides the one configured for the backup backend. |
 | `Path`            | string | no | `""` | An optional string to manually set the backup location. If not provided, the backup will be stored in the default location. Introduced in Weaviate `v1.27.2`. |
-| `incremental_base_backup_id` | string | no | `None` | The ID of a previous backup to use as the base for an [incremental backup](#incremental-backups). Files unchanged since the base backup are stored as references rather than copied. Introduced in Weaviate `v1.37`. |
+
+The `config` object also accepts an `Endpoint` property, on both backup and restore. Weaviate does not use it. Set the endpoint in the backend's environment variables, such as `BACKUP_S3_ENDPOINT`.
 
 <Tabs className="code" groupId="languages">
   <TabItem value="py" label="Python">
@@ -432,6 +453,19 @@ The `*` character matches any sequence of characters. For example, `Article*` ma
 
 
 While you are waiting for a backup to complete, [Weaviate stays available](#read--write-requests-while-a-backup-is-running).
+
+#### Roles and users in a backup
+
+By default, a backup captures all RBAC roles with their role assignments, and all database users. `includeRoles` and `includeUsers` narrow what is captured:
+
+- If the property is omitted, everything is captured.
+- An empty list captures nothing. Before `v1.39.9`, an empty list also captures everything.
+- Names and wildcards (`*` and `?`) select the matching roles or users. A name that does not exist is rejected.
+- Built-in roles cannot be selected by name, and wildcards do not match them.
+
+Database users are captured with the hashes of their API keys. Users defined in environment variables are not part of a backup.
+
+Roles and users in a backup are not restored by default. See [Restore roles and users](#restore-roles-and-users).
 
 #### Compression levels
 
@@ -669,7 +703,9 @@ incremental-backup-2 BackupStatus.SUCCESS incremental-backup-1
 
 ### Cancel Backup
 
-An ongoing backup can be cancelled at any time. The backup process will be stopped, and the backup will be marked as `CANCELLED`.
+An ongoing backup can be cancelled at any time. The backup process will be stopped, and the backup will be marked as `CANCELED`.
+
+A backup that is interrupted by a node restart keeps the status `STARTED`, unless [`ENABLE_CLEANUP_UNFINISHED_BACKUPS`](/deploy/configuration/env-vars/index.md#ENABLE_CLEANUP_UNFINISHED_BACKUPS) is set to `true`, which marks it `CANCELED` at startup.
 
 <Tabs className="code" groupId="languages">
   <TabItem value="py" label="Python">
@@ -718,11 +754,21 @@ This operation is particularly useful if you have started a backup by accident, 
 
 ### Restore Backup
 
-You can restore any backup to any machine as long as the name and number of nodes between source and target are identical. The backup does not need to be created on the same instance. Once a backup backend is configured, you can restore a backup with a single request.
+You can restore any backup to any machine as long as the number of nodes between source and target is identical. The node names must match too, unless you map them with `node_mapping`. The backup does not need to be created on the same instance. Once a backup backend is configured, you can restore a backup with a single request.
 
 As with backup creation, the `include` and `exclude` options are mutually exclusive. You can set none or exactly one of those. In a restore operation, `include` and `exclude` are relative to the collections contained in the backup. The restore process is not aware of collections that existed on the source machine if they were not part of the backup.
 
-Note that a restore fails if any of the collections already exist on this instance.
+A restore fails if any of the collections already exist on this instance. The restore request is still accepted. The failure appears in the [restore status](#asynchronous-status-checking-1) as `FAILED`, with an error that says the collection already exists.
+
+##### Available restore request properties
+
+| name | type | required | default | description |
+| ---- | ---- | ---- | ---- |---- |
+| `include` | array | no | - | The collections in the backup to restore. Cannot be used together with `exclude`. |
+| `exclude` | array | no | - | The collections in the backup to leave out. Cannot be used together with `include`. |
+| `node_mapping` | object | no | - | Maps node names stored in the backup to node names on the target, for example `{"node-old": "node-new"}`. Use it when the target nodes have different names. |
+| `overwriteAlias` | boolean | no | `false` | If an [alias](/weaviate/config-refs/collections.mdx#collection-aliases) in the backup already exists on the target, the restore keeps the existing alias and does not restore that one. Set to `true` to replace the existing alias so that it points to the restored collection. Added in `v1.33`, backported to `v1.32.5`. |
+| `config` | object | no | - | Restore settings. See the next table. |
 
 :::caution Restoring backups from `v1.23.12` and older
 If you are running Weaviate `v1.23.12` or older, first **[update Weaviate](/deploy/migration/index.md) to version 1.23.13** or higher before restoring a backup.
@@ -734,9 +780,18 @@ Versions prior to `v1.23.13` had a bug that could lead to data not being stored 
 | name | type | required | default | description |
 | ---- | ---- | ---- | ---- |---- |
 | `cpuPercentage`   | number | no | `50%` | An optional integer to set the desired CPU core utilization ranging from 1%-80%. |
+| `Bucket`          | string | Required if created in a custom bucket | The backend's configured bucket | An optional bucket, container or volume name to restore from. |
 | `Path`            | string | Required if created at a custom path | `""` | An optional string to manually set the backup location. If not provided, the backup will be restored from the default location. Introduced in Weaviate `v1.27.2`. |
-| `rolesOptions`            | string | no | `"noRestore"` | An optional string to manually set if RBAC roles will be backed up and restored. Can be either `"noRestore"` for not backing up roles and permissions or `"all"` to include all of them. Introduced in Weaviate `v1.32.0`. |
-| `usersOptions`            | string | no | `"noRestore"` | An optional string to manually set if RBAC users will be backed up. Can be either `"noRestore"` for not backing up users or `"all"` to include all of them. Introduced in Weaviate `v1.32.0`. |
+| `rolesOptions`            | string | no | `"noRestore"` | Whether to restore the RBAC roles and role assignments in the backup. `"noRestore"` leaves the target's roles unchanged. `"all"` replaces them. See [Restore roles and users](#restore-roles-and-users). Introduced in Weaviate `v1.32.0`. |
+| `usersOptions`            | string | no | `"noRestore"` | Whether to restore the database users in the backup. `"noRestore"` leaves the target's users unchanged. `"all"` replaces them. See [Restore roles and users](#restore-roles-and-users). Introduced in Weaviate `v1.32.0`. |
+
+##### Restore roles and users
+
+With `rolesOptions` set to `"all"`, the restore replaces all roles and role assignments on the target with the ones in the backup. With `usersOptions` set to `"all"`, it replaces all database users on the target with the ones in the backup. Restored database users keep their API keys. If the backup was created with an empty `includeRoles` or `includeUsers` list, it holds no roles or users, and the restore leaves the target's roles or users unchanged.
+
+:::warning Roles and users that exist only on the target are removed
+With `"all"`, roles, role assignments and database users that are not in the backup are deleted from the target. Only the built-in roles are kept. This also happens when the restore of the collections fails.
+:::
 
 <Tabs className="code" groupId="languages">
   <TabItem value="py" label="Python">
@@ -1074,7 +1129,7 @@ For example, consider the following situation: You would like to do a load test 
 - Single node backup is available starting in Weaviate `v1.15`. Multi-node backups is available starting in `v1.16`.
 - In some cases, backups can take a long time, or get "stuck", causing Weaviate to be unresponsive. If this happens, you can [cancel the backup](#cancel-backup) and try again.
 - If a backup module is misconfigured, such as having an invalid backup path, it can cause Weaviate to not start. Review the system logs for any errors.
-- RBAC roles and users are not restored by default. You need to enable them manually through the configuration properties when [restoring a backup](#restore-backup).
+- RBAC roles and users are not restored by default. You need to enable them manually through the configuration properties when [restoring a backup](#restore-roles-and-users).
 
 ## Related pages
 - <SkipLink href="/weaviate/api/rest#tag/backups">References: REST API: Backups</SkipLink>

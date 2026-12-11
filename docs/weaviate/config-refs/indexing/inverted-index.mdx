@@ -45,6 +45,8 @@ These parameters are set within the `invertedIndexConfig` object in your collect
 
 :::caution Performance Impact
 Enabling `indexTimestamps`, `indexNullState`, or `indexPropertyLength` adds overhead as these additional indexes must be created and maintained. Only enable them if you require these specific filtering capabilities.
+
+These three settings cannot be changed after the collection is created.
 :::
 
 #### Code example

@@ -65,9 +65,9 @@ Update the following [environment variables](/deploy/configuration/env-vars/inde
 #### Worker limits
 
 - **Set the scheduler worker pool size:** `ASYNC_REPLICATION_SCHEDULER_WORKERS`
-  Set the number of workers in the cluster-wide pool that run async replication work across all shards and tenants. Default: `10`, maximum: `100`. As of `v1.38` this replaces the removed `ASYNC_REPLICATION_CLUSTER_MAX_WORKERS` variable and the per-collection `maxWorkers` option; collections share this single pool.
+  Set the number of workers in the cluster-wide pool that run async replication work across all shards and tenants. Default: `1`, maximum: `100`. As of `v1.38` this replaces the removed `ASYNC_REPLICATION_CLUSTER_MAX_WORKERS` variable and the per-collection `maxWorkers` option. Collections share this single pool.
 - **Set hash tree init concurrency:** `ASYNC_REPLICATION_HASHTREE_INIT_CONCURRENCY`
-  Set how many shards may build their hash tree concurrently when async replication starts up. Default: `100`.
+  Set how many shards may build their hash tree concurrently when async replication starts up. Default: `10`.
 
 #### Logging
 
