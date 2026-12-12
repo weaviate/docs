@@ -52,33 +52,33 @@ Globally disables the entire async replication feature.
 #### `ASYNC_REPLICATION_SCHEDULER_WORKERS`
 Sets the number of workers in the cluster-wide pool that the async replication scheduler uses to run hashbeat work across all shards and tenants.
 
-- Its default value is `1`. Before `v1.38.4` it was `3`. The maximum is `100`.
+- Its default value is `1`. It was `10` in `v1.37.3` to `v1.37.7`, and `3` in later `v1.37` releases and in `v1.38.0` to `v1.38.3`. The maximum is `100`.
 - **Use case**: A single bounded worker pool replaces the previous per-shard goroutines, so this is the main lever for capping async replication's total concurrency and preventing resource exhaustion on clusters with many collections or tenants.
 - **Special Considerations**:
   - This is a cluster-wide setting. There is no per-collection worker count. Collections share this single pool.
 
-:::note Changed in `v1.38`
+:::note Changed in `v1.38` and `v1.37.3`
 `ASYNC_REPLICATION_SCHEDULER_WORKERS` replaces the removed `ASYNC_REPLICATION_CLUSTER_MAX_WORKERS` environment variable, and the per-collection `maxWorkers` option has been removed.
 :::
 
 #### `ASYNC_REPLICATION_HASHTREE_INIT_CONCURRENCY`
 Sets how many shards may initialize (build) their hash tree concurrently when async replication starts up.
 
-- Its default value is `10`.
+- Its default value is `10`. It was `100` in `v1.37.3` to `v1.37.7`.
 - **Use case**: Bounds the burst of work when many shards begin async replication at once, for example after a node restart or when many replicated collections exist.
 
 </details>
 
 <details>
-<summary> Removed environment variables (v1.38) </summary>
+<summary> Removed environment variables (v1.38 and v1.37.3) </summary>
 
-These variables were removed when async replication moved to a centralized scheduler in `v1.38`. They are listed here for reference and are no longer read by Weaviate.
+These variables were removed when async replication moved to a centralized scheduler in `v1.38` and `v1.37.3`. They are listed here for reference and are no longer read by Weaviate.
 
 #### `ASYNC_REPLICATION_CLUSTER_MAX_WORKERS`
-**Removed in `v1.38`.** Previously set the maximum number of concurrent async replication workers across the cluster (default `30`). Replaced by [`ASYNC_REPLICATION_SCHEDULER_WORKERS`](#async_replication_scheduler_workers).
+**Removed in `v1.38` and `v1.37.3`.** Previously set the maximum number of concurrent async replication workers across the cluster (default `30`). Replaced by [`ASYNC_REPLICATION_SCHEDULER_WORKERS`](#async_replication_scheduler_workers).
 
 #### `ASYNC_REPLICATION_ALIVE_NODES_CHECKING_FREQUENCY`
-**Removed in `v1.38`.** Previously defined how often the background process checked for changes in node availability (default `5s`). The scheduler no longer uses a separate alive-nodes polling mechanism.
+**Removed in `v1.38` and `v1.37.3`.** Previously defined how often the background process checked for changes in node availability (default `5s`). The scheduler no longer uses a separate alive-nodes polling mechanism.
 
 </details>
 

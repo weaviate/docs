@@ -60,7 +60,7 @@ Do not export to backup buckets. Backup buckets may have immutability policies t
 
 ## Create a collection export
 
-Specify an export ID, backend, file format, and optionally which collections to include or exclude. If neither `include` nor `exclude` is specified, all collections are exported. Collection names in `include` that do not exist are ignored.
+Specify an export ID, backend, file format, and optionally which collections to include or exclude. If neither `include` nor `exclude` is specified, all collections are exported. Collection names in `include` that do not exist are ignored, as long as at least one name exists.
 
 Collections with a replication factor above 1 can be exported only if [async replication](./async-rep.md) is enabled for them.
 
@@ -208,7 +208,7 @@ In a multi-tenant collection, each tenant is a shard, so each tenant has its own
 
 | Tenant state | Behavior                                                                |
 | :----------- | :---------------------------------------------------------------------- |
-| HOT          | Exported from live data.                                                |
+| HOT          | Exported from a point-in-time snapshot of the tenant's data.            |
 | COLD         | Exported directly from disk without loading into memory (remains COLD). |
 | OFFLOADED    | Skipped. The skip reason is recorded in the shard status.               |
 
@@ -216,7 +216,7 @@ The tenant list is snapshotted when the export is created. Tenants created durin
 
 ## Permissions
 
-Export uses the backups permissions for [RBAC authorization](/weaviate/configuration/rbac/index.mdx). There is no separate export permission. Creating or canceling an export needs `manage_backups`. Reading the export status also works with `read_backups`.
+Export uses the backups permissions for [RBAC authorization](/weaviate/configuration/rbac/index.mdx). Creating or canceling an export needs `manage_backups`. Reading the export status also works with `read_backups`.
 
 ## Further resources
 

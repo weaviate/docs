@@ -65,7 +65,7 @@ Update the following [environment variables](/deploy/configuration/env-vars/inde
 #### Worker limits
 
 - **Set the scheduler worker pool size:** `ASYNC_REPLICATION_SCHEDULER_WORKERS`
-  Set the number of workers in the cluster-wide pool that run async replication work across all shards and tenants. Default: `1`, maximum: `100`. As of `v1.38` this replaces the removed `ASYNC_REPLICATION_CLUSTER_MAX_WORKERS` variable and the per-collection `maxWorkers` option. Collections share this single pool.
+  Set the number of workers in the cluster-wide pool that run async replication work across all shards and tenants. Default: `1`, maximum: `100`. As of `v1.38` and `v1.37.3`, this replaces the removed `ASYNC_REPLICATION_CLUSTER_MAX_WORKERS` variable and the per-collection `maxWorkers` option. Collections share this single pool.
 - **Set hash tree init concurrency:** `ASYNC_REPLICATION_HASHTREE_INIT_CONCURRENCY`
   Set how many shards may build their hash tree concurrently when async replication starts up. Default: `10`.
 
@@ -85,8 +85,8 @@ Update the following [environment variables](/deploy/configuration/env-vars/inde
 - **Batch size for digest comparison:** `ASYNC_REPLICATION_DIFF_BATCH_SIZE`
   Define the number of objects whose digest (e.g., last update time) is compared between nodes before propagating actual objects.
 
-:::note Removed in `v1.38`
-The `ASYNC_REPLICATION_CLUSTER_MAX_WORKERS` (replaced by `ASYNC_REPLICATION_SCHEDULER_WORKERS`) and `ASYNC_REPLICATION_ALIVE_NODES_CHECKING_FREQUENCY` environment variables were removed in `v1.38` when async replication moved to a centralized scheduler.
+:::note Removed in `v1.38` and `v1.37.3`
+The `ASYNC_REPLICATION_CLUSTER_MAX_WORKERS` (replaced by `ASYNC_REPLICATION_SCHEDULER_WORKERS`) and `ASYNC_REPLICATION_ALIVE_NODES_CHECKING_FREQUENCY` environment variables were removed in `v1.38` and `v1.37.3` when async replication moved to a centralized scheduler.
 :::
 
 #### Data synchronization

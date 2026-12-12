@@ -1120,7 +1120,7 @@ For more code example and configuration guides visit the [How-to: Manage collect
 | `defaultTtl`           | Integer | Seconds added to the `deleteOn` value to get the expiration time. Must be positive for `_creationTimeUnix` and `_lastUpdateTimeUnix`. | `0`     | Yes     |
 | `filterExpiredObjects` | Boolean | If `true`, expired objects that the background process has not deleted yet are excluded from query results. Aggregations and the REST object endpoints still return them. | `false` | Yes     |
 
-\* `_creationTimeUnix` and `_lastUpdateTimeUnix` need [`indexTimestamps`](./indexing/inverted-index.mdx#indextimestamps). It is switched on automatically only when a collection is created with a TTL relative to the creation or last update time. It cannot be switched on later. A collection created without it can use only a `date` property.
+\* `_creationTimeUnix` and `_lastUpdateTimeUnix` need [`indexTimestamps`](./indexing/inverted-index.mdx#indextimestamps), which cannot be switched on after the collection is created. Weaviate switches it on when you create a collection with one of these TTLs. Without it, use a `date` property.
 
 Weaviate rejects a configuration that enables TTL unless the [`OBJECTS_TTL_DELETE_SCHEDULE`](/deploy/configuration/env-vars/index.md#OBJECTS_TTL_DELETE_SCHEDULE) environment variable is set on the instance. It is empty by default.
 

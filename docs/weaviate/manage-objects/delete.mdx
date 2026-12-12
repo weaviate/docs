@@ -156,7 +156,7 @@ To delete objects that match a set of criteria, specify the collection and a [`w
 
 - There is a configurable [maximum limit (QUERY_MAXIMUM_RESULTS)](/deploy/configuration/env-vars/index.md#QUERY_MAXIMUM_RESULTS) on the number of objects that can be deleted in a single query (default 10,000). To delete more objects than the limit, re-run the query.
 - The response reports the number of matching objects (capped at the limit plus one, so a higher number means more objects remain), the limit, the number of deleted objects, and the number of failed result entries.
-- The failed count is a count of result entries, not objects. When a whole shard rejects the delete, for example because the shard status is `READONLY`, the response holds one failed entry for that shard. So the failed count can be 1 while the match count is large. In that case, [check the shard status](../manage-collections/multi-node-setup.mdx#inspect-shards-for-a-collection).
+- The failed count is a count of result entries, not objects. When a whole shard rejects the delete, for example because the shard status is `READONLY`, the response holds one failed entry for that shard. In that case, [check the shard status](../manage-collections/multi-node-setup.mdx#inspect-shards-for-a-collection).
 - Each call resolves the whole filter again. For very large deletions, narrower filters are faster. To remove every object, [delete the collection](../manage-collections/collection-operations.mdx#delete-a-collection) instead.
 
 </details>
@@ -235,7 +235,7 @@ There is an upper limit (`QUERY_MAXIMUM_RESULTS`) to how many objects can be del
 
 To delete more objects than the limit, run the same query multiple times until no objects are matched anymore.
 
-The default `QUERY_MAXIMUM_RESULTS` value is 10,000. It is set by the [`QUERY_MAXIMUM_RESULTS`](/deploy/configuration/env-vars/index.md#QUERY_MAXIMUM_RESULTS) environment variable.
+The [`QUERY_MAXIMUM_RESULTS`](/deploy/configuration/env-vars/index.md#QUERY_MAXIMUM_RESULTS) environment variable sets the limit. The default is 10,000.
 
 </details>
 

@@ -40,8 +40,8 @@ These are all the variables that shape the metrics Weaviate exposes. They take e
 | --- | --- | --- |
 | [`PROMETHEUS_MONITORING_ENABLED`](./env-vars/index.md#PROMETHEUS_MONITORING_ENABLED) | Collect metrics and serve them at `/metrics`. | `false` |
 | [`PROMETHEUS_MONITORING_PORT`](./env-vars/index.md#PROMETHEUS_MONITORING_PORT) | Port the metrics endpoint listens on. | `2112` |
-| [`PROMETHEUS_MONITORING_GROUP`](./env-vars/index.md#PROMETHEUS_MONITORING_GROUP) | Group metrics by node, not by collection and shard. Weaviate sets the `class_name` and `shard_name` labels to `n/a`. Other labels, such as `operation` or `collection_namespace`, still split a metric into several series. In this mode, Weaviate does not report the [LSM segment metrics](#general-lsm-store) or `lsm_memtable_size`. | `false` |
-| [`PROMETHEUS_MONITORING_METRIC_NAMESPACE`](./env-vars/index.md#PROMETHEUS_MONITORING_METRIC_NAMESPACE) | Read, but has no effect in `v1.41`. It does not change any metric name. See [Metric names and labels](#metric-names-and-labels). | `""` |
+| [`PROMETHEUS_MONITORING_GROUP`](./env-vars/index.md#PROMETHEUS_MONITORING_GROUP) | Group metrics by node instead of by collection and shard. Some LSM metrics are not reported in this mode. See [General LSM store](#general-lsm-store). | `false` |
+| [`PROMETHEUS_MONITORING_METRIC_NAMESPACE`](./env-vars/index.md#PROMETHEUS_MONITORING_METRIC_NAMESPACE) | Has no effect in `v1.41`. See [Metric names and labels](#metric-names-and-labels). | `""` |
 | [`PROMETHEUS_MONITOR_CRITICAL_BUCKETS_ONLY`](./env-vars/index.md#PROMETHEUS_MONITOR_CRITICAL_BUCKETS_ONLY) | Report per-segment LSM metrics only for the objects bucket and the compressed-vector buckets. Cuts cardinality on clusters with many collections or tenants. | `false` |
 
 </details>
@@ -73,7 +73,7 @@ When using multi-tenancy, we suggest setting the `PROMETHEUS_MONITORING_GROUP` [
 
 ### Metric names and labels
 
-- Weaviate adds no common prefix to metric names. Each metric has a fixed name, as this page lists it. Some names start with `weaviate_` and some, such as `object_count`, do not.
+- Weaviate adds no common prefix to metric names. Each metric has the fixed name listed on this page. Some names start with `weaviate_` and some, such as `object_count`, do not.
 - Weaviate does not add a `pod` label. Labels such as `pod` or `namespace` come from your Prometheus scrape or relabeling configuration.
 - A metric with labels can appear only after Weaviate records a value for it.
 
@@ -105,7 +105,7 @@ This page describes metrics and their uses. Typically metrics are quite granular
 
 | Metric                                      | Description                                                                                                                   | Labels                                       | Type    |
 | ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- | ------- |
-| `weaviate_build_info`                       | Provides general information about the build (What version is currently running? How long has this version been running, etc) | `version`, `revision`, `branch`, `goVersion` | `Gauge` |
+| `weaviate_build_info`                       | Provides general information about the build, such as the running version. The value is always `1`. | `version`, `revision`, `branch`, `goversion`, `goos`, `goarch`, `tags` | `Gauge` |
 | `weaviate_license_status`                   | The [edition](/deploy/enterprise#check-your-edition) and license status of this node. The series for the current status has the value `1`, and the others `0`. Added in `v1.40`. | `edition`, `status`                          | `Gauge` |
 | `weaviate_runtime_config_hash`              | Hash value of the currently active runtime configuration, useful for tracking when new configurations take effect             | `sha256`                                     | `Gauge` |
 | `weaviate_runtime_config_last_load_success` | Indicates whether the last loading attempt was successful (`1` for success, `0` for failure)                                  | None                                         | `Gauge` |
@@ -130,7 +130,7 @@ This page describes metrics and their uses. Typically metrics are quite granular
 
 | Metric                 | Description                                                                                                                                                                                                                                  | Labels                                          | Type      |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- | --------- |
-| `object_count`         | Numbers of objects present. Granularity is a shard of a class. Updated when a shard flushes its in-memory data to disk or when an object count is requested, not on every insert, so it can lag by tens of seconds after an import. With `PROMETHEUS_MONITORING_GROUP`, Weaviate updates it periodically, with one value per namespace on each node. Without namespaces, that is one value per node. | `class_name`, `shard_name`, `collection_namespace` | `Gauge`   |
+| `object_count`         | Number of objects. Granularity is a shard of a class. Updated when a shard loads, when it flushes its in-memory data to disk, or when an object count is requested, so it can lag an import by a minute or more. With `PROMETHEUS_MONITORING_GROUP`, Weaviate instead updates it periodically, with one value per node, or per namespace on each node when namespaces are enabled. | `class_name`, `shard_name`, `collection_namespace` | `Gauge`   |
 | `objects_durations_ms` | Duration of an individual object operation, such as `put`, `delete`, etc. as indicated by the `operation` label, also as part of a batch. The `step` label adds additional precision to each `operation`. Granularity is a shard of a class. | `operation`, `step`, `class_name`, `shard_name` | `Summary` |
 
 #### Query operations
@@ -140,7 +140,7 @@ This page describes metrics and their uses. Typically metrics are quite granular
 | `concurrent_queries_count`             | Number of concurrently running query operations                                                              | `class_name`, `query_type`                  | `Gauge`     |
 | `queries_durations_ms`                 | Duration of object search queries in milliseconds. Covers GraphQL `Get`, gRPC search, REST search and the hybrid search tool of the MCP server. All of them are labeled `query_type="get_graphql"`. Aggregations are not included. | `class_name`, `query_type`, `collection_namespace` | `Histogram` |
 | `queries_filtered_vector_durations_ms` | Duration of queries in milliseconds                                                                          | `class_name`, `shard_name`, `operation`     | `Summary`   |
-| `requests_total`                       | Number of REST and GraphQL requests, by result. gRPC requests are not counted here. To count gRPC requests, use `weaviate_grpc_server_request_duration_seconds_count` filtered on `grpc_service="weaviate.v1.Weaviate"`. See [API servers](#api-servers). | `status` (ok, user_error, server_error), `class_name`, `api` (rest, graphql), `query_type` | `Gauge`     |
+| `requests_total`                       | Number of GraphQL requests and of requests to the object, batch, schema, backup, node, alias, classification, export and meta REST endpoints, by result. REST search, RBAC and gRPC requests are not counted. For those, see [API servers](#api-servers). | `status` (ok, user_error, server_error), `class_name`, `api` (rest, graphql), `query_type` | `Gauge`     |
 | `query_dimensions_total`               | The vector dimensions used by any read-query that involves vectors                                           | `query_type`, `operation`, `class_name`     | `Counter`   |
 | `query_dimensions_combined_total`      | The vector dimensions used by any read-query that involves vectors, aggregated across all classes and shards | None                                        | `Counter`   |
 
@@ -153,13 +153,13 @@ Added in `v1.40`, and backported to `v1.37.17`, `v1.38.15` and `v1.39.4`. These 
 | `query_admission_used_budget`           | Budget currently granted to admitted queries                                         | None   | `Gauge`     |
 | `query_admission_inflight`              | Number of queries that currently hold an admission grant                             | None   | `Gauge`     |
 | `query_admission_waiting`               | Number of queries currently waiting for admission                                    | None   | `Gauge`     |
-| `query_admission_shed_total`            | Total number of queries rejected because the node was overloaded and the wait queue was full | None   | `Counter`   |
+| `query_admission_shed_total`            | Total number of queries rejected because the wait queue was full | None   | `Counter`   |
 | `query_admission_grant_size`            | Distribution of the budget granted to each admitted query                            | None   | `Histogram` |
-| `query_admission_wait_duration_seconds` | Time that queued queries waited before they were admitted or cancelled               | None   | `Histogram` |
+| `query_admission_wait_duration_seconds` | Time that queued queries waited before they were admitted or canceled               | None   | `Histogram` |
 
 ### API servers
 
-These metrics cover the requests that the REST (including GraphQL) and gRPC servers handle. The gRPC metrics also count internal requests between nodes. To see only client requests, filter on `grpc_service="weaviate.v1.Weaviate"`.
+These metrics cover the requests that the REST (including GraphQL) and gRPC servers handle. Both also count internal requests between nodes. To see only client gRPC requests, filter on `grpc_service="weaviate.v1.Weaviate"`.
 
 | Metric                                         | Description                                   | Labels                              | Type        |
 | ---------------------------------------------- | --------------------------------------------- | ----------------------------------- | ----------- |
@@ -178,7 +178,7 @@ These metrics cover the requests that the REST (including GraphQL) and gRPC serv
 
 | Metric                                                 | Description                                                                                                                                                                                    | Labels                                          | Type      |
 | ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- | --------- |
-| `vector_index_size`                                    | The allocated capacity of the vector index, not the number of vectors in it. The index grows in steps ahead of the data, so the value is typically larger than the number of vectors imported. | `class_name`, `shard_name`                      | `Gauge`   |
+| `vector_index_size`                                    | For HNSW, the allocated capacity of the index. It grows in steps ahead of the data, so the value is typically larger than the number of vectors imported. For HFresh, the number of entries across all posting lists. | `class_name`, `shard_name`                      | `Gauge`   |
 | `vector_index_operations`                              | Total number of mutating operations on the vector index. The operation itself is defined by the `operation` label.                                                                             | `operation`, `class_name`, `shard_name`         | `Gauge`   |
 | `vector_index_durations_ms`                            | Duration of regular vector index operation, such as insert or delete. The operation itself is defined through the `operation` label. The `step` label adds more granularity to each operation. | `operation`, `step`, `class_name`, `shard_name` | `Summary` |
 | `vector_index_maintenance_durations_ms`                | Duration of a sync or async vector index maintenance operation. The operation itself is defined through the `operation` label.                                                                 | `operation`, `class_name`, `shard_name`         | `Summary` |
@@ -189,8 +189,8 @@ These metrics cover the requests that the REST (including GraphQL) and gRPC serv
 | `vector_index_tombstone_cycle_start_timestamp_seconds` | Unix epoch timestamp of the start of the current tombstone cleanup cycle                                                                                                                       | `class_name`, `shard_name`                      | `Gauge`   |
 | `vector_index_tombstone_cycle_end_timestamp_seconds`   | Unix epoch timestamp of the end of the last tombstone cleanup cycle. A negative value indicates that the cycle is still running                                                                | `class_name`, `shard_name`                      | `Gauge`   |
 | `vector_index_tombstone_cycle_progress`                | A ratio (percentage) of the progress of the current tombstone cleanup cycle. 0 indicates the very beginning, 1 is a complete cycle.                                                            | `class_name`, `shard_name`                      | `Gauge`   |
-| `vector_dimensions_sum`                                | Total dimensions in a shard                                                                                                                                                                    | `class_name`, `shard_name`                      | `Gauge`   |
-| `vector_segments_sum`                                  | Total segments in a shard if quantization enabled                                                                                                                                              | `class_name`, `shard_name`                      | `Gauge`   |
+| `vector_dimensions_sum`                                | Total dimensions in a shard                                                                                                                                                                    | `class_name`, `shard_name`, `collection_namespace` | `Gauge`   |
+| `vector_segments_sum`                                  | Total segments in a shard if quantization enabled                                                                                                                                              | `class_name`, `shard_name`, `collection_namespace` | `Gauge`   |
 
 #### Vector index (IVF-specific)
 
@@ -208,8 +208,8 @@ These metrics cover the requests that the REST (including GraphQL) and gRPC serv
 | ---------------------------------------- | ----------------------------------------------------------- | ------------------------------------------- | ----------- |
 | `queue_size`                             | Number of records in the queue                              | `class_name`, `shard_name`                  | `Gauge`     |
 | `queue_disk_usage`                       | Disk usage of the queue                                     | `class_name`, `shard_name`                  | `Gauge`     |
-| `queue_paused`                           | Whether the queue is paused                                 | `class_name`, `shard_name`                  | `Gauge`     |
-| `queue_count`                            | Number of queues                                            | `class_name`, `shard_name`                  | `Gauge`     |
+| `queue_paused`                           | Number of paused queues                                     | None                                        | `Gauge`     |
+| `queue_count`                            | Number of queues                                            | None                                        | `Gauge`     |
 | `queue_partition_processing_duration_ms` | Duration in ms of a single partition processing             | `class_name`, `shard_name`                  | `Histogram` |
 | `vector_index_queue_insert_count`        | Number of insert operations added to the vector index queue | `class_name`, `shard_name`, `target_vector` | `Counter`   |
 | `vector_index_queue_delete_count`        | Number of delete operations added to the vector index queue | `class_name`, `shard_name`, `target_vector` | `Counter`   |
@@ -233,9 +233,9 @@ When `PROMETHEUS_MONITORING_GROUP` is `true`, Weaviate does not report the segme
 
 | Metric                                     | Description                                                                                                     | Labels                                                          | Type      |
 | ------------------------------------------ | --------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- | --------- |
-| `lsm_active_segments`                      | Number of currently present segments per shard. Granularity is shard of a class. Grouped by `strategy`. Not reported when `PROMETHEUS_MONITORING_GROUP` or `PROMETHEUS_MONITOR_CRITICAL_BUCKETS_ONLY` is `true`. | `strategy`, `class_name`, `shard_name`, `path`                  | `Gauge`   |
-| `lsm_objects_bucket_segment_count`         | Number of segments per shard in the objects bucket                                                              | `strategy`, `class_name`, `shard_name`, `path`                  | `Gauge`   |
-| `lsm_compressed_vecs_bucket_segment_count` | Number of segments per shard in the vectors_compressed bucket                                                   | `strategy`, `class_name`, `shard_name`, `path`                  | `Gauge`   |
+| `lsm_active_segments`                      | Number of currently present segments per shard. Granularity is shard of a class. Grouped by `strategy`. Not reported when `PROMETHEUS_MONITOR_CRITICAL_BUCKETS_ONLY` is `true`. | `strategy`, `class_name`, `shard_name`, `path`                  | `Gauge`   |
+| `lsm_objects_bucket_segment_count`         | Number of segments per shard in the objects bucket. Reported only when `PROMETHEUS_MONITOR_CRITICAL_BUCKETS_ONLY` is `true`. | `strategy`, `class_name`, `shard_name`, `path`                  | `Gauge`   |
+| `lsm_compressed_vecs_bucket_segment_count` | Number of segments per shard in the vectors_compressed bucket. Reported only when `PROMETHEUS_MONITOR_CRITICAL_BUCKETS_ONLY` is `true`. | `strategy`, `class_name`, `shard_name`, `path`                  | `Gauge`   |
 | `lsm_segment_count`                        | Number of segments by level                                                                                     | `strategy`, `class_name`, `shard_name`, `path`, `level`         | `Gauge`   |
 | `lsm_segment_objects`                      | Number of entries per LSM segment by level. Granularity is shard of a class. Grouped by `strategy` and `level`. | `strategy`, `class_name`, `shard_name`, `path`, `level`         | `Gauge`   |
 | `lsm_segment_size`                         | Size of LSM segment by level and unit                                                                           | `strategy`, `class_name`, `shard_name`, `path`, `level`, `unit` | `Gauge`   |
@@ -391,7 +391,7 @@ These metrics were renamed with a `weaviate_` prefix and changed from `Summary` 
 
 | Metric                     | Description                                                                                                  | Labels                                          | Type    |
 | -------------------------- | ------------------------------------------------------------------------------------------------------------ | ----------------------------------------------- | ------- |
-| `async_operations_running` | Count of lazy LSM segment events since the shard was loaded. The `operation` label is `lazySegmentInit`, `lazySegmentLoad`, `lazySegmentClose` or `lazySegmentUnLoad`. The value only goes up, so it does not show how many operations are running now. `path` is always `n/a`. | `operation`, `class_name`, `shard_name`, `path` | `Gauge` |
+| `async_operations_running` | Count of lazy LSM segment events since the node started. The `operation` label is `lazySegmentInit`, `lazySegmentLoad`, `lazySegmentClose` or `lazySegmentUnLoad`. The value only goes up, so it does not show how many operations are running now. `path` is always `n/a`. | `operation`, `class_name`, `shard_name`, `path` | `Gauge` |
 
 #### Checksum
 

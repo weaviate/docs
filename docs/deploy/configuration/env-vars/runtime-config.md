@@ -63,7 +63,7 @@ The following overrides are currently supported:
 | `async_replication_disabled`                     | `ASYNC_REPLICATION_DISABLED`                 |
 | `async_replication_scheduler_workers`            | `ASYNC_REPLICATION_SCHEDULER_WORKERS`        |
 | `async_replication_hashtree_init_concurrency`    | `ASYNC_REPLICATION_HASHTREE_INIT_CONCURRENCY`|
-| `async_replication_cluster_max_workers` _(removed in `v1.38`)_ | `ASYNC_REPLICATION_CLUSTER_MAX_WORKERS` _(removed in `v1.38`)_ |
+| `async_replication_cluster_max_workers` _(removed in `v1.38` and `v1.37.3`)_ | `ASYNC_REPLICATION_CLUSTER_MAX_WORKERS` _(removed in `v1.38` and `v1.37.3`)_ |
 | `autoschema_enabled`                             | `AUTOSCHEMA_ENABLED`                         |
 | `backup_dedupe_convergence_timeout`              | `BACKUP_DEDUPE_CONVERGENCE_TIMEOUT`          |
 | `backup_max_individual_files`                    | `BACKUP_MAX_INDIVIDUAL_FILES`                |

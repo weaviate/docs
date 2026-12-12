@@ -294,9 +294,7 @@ To give each object its own expiry, use a `DATE` property.
 
 The TTL value is specified in seconds. The TTL must be positive, except for those relative to a `DATE` property, which can also be negative to allow for expiration before the specified date.
 
-A TTL relative to the creation time restarts only when an object is replaced by a batch import with the same UUID, which resets its creation time. Other updates do not restart it. A TTL relative to the last update time restarts on any update. A TTL relative to a `DATE` property changes only when that property changes.
-
-TTLs relative to the creation or last update time need the collection's `indexTimestamps` setting. It is switched on automatically only when a collection is created with a TTL relative to the creation or last update time. It cannot be switched on later. An existing collection without it can use only a TTL relative to a `DATE` property. When TTL is enabled on an existing collection, it applies to the objects that already exist.
+TTLs relative to the creation or last update time need the collection's [`indexTimestamps`](/weaviate/config-refs/indexing/inverted-index.mdx#indextimestamps) setting, which cannot be switched on after the collection is created. See [Time to live](/weaviate/manage-collections/time-to-live.mdx).
 
 Expired objects are deleted by a background process that runs on a cron schedule. The schedule is empty by default. Until you set the [`OBJECTS_TTL_DELETE_SCHEDULE`](/deploy/configuration/env-vars/index.md#OBJECTS_TTL_DELETE_SCHEDULE) environment variable (or `objects_ttl_delete_schedule` in the Helm chart) on the Weaviate instance, Weaviate rejects a collection configuration that enables TTL. Expired, but yet undeleted, objects can optionally be excluded from query results to prevent erroneous data retrieval before the deletion process runs. Aggregations and the REST object endpoints still return them until they are deleted.
 
