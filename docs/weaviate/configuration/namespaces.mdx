@@ -100,7 +100,7 @@ The response is the namespace:
 Home nodes are optional. If you omit them, Weaviate picks `REPLICATION_MAXIMUM_FACTOR` storage nodes, or every storage node if there are fewer. If `REPLICATION_MAXIMUM_FACTOR` is not set, the request is refused. Each home node must be a current storage node. See [Home nodes](../concepts/namespaces.md#home-nodes).
 
 :::note Mixed-version clusters
-`home_node` is deprecated. It holds the first entry of `home_nodes`. Until every node runs `v1.41` or later, send only `home_node` in create and update requests, because older nodes don't read `home_nodes`. Don't send both fields.
+`home_node` is deprecated. It holds the first entry of `home_nodes`. Until every node runs `v1.41` or later, send only `home_node` in create and update requests, because older nodes don't read `home_nodes`. Don't send both fields. Update a namespace's home nodes, or use a replication factor above `1`, only once every node runs `v1.41.2` or later.
 :::
 
 ## Get and list namespaces
