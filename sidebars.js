@@ -582,6 +582,11 @@ const sidebars = {
         "weaviate/configuration/modules",
         {
           type: "doc",
+          id: "weaviate/configuration/namespaces",
+          customProps: { enterpriseOnly: true },
+        },
+        {
+          type: "doc",
           id: "weaviate/configuration/mcp-server",
           label: "MCP Server",
         },

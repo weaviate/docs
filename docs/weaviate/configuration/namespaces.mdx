@@ -1,0 +1,370 @@
+---
+title: Manage namespaces
+sidebar_label: Namespaces
+image: og/docs/configuration.jpg
+description: Enable namespaces on a Weaviate cluster, manage namespaces through the REST API, and create a namespaced database user.
+# tags: ['namespaces', 'operations', 'rbac']
+---
+
+import Tabs from "@theme/Tabs";
+import TabItem from "@theme/TabItem";
+import FilteredTextBlock from "@site/src/components/Documentation/FilteredTextBlock";
+import PyCode from "!!raw-loader!/_includes/code/python/howto.configure.namespaces.py";
+import NamespacesNote from '/_includes/feature-notes/namespaces.mdx';
+
+<NamespacesNote/>
+
+This page shows how to enable namespaces on a cluster, manage namespaces, and create a namespaced database user. To learn what namespaces are, see [Concepts: Namespaces](../concepts/namespaces.md).
+
+## Enable namespaces on a new cluster
+
+You can only enable namespaces on a cluster with no existing collections, and you can't turn them off again. Set these variables on every node before the first start:
+
+| Variable | Value |
+|---|---|
+| [`NAMESPACES_ENABLED`](/deploy/configuration/env-vars/index.md#NAMESPACES_ENABLED) | `true` |
+| [`LICENSE_KEY`](/deploy/enterprise#activate-the-enterprise-edition) or `LICENSE_KEY_FILE` | A valid license key |
+| [`DISABLE_GRAPHQL`](/deploy/configuration/env-vars/index.md#DISABLE_GRAPHQL) | `true` |
+| [`AUTHORIZATION_RBAC_ENABLED`](/deploy/configuration/env-vars/index.md#AUTHORIZATION_RBAC_ENABLED) | `true` |
+
+If you use [OIDC](/deploy/configuration/oidc.md), also set [`AUTHENTICATION_OIDC_NAMESPACE_CLAIM`](/deploy/configuration/env-vars/index.md#AUTHENTICATION_OIDC_NAMESPACE_CLAIM) and [`AUTHENTICATION_OIDC_GLOBAL_PRINCIPAL_CLAIM`](/deploy/configuration/env-vars/index.md#AUTHENTICATION_OIDC_GLOBAL_PRINCIPAL_CLAIM).
+
+Static API-key user names in `AUTHENTICATION_APIKEY_USERS` can't contain `:`.
+
+In `v1.40` and `v1.41.0`, also set [`REPLICATION_MAXIMUM_FACTOR`](/deploy/configuration/env-vars/index.md#REPLICATION_MAXIMUM_FACTOR) to `1`.
+
+Weaviate refuses to start if any of these requirements is not met, except the license key. Without a license key, Weaviate starts and logs a warning. Namespace operations, and requests that name a collection, return `403`.
+
+A minimal Docker Compose environment for one node:
+
+```yaml
+services:
+  weaviate:
+    image: cr.weaviate.io/semitechnologies/weaviate:||site.weaviate_version||
+    ports:
+    - 8080:8080
+    - 50051:50051
+    environment:
+      CLUSTER_HOSTNAME: "weaviate-0"
+      LICENSE_KEY: "<your-license-key>"
+      NAMESPACES_ENABLED: "true"
+      DISABLE_GRAPHQL: "true"
+      REPLICATION_MAXIMUM_FACTOR: "1"
+      AUTHENTICATION_ANONYMOUS_ACCESS_ENABLED: "false"
+      AUTHENTICATION_APIKEY_ENABLED: "true"
+      AUTHENTICATION_APIKEY_ALLOWED_KEYS: "admin-key"
+      AUTHENTICATION_APIKEY_USERS: "admin-user"
+      AUTHENTICATION_DB_USERS_ENABLED: "true"
+      AUTHORIZATION_RBAC_ENABLED: "true"
+      AUTHORIZATION_RBAC_ROOT_USERS: "admin-user"
+```
+
+{/* Re-enable this note together with the Python tabs.
+<!-- TODO(Ivan): remove this note and the guard in howto.configure.namespaces.py once the Python client version is known. -->
+:::info Python client not released yet
+The Python examples need the next [Python client release](https://github.com/weaviate/weaviate-python-client/releases).
+:::
+*/}
+
+## Create a namespace
+
+<Tabs className="code" groupId="languages">
+  {/* Python tab hidden until the Python client ships the namespaces API.
+  <TabItem value="py" label="Python">
+  <FilteredTextBlock
+    text={PyCode}
+    startMarker="# START NamespaceCreate"
+    endMarker="# END NamespaceCreate"
+    language="pyindent"
+  />
+  </TabItem>
+  */}
+  <TabItem value="curl" label="cURL">
+
+```bash
+curl -X POST "http://localhost:8080/v1/namespaces/customer1" \
+  -H "Authorization: Bearer $WEAVIATE_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"home_nodes": ["weaviate-0"]}'
+```
+
+  </TabItem>
+</Tabs>
+
+The response is the namespace:
+
+```json
+{ "name": "customer1", "home_nodes": ["weaviate-0"], "home_node": "weaviate-0", "state": "active" }
+```
+
+Home nodes are optional. If you omit them, Weaviate picks `REPLICATION_MAXIMUM_FACTOR` storage nodes, or every storage node if there are fewer. If `REPLICATION_MAXIMUM_FACTOR` is not set, the request is refused. Each home node must be a current storage node. See [Home nodes](../concepts/namespaces.md#home-nodes).
+
+:::note Mixed-version clusters
+`home_node` is deprecated. It holds the first entry of `home_nodes`. Until every node runs `v1.41` or later, send only `home_node` in create and update requests, because older nodes don't read `home_nodes`. Don't send both fields. Update a namespace's home nodes, or use a replication factor above `1`, only once every node runs `v1.41.2` or later.
+:::
+
+## Get and list namespaces
+
+Read one namespace by name, or list every namespace you have permission for. A caller without a matching permission gets an empty list.
+
+<Tabs className="code" groupId="languages">
+  {/* Python tab hidden until the Python client ships the namespaces API.
+  <TabItem value="py" label="Python">
+  <FilteredTextBlock
+    text={PyCode}
+    startMarker="# START NamespaceGetList"
+    endMarker="# END NamespaceGetList"
+    language="pyindent"
+  />
+  </TabItem>
+  */}
+  <TabItem value="curl" label="cURL">
+
+```bash
+curl "http://localhost:8080/v1/namespaces/customer1" \
+  -H "Authorization: Bearer $WEAVIATE_API_KEY"
+
+curl "http://localhost:8080/v1/namespaces" \
+  -H "Authorization: Bearer $WEAVIATE_API_KEY"
+```
+
+  </TabItem>
+</Tabs>
+
+## Change the home nodes
+
+The home nodes are required and follow the same rules as on creation. Weaviate doesn't pick nodes on update, so an empty list is refused. The list must also have at least as many nodes as the largest replication factor among the namespace's collections. The new list applies to [future placements only](../concepts/namespaces.md#home-nodes).
+
+This example assumes a multi-node cluster with a node named `weaviate-1`.
+
+<Tabs className="code" groupId="languages">
+  {/* Python tab hidden until the Python client ships the namespaces API.
+  <TabItem value="py" label="Python">
+  <FilteredTextBlock
+    text={PyCode}
+    startMarker="# START NamespaceUpdate"
+    endMarker="# END NamespaceUpdate"
+    language="pyindent"
+  />
+  </TabItem>
+  */}
+  <TabItem value="curl" label="cURL">
+
+```bash
+curl -X PUT "http://localhost:8080/v1/namespaces/customer1" \
+  -H "Authorization: Bearer $WEAVIATE_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"home_nodes": ["weaviate-1"]}'
+```
+
+  </TabItem>
+</Tabs>
+
+## Suspend and resume a namespace
+
+To learn what a suspended namespace refuses, see [What suspension does](../concepts/namespaces.md#what-suspension-does). Suspend a namespace, then return it to `active`:
+
+<Tabs className="code" groupId="languages">
+  {/* Python tab hidden until the Python client ships the namespaces API.
+  <TabItem value="py" label="Python">
+  <FilteredTextBlock
+    text={PyCode}
+    startMarker="# START NamespaceSuspendResume"
+    endMarker="# END NamespaceSuspendResume"
+    language="pyindent"
+  />
+  </TabItem>
+  */}
+  <TabItem value="curl" label="cURL">
+
+```bash
+curl -X POST "http://localhost:8080/v1/namespaces/customer1/suspend" \
+  -H "Authorization: Bearer $WEAVIATE_API_KEY"
+
+curl -X POST "http://localhost:8080/v1/namespaces/customer1/resume" \
+  -H "Authorization: Bearer $WEAVIATE_API_KEY"
+```
+
+  </TabItem>
+</Tabs>
+
+## Delete a namespace
+
+<Tabs className="code" groupId="languages">
+  {/* Python tab hidden until the Python client ships the namespaces API.
+  <TabItem value="py" label="Python">
+  <FilteredTextBlock
+    text={PyCode}
+    startMarker="# START NamespaceDelete"
+    endMarker="# END NamespaceDelete"
+    language="pyindent"
+  />
+  </TabItem>
+  */}
+  <TabItem value="curl" label="cURL">
+
+```bash
+curl -X DELETE "http://localhost:8080/v1/namespaces/customer1" \
+  -H "Authorization: Bearer $WEAVIATE_API_KEY"
+```
+
+  </TabItem>
+</Tabs>
+
+Weaviate removes the namespace in the background. See [Deletion is asynchronous](../concepts/namespaces.md#deletion-is-asynchronous).
+
+## Create a namespaced database user
+
+As an operator, put the namespace in the user ID:
+
+<Tabs className="code" groupId="languages">
+  {/* Python tab hidden until the Python client ships the namespaces API.
+  <TabItem value="py" label="Python">
+  <FilteredTextBlock
+    text={PyCode}
+    startMarker="# START CreateNamespacedUser"
+    endMarker="# END CreateNamespacedUser"
+    language="pyindent"
+  />
+  </TabItem>
+  */}
+  <TabItem value="curl" label="cURL">
+
+```bash
+curl -X POST "http://localhost:8080/v1/users/db/customer1:api_user" \
+  -H "Authorization: Bearer $WEAVIATE_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{}'
+```
+
+  </TabItem>
+</Tabs>
+
+The response contains the new user's API key. Save the key. A later step connects with it. A namespace administrator who creates a user in their own namespace sends the short ID instead, and Weaviate adds the prefix.
+
+Define the user's role without a namespace prefix. Weaviate applies its permissions within the namespace of the user who makes each request. A permission that contains a namespace prefix is refused.
+
+<Tabs className="code" groupId="languages">
+  {/* Python tab hidden until the Python client ships the namespaces API.
+  <TabItem value="py" label="Python">
+  <FilteredTextBlock
+    text={PyCode}
+    startMarker="# START CreateNamespacedRole"
+    endMarker="# END CreateNamespacedRole"
+    language="pyindent"
+  />
+  </TabItem>
+  */}
+  <TabItem value="curl" label="cURL">
+
+```bash
+curl -X POST "http://localhost:8080/v1/authz/roles" \
+  -H "Authorization: Bearer $WEAVIATE_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "namespaceUser",
+    "permissions": [
+      { "action": "create_collections", "collections": { "collection": "*" } },
+      { "action": "read_collections",   "collections": { "collection": "*" } }
+    ]
+  }'
+```
+
+  </TabItem>
+</Tabs>
+
+Assign the role to the user by its qualified ID:
+
+<Tabs className="code" groupId="languages">
+  {/* Python tab hidden until the Python client ships the namespaces API.
+  <TabItem value="py" label="Python">
+  <FilteredTextBlock
+    text={PyCode}
+    startMarker="# START AssignNamespacedRole"
+    endMarker="# END AssignNamespacedRole"
+    language="pyindent"
+  />
+  </TabItem>
+  */}
+  <TabItem value="curl" label="cURL">
+
+```bash
+curl -X POST "http://localhost:8080/v1/authz/users/customer1:api_user/assign" \
+  -H "Authorization: Bearer $WEAVIATE_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"roles": ["namespaceUser"], "userType": "db"}'
+```
+
+  </TabItem>
+</Tabs>
+
+The user now works with short names. With the API key from the create call, create a collection:
+
+<Tabs className="code" groupId="languages">
+  {/* Python tab hidden until the Python client ships the namespaces API.
+  <TabItem value="py" label="Python">
+  <FilteredTextBlock
+    text={PyCode}
+    startMarker="# START NamespacedUserCreateCollection"
+    endMarker="# END NamespacedUserCreateCollection"
+    language="pyindent"
+  />
+  </TabItem>
+  */}
+  <TabItem value="curl" label="cURL">
+
+```bash
+curl -X POST "http://localhost:8080/v1/schema" \
+  -H "Authorization: Bearer $NAMESPACED_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"class": "Movies"}'
+```
+
+  </TabItem>
+</Tabs>
+
+The cluster stores the collection as `customer1:Movies`, but the user reads it back as `Movies`. On a namespace-enabled cluster, `POST /v1/experimental/import-db-users` requires a target `namespace` in the request body.
+
+## Grant the `manage_namespaces` permission
+
+Every namespace operation requires the `manage_namespaces` permission on a `namespaces` resource. Scope it to one namespace, to a regex, or to all namespaces with `*`:
+
+<Tabs className="code" groupId="languages">
+  {/* Python tab hidden until the Python client ships the namespaces API.
+  <TabItem value="py" label="Python">
+  <FilteredTextBlock
+    text={PyCode}
+    startMarker="# START ManageNamespacesPermission"
+    endMarker="# END ManageNamespacesPermission"
+    language="pyindent"
+  />
+  </TabItem>
+  */}
+  <TabItem value="curl" label="cURL">
+
+```bash
+curl -X POST "http://localhost:8080/v1/authz/roles" \
+  -H "Authorization: Bearer $WEAVIATE_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "namespaceAdmin",
+    "permissions": [
+      { "action": "manage_namespaces", "namespaces": { "namespace": "customer1" } }
+    ]
+  }'
+```
+
+  </TabItem>
+</Tabs>
+
+## Further resources
+
+- [Concepts: Namespaces](../concepts/namespaces.md)
+- [RBAC](./rbac/index.mdx)
+- [Weaviate Enterprise Editions](/deploy/enterprise)
+
+## Questions and feedback
+
+import DocsFeedback from '/_includes/docs-feedback.mdx';
+
+<DocsFeedback/>
