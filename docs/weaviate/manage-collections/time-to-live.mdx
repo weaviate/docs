@@ -21,19 +21,25 @@ Time-to-live (TTL) allows you to set an expiration time for objects in a collect
 
 Expired objects are periodically removed from the collection by Weaviate's background processes, helping you manage data lifecycle and storage.
 
-TTLs are currently defined at the collection level. They can be set [relative to an object's creation time](#relative-to-a-creation-time), [the last update time](#relative-to-a-last-update-time), or [a specific `DATE` property](#relative-to-a-specific-date-property) within the object.
+TTLs are defined at the collection level. There is no per-tenant TTL setting. They can be set [relative to an object's creation time](#relative-to-a-creation-time), [the last update time](#relative-to-a-last-update-time), or [a specific `DATE` property](#relative-to-a-specific-date-property) within the object. To give each object its own expiry, use a `DATE` property.
 
-With all TTL definitions, you can optionally set whether to exclude expired, but not yet deleted, objects from query results. This can prevent erroneous data retrieval before the background deletion process runs.
+With all TTL definitions, you can optionally set whether to exclude expired, but not yet deleted, objects from query results. This can prevent erroneous data retrieval before the background deletion process runs. Aggregations still include expired objects until they are deleted. See [`filterExpiredObjects`](/weaviate/config-refs/collections.mdx#object-ttl).
 
 :::info Prerequisites
-TTL requires the [`OBJECTS_TTL_DELETE_SCHEDULE`](/docs/deploy/configuration/env-vars/index.md) environment variable to be set on the Weaviate instance. This variable defines the cron schedule for the background deletion process. If it is not set, expired objects will not be deleted.
-
-The minimum TTL value is 60 seconds.
+TTL requires the [`OBJECTS_TTL_DELETE_SCHEDULE`](/docs/deploy/configuration/env-vars/index.md#OBJECTS_TTL_DELETE_SCHEDULE) environment variable, which sets the cron schedule of the deletion process. Without it, Weaviate rejects a collection configuration that enables TTL.
 :::
+
+If you enable TTL on an existing collection, it also applies to existing objects. Objects already past their expiry are deleted at the next run of the deletion process.
+
+TTLs relative to the creation or last update time need the collection's [`indexTimestamps`](/weaviate/config-refs/indexing/inverted-index.mdx#indextimestamps) setting. Weaviate switches it on when you create a collection with such a TTL, and it cannot be switched on later. An existing collection without it can use only a TTL relative to a `DATE` property.
+
+For TTLs relative to the creation or last update time, [`OBJECTS_TTL_MINIMUM_DEFAULT_TTL`](/docs/deploy/configuration/env-vars/index.md#OBJECTS_TTL_MINIMUM_DEFAULT_TTL) sets the minimum TTL, 60 seconds by default.
 
 ## Relative to a creation time
 
 Set a TTL to count forward from the object's creation time metadata. The value must be positive.
+
+Updates do not restart the TTL. A batch import that replaces an object with the same UUID resets its creation time and restarts the TTL.
 
 <Tabs className="code" groupId="languages">
   <TabItem value="py" label="Python">
@@ -74,6 +80,8 @@ Set a TTL to count forward from the object's creation time metadata. The value m
 
 Set a TTL to count forward from the object's last updated time metadata. The value must be positive.
 
+Any update to the object restarts the TTL.
+
 <Tabs className="code" groupId="languages">
   <TabItem value="py" label="Python">
     <FilteredTextBlock
@@ -112,6 +120,8 @@ Set a TTL to count forward from the object's last updated time metadata. The val
 ## Relative to a specific DATE property
 
 Set a TTL to a relative value from a specific `DATE` property within the object. The value can be positive or negative.
+
+Only a change to that property moves the expiry. Objects without a value for the property do not expire.
 
 <Tabs className="code" groupId="languages">
   <TabItem value="py" label="Python">

@@ -30,7 +30,7 @@ Set these [environment variables](/docs/deploy/configuration/env-vars/index.md) 
 | :---------------------- | :--------------- | :-------------------------------------------------------------------------------- |
 | `EXPORT_ENABLED`        | `false`          | Enable the export API.                                                            |
 | `EXPORT_DEFAULT_BUCKET` | (empty)          | Storage bucket name. Required for S3, GCS, and Azure backends.                    |
-| `EXPORT_DEFAULT_PATH`   | `""`             | Optional base path prefix for exported files within the bucket. Defaults to an empty string (no prefix). _Changed in `v1.37.1`: previously required to be explicitly set._ |
+| `EXPORT_DEFAULT_PATH`   | `""`             | Base path for exported files. Required for the `filesystem` backend, where it is the directory that exports are written to. Optional for S3, GCS, and Azure, where it is a prefix within the bucket and defaults to an empty string (no prefix). _Changed in `v1.37.1`: previously required to be explicitly set._ |
 | `EXPORT_PARALLELISM`    | `0` (GOMAXPROCS) | Number of concurrent scan workers.                                                |
 | `EXPORT_SKIP_ACCESS_CHECK` | `false`       | Skip the write-and-delete access check that runs when the export backend initializes. Set to `true` for immutable (write-once / WORM) buckets or least-privilege credentials that cannot delete objects. _Added in `v1.37.8`._ |
 
@@ -60,7 +60,9 @@ Do not export to backup buckets. Backup buckets may have immutability policies t
 
 ## Create a collection export
 
-Specify an export ID, backend, file format, and optionally which collections to include or exclude. If neither `include` nor `exclude` is specified, all collections are exported.
+Specify an export ID, backend, file format, and optionally which collections to include or exclude. If neither `include` nor `exclude` is specified, all collections are exported. Collection names in `include` that do not exist are ignored, as long as at least one name exists.
+
+Collections with a replication factor above 1 can be exported only if [async replication](./async-rep.md) is enabled for them.
 
 <Tabs className="code" groupId="languages">
   <TabItem value="py" label="Python">
@@ -98,7 +100,7 @@ curl -X POST http://localhost:8080/v1/export/filesystem \
 
 | Field         | Required | Description                                                                 |
 | :------------ | :------- | :-------------------------------------------------------------------------- |
-| `id`          | Yes      | Unique export ID. Must match `^[a-z0-9_-]+$`, max 128 characters.           |
+| `id`          | Yes      | Unique export ID. Must match `^[a-z0-9_-]+$`, max 128 characters. An ID cannot be reused, even after the export failed or was canceled. |
 | `file_format` | Yes      | Output format. Currently only `parquet` is supported.                       |
 | `include`     | No       | Collections to export. Cannot be used together with `exclude`.              |
 | `exclude`     | No       | Collections to exclude from export. Cannot be used together with `include`. |
@@ -196,13 +198,17 @@ Exports produce [Apache Parquet](https://parquet.apache.org/) files with Zstd co
 | `multi_vectors` | bytes  | JSON-encoded multi-vectors             |
 | `properties`    | bytes  | Raw JSON of object properties          |
 
-Files are named `{collection}_{shard}_{rangeIndex}.parquet`. Collection and tenant names are stored as Parquet file-level metadata.
+Each shard is written to its own series of files, named `{collection}_{shard}_{rangeIndex}.parquet`, for example `Articles_t1_0000.parquet`. Collection and tenant names are stored as Parquet file-level metadata.
+
+Weaviate has no API to import the exported files.
 
 ## Multi-tenancy
 
+In a multi-tenant collection, each tenant is a shard, so each tenant has its own files. To copy a single tenant, export its collection and use that tenant's files.
+
 | Tenant state | Behavior                                                                |
 | :----------- | :---------------------------------------------------------------------- |
-| HOT          | Exported from live data.                                                |
+| HOT          | Exported from a point-in-time snapshot of the tenant's data.            |
 | COLD         | Exported directly from disk without loading into memory (remains COLD). |
 | OFFLOADED    | Skipped. The skip reason is recorded in the shard status.               |
 
@@ -210,7 +216,7 @@ The tenant list is snapshotted when the export is created. Tenants created durin
 
 ## Permissions
 
-Export uses the backups permission `manage_backups` for [RBAC authorization](/weaviate/configuration/rbac/index.mdx).
+Export uses the backups permissions for [RBAC authorization](/weaviate/configuration/rbac/index.mdx). Creating or canceling an export needs `manage_backups`. Reading the export status also works with `read_backups`.
 
 ## Further resources
 

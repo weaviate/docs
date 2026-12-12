@@ -251,6 +251,8 @@ Weaviate generates an UUID for each object. Object IDs must be unique. If you se
 - `generate_uuid5` (Python)
 - `generateUuid5` (TypeScript)
 
+If you don't set IDs, Weaviate generates a new random UUID for each object. Sending the same import twice, for example when retrying after a timeout, then creates every object twice. With deterministic UUIDs, a repeated import replaces the same objects. A replaced object gets a new creation time.
+
 <Tabs className="code" groupId="languages">
   <TabItem value="py" label="Python">
     <FilteredTextBlock
