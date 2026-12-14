@@ -275,6 +275,10 @@ Any additional headers provided at runtime will override the existing Weaviate c
 
 Provide the headers as shown in the [API credentials examples](#api-credentials) above.
 
+import CustomBaseUrlNote from '../_includes/custom-base-url-note.md';
+
+<CustomBaseUrlNote />
+
 :::note How Weaviate builds the request URL
 
 Use the `X-OpenAI-Baseurl` header, or the `baseURL` parameter, to target an OpenAI-compatible service. Weaviate builds the request URL by appending the `endpoint` path (`/v1/embeddings` by default) to the base URL.

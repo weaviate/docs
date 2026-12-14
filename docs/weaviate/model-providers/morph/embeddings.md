@@ -220,6 +220,10 @@ You can provide the API key and the base URL at runtime through headers. Headers
 
 Provide the headers as shown in the [API credentials examples](#api-credentials) above.
 
+import CustomBaseUrlNote from '../_includes/custom-base-url-note.md';
+
+<CustomBaseUrlNote />
+
 :::note How Weaviate builds the request URL
 
 Weaviate builds the request URL by appending the `endpoint` path (`/v1/embeddings` by default) to the base URL. The base URL supplies the scheme and host. `endpoint` supplies only the path. A value in `endpoint` cannot redirect requests to a different host.

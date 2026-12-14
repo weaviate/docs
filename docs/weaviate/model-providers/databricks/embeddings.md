@@ -139,6 +139,8 @@ You can provide the token as well as some optional parameters at runtime through
 
 Any additional headers provided at runtime will override the existing Weaviate configuration.
 
+The Databricks integration has no default URL, so Weaviate sends a token from `DATABRICKS_TOKEN` only to an origin listed in `MODULES_ALLOWED_BASE_URLS`. See [Custom base URLs and server-side API keys](/weaviate/model-providers/index.md#custom-base-urls).
+
 Provide the headers as shown in the [API credentials examples](#api-credentials) above.
 
 ## Data import

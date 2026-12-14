@@ -149,6 +149,70 @@ The values must be whole numbers. Weaviate falls back to the integration's own d
 
 The headers are read by the Cohere, Databricks, DigitalOcean, Jina AI, Mistral, OpenAI, Azure OpenAI, Voyage AI, and Weaviate Embeddings integrations. Other integrations ignore them.
 
+## Custom base URLs and server-side API keys {#custom-base-urls}
+
+:::info Added in `v1.39.18`, `v1.40.9`, and `v1.41.1`
+:::
+
+To protect the server's API keys, Weaviate sends an API key from its environment, such as `OPENAI_APIKEY`, only to the provider's default URL or to an origin listed in the `MODULES_ALLOWED_BASE_URLS` environment variable. This rule does not apply to an API key that the caller sends in a request header, unless it is the same key as the one in the server environment.
+
+This affects collections that set a custom base URL or endpoint and rely on an API key from the server environment. Their requests to the provider fail at import, at query time, and in generative and rerank calls, with an error like this one:
+
+```text
+custom base URL "https://proxy.example.com" needs the X-Openai-Api-Key header, or list it in MODULES_ALLOWED_BASE_URLS
+```
+
+In a batch import, each object reports the error.
+
+To fix this, do one of the following:
+
+- List the origin of the base URL in `MODULES_ALLOWED_BASE_URLS`.
+- Send the API key in the provider's API key header with each request.
+
+Weaviate applies this rule when it sends a request to the provider, not when a collection is created, updated, or restored.
+
+### Base URLs set per request
+
+:::info Added in `v1.39.18`, `v1.40.8`, and `v1.41.1`
+:::
+
+A request can set a base URL in a request header or at query time. If that base URL differs from the collection's base URL, the request must also send the provider's API key header. Otherwise it fails. This rule applies even when the other base URL is listed in `MODULES_ALLOWED_BASE_URLS`. A difference only in the case of the scheme or host, or in a trailing slash, does not count. A different path does.
+
+For OpenAI, the error looks like this:
+
+```text
+X-Openai-Baseurl needs X-Openai-Api-Key: the server's key is sent only to the configured URL
+```
+
+### `MODULES_ALLOWED_BASE_URLS` format
+
+The variable takes a comma-separated list of origins. An origin is a scheme, a host, and an optional port. For example:
+
+```bash
+MODULES_ALLOWED_BASE_URLS=https://proxy.example.com,http://10.0.0.5:8000
+```
+
+- Matching is exact on scheme, host, and port. `http` and `https` are different origins.
+- There are no wildcards. Listing a domain does not cover its subdomains.
+- Weaviate ignores the path of an entry.
+- A default port (`443` for `https`, `80` for `http`) matches the same origin without a port.
+- Weaviate ignores an invalid entry, such as one without a scheme or one with `*`. It does not log a message or fail to start.
+- If the variable is empty, only the providers' default URLs receive server-side keys.
+
+Each node reads the variable from its own environment. Set the same value on every node of a cluster.
+
+The variable is independent of [`MODULES_VALIDATE_BASE_URL`](/deploy/configuration/env-vars/index.md#MODULES_VALIDATE_BASE_URL). Listing an origin does not exempt it from that check.
+
+### Provider differences
+
+- **Databricks**: There is no default URL. A token from `DATABRICKS_TOKEN` goes only to origins listed in `MODULES_ALLOWED_BASE_URLS`.
+- **Azure OpenAI**: The default URL is `https://<resource-name>.openai.azure.com`, built from the resource name stored in the collection. A resource name in a request header that points elsewhere needs the `X-Azure-Api-Key` header.
+- **OpenAI and Azure OpenAI**: Both `OPENAI_APIKEY` and `AZURE_APIKEY` count as server-side keys.
+- **Hugging Face**: Weaviate also sends the key over `https` on port `443` to `huggingface.co`, `router.huggingface.co`, `api-inference.huggingface.co`, and Inference Endpoints under `*.endpoints.huggingface.cloud`.
+- **KubeAI**: If you set `OPENAI_APIKEY`, list the KubeAI origin, such as `http://kubeai`, as described on the [KubeAI embeddings page](/weaviate/model-providers/kubeai/embeddings.md#api-credentials).
+- **Google, AWS, and Weaviate Embeddings**: The variable does not apply to these integrations, or to the Jina AI, Voyage AI, and Contextual AI rerankers. They have no custom base URL setting that it governs.
+- **Local model integrations (Ollama, transformers, and others)**: These read no API key from the environment, so Weaviate does not check them.
+
 ## Troubleshooting: a missing or misconfigured API key
 
 Every API-based integration reports a missing key the same way. If the key is absent, the request fails with:

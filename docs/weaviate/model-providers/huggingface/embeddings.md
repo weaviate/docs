@@ -178,6 +178,8 @@ Only select one of the following parameters to specify the model:
 The `endpointURL` parameter is used to specify a [custom Hugging Face Inference Endpoint](https://huggingface.co/inference-endpoints). This parameter overrides the `model` and `passageModel` parameters.
 :::
 
+Weaviate sends an API key from its environment only to Hugging Face hosts, to Inference Endpoints and to origins listed in `MODULES_ALLOWED_BASE_URLS`. See [Custom base URLs and server-side API keys](/weaviate/model-providers/index.md#custom-base-urls).
+
 :::caution `queryModel` no longer has any effect
 Weaviate does not read the `queryModel` parameter. Support for a separate [DPR](https://huggingface.co/docs/transformers/en/model_doc/dpr) query model was removed. The client libraries still accept `queryModel` and send it to the server without an error, so any value you set there is silently ignored. Remove it from your collection configuration and use `model` or `passageModel` instead.
 :::
