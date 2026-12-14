@@ -24,12 +24,6 @@ if hasattr(client, "namespaces"):
     # END NamespaceGetList
     assert any(ns.name == "customer1" for ns in all_namespaces)
 
-    # START NamespaceUpdate
-    namespace = client.namespaces.update(name="customer1", home_nodes=["weaviate-1"])
-    print(namespace)
-    # END NamespaceUpdate
-    assert namespace.home_nodes == ["weaviate-1"]
-
     # START NamespaceSuspendResume
     client.namespaces.suspend(name="customer1")
     client.namespaces.resume(name="customer1")

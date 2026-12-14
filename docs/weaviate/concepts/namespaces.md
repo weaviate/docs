@@ -57,10 +57,6 @@ Every shard of every collection in a namespace, including tenant shards, is plac
 
 If you create a namespace without `home_nodes`, Weaviate picks [`REPLICATION_MAXIMUM_FACTOR`](/deploy/configuration/env-vars/index.md#REPLICATION_MAXIMUM_FACTOR) storage nodes, or every storage node if there are fewer. If `REPLICATION_MAXIMUM_FACTOR` is not set, the create request is refused.
 
-In `v1.41.1`, a collection or tenant goes on the first N home nodes in list order. In `v1.40` and `v1.41.0`, a namespace-enabled cluster requires `REPLICATION_MAXIMUM_FACTOR=1`, so every namespaced collection has a replication factor of `1`.
-
-When you change a namespace's home nodes, only future placements use the new list. That covers new collections, new tenants, and reactivated tenants. Existing shards stay where they are.
-
 ## Namespace lifecycle
 
 A namespace is `active`, `suspended`, or `deleting`.
