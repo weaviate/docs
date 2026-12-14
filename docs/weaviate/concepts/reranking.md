@@ -73,6 +73,7 @@ See [Rerank with a condition](../search/rerank.md#rerank-with-a-condition-decisi
 - [Cohere reranker integration](../model-providers/cohere/reranker.md)
 - [Transformers reranker integration](../model-providers/transformers/reranker.md)
 - [VoyageAI reranker integration](../model-providers/voyageai/reranker.md)
+- [DigitalOcean reranker integration](../model-providers/digitalocean/reranker.md)
 - [TypeSafe AI reranker integration](../model-providers/typesafeai/reranker.md)
 - [OpenAI reranker integration](../model-providers/openai/reranker.md)
 - [Recipe: Pokédex decision reranker notebook](https://github.com/weaviate/recipes/blob/main/weaviate-features/reranking/decision-models/pokedex-decision-reranker.ipynb)

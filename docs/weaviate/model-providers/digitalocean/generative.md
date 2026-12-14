@@ -171,6 +171,7 @@ To list the models your account can use, query `GET /v1/models` on the inference
 ### Other integrations
 
 - [DigitalOcean embedding models + Weaviate](./embeddings.md)
+- [DigitalOcean reranker models + Weaviate](./reranker.md)
 - [Weaviate model providers overview](../index.md)
 
 ### Code examples
