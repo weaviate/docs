@@ -53,9 +53,9 @@ A reference can't cross namespaces. Weaviate resolves a reference target in the 
 
 ## Home nodes
 
-Every shard of every collection in a namespace, including tenant shards, is placed on the namespace's home nodes. Only home nodes that are current storage nodes count. A collection with a replication factor of N goes on the N home nodes with the most free disk when it is created, one replica per node. A tenant does the same when it is unfrozen. The tenants that one request adds spread over every home node, starting with the one with the most free disk. A collection's replication factor can't be higher than the number of home nodes in its namespace. The list needs at least [`REPLICATION_MINIMUM_FACTOR`](/deploy/configuration/env-vars/index.md#REPLICATION_MINIMUM_FACTOR) entries.
+Every shard of every collection in a namespace, including tenant shards, is placed on the namespace's home nodes. Only home nodes that are current storage nodes count. A collection with a replication factor of N goes on the N home nodes with the most free disk when it is created, one replica per node. A tenant does the same when it is unfrozen. The tenants that one request adds spread over every home node, starting with the one with the most free disk. A collection's replication factor can't be higher than the number of home nodes in its namespace. The list needs at least [`REPLICATION_MINIMUM_FACTOR`](/deploy/configuration/env-vars/index.md#REPLICATION_MINIMUM_FACTOR) entries, whether you pass it or Weaviate picks it. Otherwise the create request is refused.
 
-If you create a namespace without `home_nodes`, Weaviate picks [`REPLICATION_MAXIMUM_FACTOR`](/deploy/configuration/env-vars/index.md#REPLICATION_MAXIMUM_FACTOR) storage nodes, or every storage node if there are fewer. If `REPLICATION_MAXIMUM_FACTOR` is not set, the create request is refused.
+If you create a namespace without `home_nodes`, Weaviate picks [`REPLICATION_MAXIMUM_FACTOR`](/deploy/configuration/env-vars/index.md#REPLICATION_MAXIMUM_FACTOR) storage nodes, or every storage node if there are fewer. If `REPLICATION_MAXIMUM_FACTOR` is not set, the create request is refused. A list you pass yourself is not limited by `REPLICATION_MAXIMUM_FACTOR`.
 
 ## Namespace lifecycle
 
@@ -87,7 +87,7 @@ Deleting a namespace marks it `deleting` and returns at once. A background job o
 |---|---|
 | **Shards per collection** | `1` for a single-tenant collection. A collection can't set a `desiredCount` other than `1`. A multi-tenant collection still has one shard per tenant. |
 | **GraphQL** | Unavailable. Use the REST and gRPC APIs. |
-| **gRPC** | Carries short collection names. gRPC has no namespace field. You manage namespaces over REST only. |
+| **gRPC** | Follows the same [naming rule](#principals) as REST. Namespaced principals send short collection names. Global principals send qualified names. gRPC has no namespace field. You manage namespaces over REST only. |
 | **Object requests without a collection** | Refused with `410`. Object and reference requests must name the collection, for example `/v1/objects/{collection}/{id}`. |
 | **Node removal** | You can't remove a node from the cluster while it is a home node of any namespace. |
 

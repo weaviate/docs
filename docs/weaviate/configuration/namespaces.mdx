@@ -95,7 +95,7 @@ The response is the namespace:
 { "name": "customer1", "home_nodes": ["weaviate-0"], "state": "active" }
 ```
 
-Home nodes are optional. If you omit them, Weaviate picks `REPLICATION_MAXIMUM_FACTOR` storage nodes, or every storage node if there are fewer. If `REPLICATION_MAXIMUM_FACTOR` is not set, the request is refused. Each home node must be a current storage node. See [Home nodes](../concepts/namespaces.md#home-nodes).
+Home nodes are optional when `REPLICATION_MAXIMUM_FACTOR` is set. If you omit them, Weaviate picks that many storage nodes, or every storage node if there are fewer. If the variable is not set, a request without home nodes is refused. Each home node must be a current storage node and appear only once. The list, given or picked, needs at least `REPLICATION_MINIMUM_FACTOR` nodes, or the request is refused. See [Home nodes](../concepts/namespaces.md#home-nodes).
 
 ## Get and list namespaces
 
@@ -152,31 +152,6 @@ curl -X POST "http://localhost:8080/v1/namespaces/customer1/resume" \
 
   </TabItem>
 </Tabs>
-
-## Delete a namespace
-
-<Tabs className="code" groupId="languages">
-  {/* Python tab hidden until the Python client ships the namespaces API.
-  <TabItem value="py" label="Python">
-  <FilteredTextBlock
-    text={PyCode}
-    startMarker="# START NamespaceDelete"
-    endMarker="# END NamespaceDelete"
-    language="pyindent"
-  />
-  </TabItem>
-  */}
-  <TabItem value="curl" label="cURL">
-
-```bash
-curl -X DELETE "http://localhost:8080/v1/namespaces/customer1" \
-  -H "Authorization: Bearer $WEAVIATE_API_KEY"
-```
-
-  </TabItem>
-</Tabs>
-
-Weaviate removes the namespace in the background. See [Deletion is asynchronous](../concepts/namespaces.md#deletion-is-asynchronous).
 
 ## Create a namespaced database user
 
@@ -321,6 +296,31 @@ curl -X POST "http://localhost:8080/v1/authz/roles" \
 
   </TabItem>
 </Tabs>
+
+## Delete a namespace
+
+<Tabs className="code" groupId="languages">
+  {/* Python tab hidden until the Python client ships the namespaces API.
+  <TabItem value="py" label="Python">
+  <FilteredTextBlock
+    text={PyCode}
+    startMarker="# START NamespaceDelete"
+    endMarker="# END NamespaceDelete"
+    language="pyindent"
+  />
+  </TabItem>
+  */}
+  <TabItem value="curl" label="cURL">
+
+```bash
+curl -X DELETE "http://localhost:8080/v1/namespaces/customer1" \
+  -H "Authorization: Bearer $WEAVIATE_API_KEY"
+```
+
+  </TabItem>
+</Tabs>
+
+Weaviate removes the namespace in the background. See [Deletion is asynchronous](../concepts/namespaces.md#deletion-is-asynchronous).
 
 ## Further resources
 
