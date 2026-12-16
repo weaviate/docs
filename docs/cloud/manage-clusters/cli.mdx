@@ -2,7 +2,7 @@
 title: Weaviate Cloud CLI (wcloud)
 sidebar_label: CLI (wcloud)
 sidebar_position: 4
-description: "Install wcloud and create a free Weaviate Cloud cluster from a terminal or an AI coding agent."
+description: "Install wcloud and create a free Weaviate Cloud database from a terminal or an AI coding agent."
 image: og/wcd/user_guides.jpg
 ---
 
@@ -11,7 +11,7 @@ import TabItem from "@theme/TabItem";
 
 `wcloud` is a command-line interface for [Weaviate Cloud (WCD)](/go/console?utm_content=cloud). You can use it from a terminal, and AI coding agents can use it too.
 
-`wcloud` creates clusters, lists them, and shows their details. It also lists regions. It does not touch the data in a cluster. For that, use a [client library](/weaviate/client-libraries). It cannot delete a cluster, change a plan, or manage billing, users, or organizations. Use the [Weaviate Cloud console](https://console.weaviate.cloud/) for those.
+`wcloud` creates databases, lists them, and shows their details. It also lists regions. It does not touch the data in a database. For that, use a [client library](/weaviate/client-libraries). It cannot delete a database, change a plan, or manage billing, users, or organizations. Use the [Weaviate Cloud console](https://console.weaviate.cloud/) for those.
 
 AI coding agents use the same `wcloud` you do. An agent learns it by running [`wcloud guide` or `wcloud skill install`](#use-wcloud-from-an-ai-coding-agent).
 
@@ -67,40 +67,42 @@ You can only sign in through a browser, so **`wcloud` cannot sign in on a machin
 
 Once you are signed in, `wcloud` renews your sign-in on its own. For the sign-in timeout, the local ports it uses, and where it saves your sign-in details, see the README's [Authentication section](https://github.com/weaviate/weaviate-cloud#authentication).
 
-## Create a free cluster
+## Create a free database {#create-a-free-cluster}
 
 ```bash
-wcloud cluster create --name my-cluster --wait
+wcloud database create --name my-database --wait
 ```
 
-`--name` is optional. `--wait` keeps the command running until the cluster is `READY`. Without it, run `wcloud cluster status` until it reports `READY`.
+`wcloud cluster` is an alias for `wcloud database`, so existing scripts keep working.
 
-The result includes the cluster's REST and gRPC endpoints and a **one-time API key**. The key is shown once, either by `wcloud cluster create --wait` when the cluster becomes `READY`, or by the first `wcloud cluster get` after it is ready. `wcloud` never stores it, and every later call shows the key field empty, so save it when you see it. To add, rotate, or delete cluster API keys afterwards, see [Authentication](/cloud/manage-clusters/authentication).
+`--name` is optional. `--wait` keeps the command running until the database is `READY`. Without it, run `wcloud database status` until it reports `READY`.
 
-By default, `wcloud` creates a `free` cluster in `eu-central-1`, currently the only region. `--tier` accepts only `free`. For a paid [Shared Cloud](/cloud/manage-clusters/create#shared-cloud-clusters) cluster or advanced settings, use the console as in [Create a cluster](/cloud/manage-clusters/create). For every flag, see the README's [Commands section](https://github.com/weaviate/weaviate-cloud#commands).
+The result includes the database's REST and gRPC endpoints and a **one-time API key**. The key is shown once, either by `wcloud database create --wait` when the database becomes `READY`, or by the first `wcloud database get` after it is ready. `wcloud` never stores it, and every later call shows the key field empty, so save it when you see it. To add, rotate, or delete database API keys afterwards, see [Authentication](/cloud/manage-clusters/authentication).
 
-View clusters and regions:
+By default, `wcloud` creates a `free` database in `eu-central-1`, currently the only region. `--tier` accepts only `free`. For a paid [Shared Cloud](/cloud/manage-clusters/create#shared-cloud-clusters) database or advanced settings, use the console as in [Create a database](/cloud/manage-clusters/create). For every flag, see the README's [Commands section](https://github.com/weaviate/weaviate-cloud#commands).
+
+View databases and regions:
 
 ```bash
-wcloud cluster list
-wcloud cluster get <cluster-id>
-wcloud cluster status <cluster-id>
+wcloud database list
+wcloud database get <database-id>
+wcloud database status <database-id>
 wcloud region list
 ```
 
-Once a cluster is `READY`, [connect a client library to it](/weaviate/connections/connect-cloud).
+Once a database is `READY`, [connect a client library to it](/weaviate/connections/connect-cloud).
 
 ## Limits and boundaries
 
 ### There is no delete command
 
-Delete a cluster in the [Weaviate Cloud console](https://console.weaviate.cloud/). Pick it with the `CLUSTER` selector in the left sidebar, then delete it from its `Dashboard`.
+Delete a database in the [Weaviate Cloud console](https://console.weaviate.cloud/). Pick it with the `DATABASE` selector in the left sidebar, then delete it from its `Dashboard`.
 
-### One free cluster per account
+### One free database per account {#one-free-cluster-per-account}
 
-Each account gets one free cluster at a time, across every organization. A suspended cluster still uses the slot. `wcloud cluster list` shows only the current organization, so it may not show the cluster that uses your slot. The [console](https://console.weaviate.cloud/) shows all organizations. To free the slot, delete the cluster there or [upgrade to a paid plan](https://weaviate.io/pricing). [Free clusters](/cloud/manage-clusters/create#free-clusters) explains when a free cluster is suspended or deleted. For current limits, see [Free tier allowance](/cloud/manage-clusters/create#free-tier-allowance).
+Each account gets one free database at a time, across every organization. A suspended database still uses the slot. `wcloud database list` shows only the current organization, so it may not show the database that uses your slot. The [console](https://console.weaviate.cloud/) shows all organizations. To free the slot, delete the database there or [upgrade to a paid plan](https://weaviate.io/pricing). [Free databases](/cloud/manage-clusters/create#free-clusters) explains when a free database is suspended or deleted. For current limits, see [Free tier allowance](/cloud/manage-clusters/create#free-tier-allowance).
 
-When the slot is taken, `wcloud cluster create` fails with the error code `quota_exceeded`. Retrying does not help. For every error code and exit code, see the README's [Exit codes section](https://github.com/weaviate/weaviate-cloud#exit-codes).
+When the slot is taken, `wcloud database create` fails with the error code `quota_exceeded`. Retrying does not help. For every error code and exit code, see the README's [Exit codes section](https://github.com/weaviate/weaviate-cloud#exit-codes).
 
 ## Use wcloud from an AI coding agent
 
@@ -110,7 +112,7 @@ wcloud guide
 
 `wcloud guide` prints a Markdown guide written for AI coding agents. It always matches the installed version of `wcloud`. It ignores `--output`.
 
-Once the cluster is ready, the guide tells the agent what to offer next. First comes [`weaviate/agent-skills`](https://github.com/weaviate/agent-skills), which works in the same session. Next is the cluster's [MCP server](/weaviate/configuration/mcp-server#weaviate-cloud), which most coding agents only pick up after a restart. The [client libraries](/weaviate/client-libraries) are the last option.
+Once the database is ready, the guide tells the agent what to offer next. First comes [`weaviate/agent-skills`](https://github.com/weaviate/agent-skills), which works in the same session. Next is the database's [MCP server](/weaviate/configuration/mcp-server#weaviate-cloud), which most coding agents only pick up after a restart. The [client libraries](/weaviate/client-libraries) are the last option.
 
 ```bash
 wcloud skill install --all
@@ -118,7 +120,7 @@ wcloud skill install --all
 
 This writes the guide as a `SKILL.md` file in the place where each supported coding agent looks for it. `--harness` picks which coding agents to install it for. `--project` writes it to the current project instead of your user directory. For the supported coding agents and the install options, see the README's [coding agent section](https://github.com/weaviate/weaviate-cloud#using-wcloud-with-a-coding-agent).
 
-Cluster creation requests include an `X-Provisioned-By` header whose value is one word, `cli` or `agent`, and it is sent only to the Weaviate Cloud API.
+Database creation requests include an `X-Provisioned-By` header whose value is one word, `cli` or `agent`, and it is sent only to the Weaviate Cloud API.
 
 ## JSON output
 
@@ -126,7 +128,7 @@ Commands that return a result print a JSON object with `data` or `error`, plus `
 
 ## Further resources
 
-- [Create a cluster](/cloud/manage-clusters/create)
+- [Create a database](/cloud/manage-clusters/create)
 - [Connect a client library to Weaviate Cloud](/weaviate/connections/connect-cloud)
 - [`weaviate/weaviate-cloud` on GitHub](https://github.com/weaviate/weaviate-cloud)
 

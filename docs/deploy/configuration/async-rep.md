@@ -52,33 +52,33 @@ Globally disables the entire async replication feature.
 #### `ASYNC_REPLICATION_SCHEDULER_WORKERS`
 Sets the number of workers in the cluster-wide pool that the async replication scheduler uses to run hashbeat work across all shards and tenants.
 
-- Its default value is `10`. The maximum is `100`.
+- Its default value is `1`. It was `10` in `v1.37.3` to `v1.37.7`, and `3` in later `v1.37` releases and in `v1.38.0` to `v1.38.3`. The maximum is `100`.
 - **Use case**: A single bounded worker pool replaces the previous per-shard goroutines, so this is the main lever for capping async replication's total concurrency and preventing resource exhaustion on clusters with many collections or tenants.
 - **Special Considerations**:
-  - This is a cluster-wide setting. There is no per-collection worker count; collections share this single pool.
+  - This is a cluster-wide setting. There is no per-collection worker count. Collections share this single pool.
 
-:::note Changed in `v1.38`
+:::note Changed in `v1.38` and `v1.37.3`
 `ASYNC_REPLICATION_SCHEDULER_WORKERS` replaces the removed `ASYNC_REPLICATION_CLUSTER_MAX_WORKERS` environment variable, and the per-collection `maxWorkers` option has been removed.
 :::
 
 #### `ASYNC_REPLICATION_HASHTREE_INIT_CONCURRENCY`
 Sets how many shards may initialize (build) their hash tree concurrently when async replication starts up.
 
-- Its default value is `100`.
+- Its default value is `10`. It was `100` in `v1.37.3` to `v1.37.7`.
 - **Use case**: Bounds the burst of work when many shards begin async replication at once, for example after a node restart or when many replicated collections exist.
 
 </details>
 
 <details>
-<summary> Removed environment variables (v1.38) </summary>
+<summary> Removed environment variables (v1.38 and v1.37.3) </summary>
 
-These variables were removed when async replication moved to a centralized scheduler in `v1.38`. They are listed here for reference and are no longer read by Weaviate.
+These variables were removed when async replication moved to a centralized scheduler in `v1.38` and `v1.37.3`. They are listed here for reference and are no longer read by Weaviate.
 
 #### `ASYNC_REPLICATION_CLUSTER_MAX_WORKERS`
-**Removed in `v1.38`.** Previously set the maximum number of concurrent async replication workers across the cluster (default `30`). Replaced by [`ASYNC_REPLICATION_SCHEDULER_WORKERS`](#async_replication_scheduler_workers).
+**Removed in `v1.38` and `v1.37.3`.** Previously set the maximum number of concurrent async replication workers across the cluster (default `30`). Replaced by [`ASYNC_REPLICATION_SCHEDULER_WORKERS`](#async_replication_scheduler_workers).
 
 #### `ASYNC_REPLICATION_ALIVE_NODES_CHECKING_FREQUENCY`
-**Removed in `v1.38`.** Previously defined how often the background process checked for changes in node availability (default `5s`). The scheduler no longer uses a separate alive-nodes polling mechanism.
+**Removed in `v1.38` and `v1.37.3`.** Previously defined how often the background process checked for changes in node availability (default `5s`). The scheduler no longer uses a separate alive-nodes polling mechanism.
 
 </details>
 
@@ -87,7 +87,7 @@ These variables were removed when async replication moved to a centralized sched
 
 #### `ASYNC_REPLICATION_PROPAGATION_LIMIT`
 Defines the maximum number of objects that will be propagated in a single async replication iteration (after one hash tree comparison).
-  - By default is set to 10,000.
+  - By default it is set to 1,000. The maximum is 100,000.
   - **Use Case(s)**: Can be adjusted based on network capacity and the desired rate of convergence.
   - **Considerations**: Even if more than this number of differences are detected, only this many objects will be propagated in the current iteration. Subsequent iterations will handle the remaining differences.
 
@@ -131,7 +131,7 @@ Customizes the height of the hash tree built by each node to represent its local
 
 #### `ASYNC_REPLICATION_PROPAGATION_CONCURRENCY`
 Controls the number of concurrent goroutines (or threads) used to send batches of objects during the propagation phase.
-  - By default it is set to 5.
+  - By default it is set to 1. The maximum is 20.
   - **Considerations**: Increasing concurrency can improve propagation speed, but needs to be balanced with potential resource contention (CPU, network).
 
 </details>
@@ -172,7 +172,7 @@ Defines how often each node initiates the process of comparing its local data (v
 
 #### `ASYNC_REPLICATION_FREQUENCY_WHILE_PROPAGATING`
 Defines a shorter frequency for subsequent comparison and propagation attempts when a previous propagation cycle did not complete (i.e., not all detected differences were synchronized).
-  - Its default value is `3s`. The value requires a time unit suffix (e.g. `3s`, `1m`).
+  - Its default value is `5s`. The value requires a time unit suffix (e.g. `3s`, `1m`).
   -  **Use Case(s)**: When inconsistencies are known to exist, this expedites the synchronization process.
   - **Considerations**: This is activated after a propagation cycle detects differences but does not propagate all of them due to limits. 
 

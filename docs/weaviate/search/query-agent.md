@@ -21,7 +21,7 @@ An agentic LLM will dynamically determine query terms and search strategies base
 The Query Agent is only available for Weaviate Cloud instances. See the [full setup guide](../../query-agent/installation.md) for setup and instantiation details.
 :::
 
-First, you must define the Query Agent class, setup with a client pointing towards your Weaviate cloud cluster.
+First, you must define the Query Agent class, setup with a client pointing towards your Weaviate cloud database.
 
 <Tabs className="code" groupId="languages">
 <TabItem value="py" label="Python">

@@ -124,7 +124,7 @@ This will configure Weaviate to use the vectorizer served through the endpoint y
 
 ### Vectorizer parameters
 
-- `endpoint`: The URL of the embedding model hosted on Databricks.
+- `endpoint`: The URL of the embedding model hosted on Databricks. With a token from the server environment, list its origin in [`MODULES_ALLOWED_BASE_URLS`](/weaviate/model-providers/index.md#custom-base-urls).
 - `instruction`: An optional instruction to pass to the embedding model.
 
 For further details on model parameters, see the [Databricks documentation](https://docs.databricks.com/en/machine-learning/foundation-models/api-reference.html#embedding-request).
@@ -138,6 +138,8 @@ You can provide the token as well as some optional parameters at runtime through
 - `X-Databricks-User-Agent`: The user agent to use for the Databricks model.
 
 Any additional headers provided at runtime will override the existing Weaviate configuration.
+
+From `v1.39.18`, `v1.40.9`, and `v1.41.1`, Weaviate sends a token from `DATABRICKS_TOKEN` only to an origin listed in `MODULES_ALLOWED_BASE_URLS`, because the Databricks integration has no default URL. See [Custom base URLs and server-side API keys](/weaviate/model-providers/index.md#custom-base-urls).
 
 Provide the headers as shown in the [API credentials examples](#api-credentials) above.
 

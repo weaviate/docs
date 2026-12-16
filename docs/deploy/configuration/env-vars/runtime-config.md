@@ -63,7 +63,7 @@ The following overrides are currently supported:
 | `async_replication_disabled`                     | `ASYNC_REPLICATION_DISABLED`                 |
 | `async_replication_scheduler_workers`            | `ASYNC_REPLICATION_SCHEDULER_WORKERS`        |
 | `async_replication_hashtree_init_concurrency`    | `ASYNC_REPLICATION_HASHTREE_INIT_CONCURRENCY`|
-| `async_replication_cluster_max_workers` _(removed in `v1.38`)_ | `ASYNC_REPLICATION_CLUSTER_MAX_WORKERS` _(removed in `v1.38`)_ |
+| `async_replication_cluster_max_workers` _(removed in `v1.38` and `v1.37.3`)_ | `ASYNC_REPLICATION_CLUSTER_MAX_WORKERS` _(removed in `v1.38` and `v1.37.3`)_ |
 | `autoschema_enabled`                             | `AUTOSCHEMA_ENABLED`                         |
 | `backup_dedupe_convergence_timeout`              | `BACKUP_DEDUPE_CONVERGENCE_TIMEOUT`          |
 | `backup_max_individual_files`                    | `BACKUP_MAX_INDIVIDUAL_FILES`                |
@@ -79,16 +79,19 @@ The following overrides are currently supported:
 | `grpc_web_enabled`                               | _(not applicable)_                           |
 | `inverted_sorter_disabled`                       | `INVERTED_SORTER_DISABLED`                   |
 | `maximum_allowed_collections_count`              | `MAXIMUM_ALLOWED_COLLECTIONS_COUNT`          |
+| `namespace_cleanup_interval`                     | `NAMESPACE_CLEANUP_INTERVAL`                 |
 | `objects_ttl_batch_size`                          | `OBJECTS_TTL_BATCH_SIZE`                     |
 | `objects_ttl_concurrency_factor`                  | `OBJECTS_TTL_CONCURRENCY_FACTOR`             |
 | `objects_ttl_delete_schedule`                    | `OBJECTS_TTL_DELETE_SCHEDULE`                |
 | `objects_ttl_pause_duration`                      | `OBJECTS_TTL_PAUSE_DURATION`                 |
 | `objects_ttl_pause_every_no_batches`              | `OBJECTS_TTL_PAUSE_EVERY_NO_BATCHES`         |
 | `operational_mode`                               | `OPERATIONAL_MODE`                           |
+| `query_admission_control_disabled`               | `QUERY_ADMISSION_CONTROL_DISABLED`           |
 | `query_slow_log_enabled`                         | `QUERY_SLOW_LOG_ENABLED`                     |
 | `query_slow_log_threshold`                       | `QUERY_SLOW_LOG_THRESHOLD`                   |
 | `replica_movement_minimum_async_wait`            | `REPLICA_MOVEMENT_MINIMUM_ASYNC_WAIT`        |
 | `revectorize_check_disabled`                     | `REVECTORIZE_CHECK_DISABLED`                 |
+| `suspend_reconcile_interval`                     | `SUSPEND_RECONCILE_INTERVAL`                 |
 | `tenant_activity_read_log_level`                 | `TENANT_ACTIVITY_READ_LOG_LEVEL`             |
 | `tenant_activity_write_log_level`                | `TENANT_ACTIVITY_WRITE_LOG_LEVEL`            |
 

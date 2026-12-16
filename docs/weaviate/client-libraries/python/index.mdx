@@ -57,7 +57,7 @@ pip install --pre -U "weaviate-client==4.*"`
 
 The `v4` Python client requires Weaviate `v1.27.0` and later. Against an older server the client raises `Weaviate version <version> is not supported. Please use Weaviate version 1.27.0 or higher.` Generally, we encourage you to use the latest version of the Python client and the Weaviate Database.
 
-In Weaviate Cloud, clusters are compatible with the `v4` client as of 31 January, 2024. Clusters created before this date will not be compatible with the `v4` client.
+In Weaviate Cloud, databases are compatible with the `v4` client as of 31 January, 2024. Databases created before this date will not be compatible with the `v4` client.
 
 #### gRPC
 
@@ -115,6 +115,12 @@ For more code examples, check out the [How-to manuals & Guides](../../guides.mdx
 ## Asynchronous usage
 
 The Python client library provides a synchronous API by default through the `WeaviateClient` class, which is covered on this page. An asynchronous API is also available through the `WeaviateAsyncClient` class (from `weaviate-client` `v4.7.0` and up). See the [async client API page](./async.md) for further details.
+
+## Web client (`weaviate-client-web`)
+
+`weaviate-client-web` runs the async client under [Pyodide](https://pyodide.org/), in browsers and notebooks such as [marimo](https://marimo.io/). It connects over gRPC-Web on the HTTP(S) port.
+
+For install steps and browser notes, see [Web client](./web-client.mdx).
 
 ## Releases
 

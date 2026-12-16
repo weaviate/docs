@@ -1,7 +1,7 @@
 ---
 title: Authorization
 sidebar_position: 6
-description: "Role-Based Access Control (RBAC) configuration guide for Weaviate Cloud clusters."
+description: "Role-Based Access Control (RBAC) configuration guide for Weaviate Cloud databases."
 image: og/wcd/user_guides.jpg
 ---
 
@@ -9,7 +9,7 @@ image: og/wcd/user_guides.jpg
 
 ## Create a role
 
-Custom roles allow you to define specific permissions for different users or applications accessing your Weaviate cluster. You can control access to collections, tenants, and specific operations.
+Custom roles allow you to define specific permissions for different users or applications accessing your Weaviate database. You can control access to collections, tenants, and specific operations.
 
 <div
   style={{
@@ -45,7 +45,7 @@ Custom roles allow you to define specific permissions for different users or app
 To create a new role, follow these steps:
 
 1.  Open the [Weaviate Cloud console](/go/console?utm_content=cloud).
-2.  [Select your cluster](/cloud/manage-clusters/status#select-a-cluster) and navigate to the `Roles` section.
+2.  [Select your database](/cloud/manage-clusters/status#select-a-cluster) and navigate to the `Roles` section.
 3.  Click on the `New role` button.
 4.  Enter a descriptive name for your role in the `Role name` field.
 5.  In the sections below, configure the permissions:
@@ -161,7 +161,7 @@ Deleting a role is permanent and cannot be undone. This action will:
 Make sure to update or reassign any affected API keys before deleting a role.
 
 :::info
-You cannot delete the built-in admin and viewer roles, as these are system-defined roles required for basic cluster operations.
+You cannot delete the built-in admin and viewer roles, as these are system-defined roles required for basic database operations.
 :::
 
 ## Further resources

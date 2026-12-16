@@ -45,6 +45,8 @@ collection.data.ingest()
 
 **Provider API keys work in the browser. Other custom headers do not.** Model provider keys passed through `headers`, such as `X-OpenAI-Api-Key`, are on Weaviate's default CORS allow-list, so they work cross-origin out of the box. Any other header fails the browser's CORS preflight unless the operator lists it in [`CORS_ALLOW_HEADERS`](/deploy/configuration/env-vars/index.md#CORS_ALLOW_HEADERS) on the server. Setting that variable replaces the default list, so include the defaults you still need. Node runs no preflight, so test header behavior in a real browser.
 
+**Weaviate Cloud blocks browser requests by default.** A Weaviate Cloud database only accepts browser requests from the Weaviate Cloud console. This applies to both REST and gRPC-Web requests. To connect from your own site, enable [**Allow all CORS origins**](/cloud/manage-clusters/default-settings.mdx) for the database. Until then, connecting from a browser fails with a generic `Failed to fetch` error. Server-side code, such as edge functions and Node, is not subject to CORS and does not need this setting.
+
 :::warning Browser credentials are visible to the user
 Anyone who loads your page can read whatever the bundle holds, including Weaviate and model provider API keys. Use a read-only API key with the least [RBAC](/deploy/configuration/authorization.md) permissions the app needs. Never ship an admin key to a browser.
 :::

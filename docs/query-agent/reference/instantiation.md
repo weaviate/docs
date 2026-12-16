@@ -73,7 +73,7 @@ The `QueryAgent` constructor accepts the following arguments:
 
 | Parameter | Type | Description |
 | --- | --- | --- |
-| `client` | `WeaviateClient` | Required. The Weaviate client connected to a Weaviate Cloud cluster. |
+| `client` | `WeaviateClient` | Required. The Weaviate client connected to a Weaviate Cloud database. |
 | `collections` | `list[str \| QueryAgentCollectionConfig]` | Optional. The collections to query. Can be overridden per call to `ask()` or `search()`. |
 | `system_prompt` | `str` | Optional. Prompt to provide extra instructions to the agents, as well as define the tone, format, and style of the agent's final response. [See the page on the system prompt for more detail](./system_prompt.md). |
 | `timeout` | `int \| None` | Optional. The maximum time to wait for a response, in seconds. Defaults to 60 seconds. |
@@ -85,7 +85,7 @@ The first argument is the Weaviate client. All other options are passed in a `Qu
 
 | Parameter | Type | Description |
 | --- | --- | --- |
-| `client` | `WeaviateClient` | Required. The Weaviate client connected to a Weaviate Cloud cluster. |
+| `client` | `WeaviateClient` | Required. The Weaviate client connected to a Weaviate Cloud database. |
 | `collections` | `(string \| QueryAgentCollectionConfig)[]` | Optional. The collections to query. Can be overridden per call to `ask()` or `search()`. |
 | `systemPrompt` | `string` | Optional. Prompt to provide extra instructions to the agents, as well as define the tone, format, and style of the agent's final response. [See the page on the system prompt for more detail](./system_prompt.md). |
 

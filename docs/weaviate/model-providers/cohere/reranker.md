@@ -144,6 +144,10 @@ Any additional headers provided at runtime will override the existing Weaviate c
 
 Provide the headers as shown in the [API credentials examples](#api-credentials) above.
 
+import CustomBaseUrlNote from '../_includes/custom-base-url-note.md';
+
+<CustomBaseUrlNote />
+
 ## Reranking query
 
 Once the reranker is configured, Weaviate performs [reranking operations](../../search/rerank.md) using the specified Cohere model.
@@ -151,6 +155,8 @@ Once the reranker is configured, Weaviate performs [reranking operations](../../
 More specifically, Weaviate performs an initial search, then reranks the results using the specified model.
 
 Any search in Weaviate can be combined with a reranker to perform reranking operations.
+
+From `v1.41`, the rerank query is required. See [rerank query requirements](../../search/rerank.md#rerank-query-requirements) for the checks that run before the search.
 
 ![Reranker integration illustration](../_includes/integration_cohere_reranker.png)
 

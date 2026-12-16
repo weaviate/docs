@@ -23,21 +23,19 @@ Follow these examples to migrate data manually when using a backup is not possib
 
 The examples use two different Weaviate instances, exposed through different ports. The same process can be used for two different instances as well.
 
-Cross-references in Weaviate are properties. As such, you can [retrieve cross-reference](./cross-references.mdx#read-cross-references) as a part of the object.
+Cross-references in Weaviate are properties. As such, you can [retrieve cross-reference](./cross-references.mdx#read-cross-references) as a part of the object. The scripts on this page do not request them, so they do not copy them.
 
 </details>
 
-<details>
-  <summary>What about cross-references?</summary>
+:::warning What these scripts do not migrate
+The scripts copy each object's properties, UUID and vectors. They do not copy everything:
 
-These scripts should migrate cross-references as well.
+- **Cross-references are not copied:** The target objects have no references, and the scripts report no error.
+- **Blob properties can be left out:** Some clients do not return blob properties unless you request them.
+- **Only the vector named `default` is certain to be copied:** If your collection has other named vectors, check that the script copies each of them.
 
-<br />
-
-Cross-references are properties. As such, these cursor-based exports will include them.
-During restoration, restore the cross-referenced (i.e. "to") object first, then the object that contains the cross-reference (i.e. "from" object).
-
-</details>
+Check the target before you delete the source. To keep cross-references, migrate the cross-referenced ("to") collection first. Then read the references from the source objects and add them to the target objects. The UUIDs stay the same, so the references point to the right objects.
+:::
 
 ## Collection → Collection
 

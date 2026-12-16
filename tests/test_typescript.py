@@ -103,7 +103,6 @@ def test_datatypes(empty_weaviates, script_loc):
     "script_loc",
     [
         "./_includes/code/howto/manage-data.create.ts",
-        # "./_includes/code/howto/manage-data.cross-refs.ts",  # Test currently not working - needs work to fix
         # "./_includes/code/howto/manage-data.import.ts",  # Test currently not working - needs work to fix
         "./_includes/code/howto/manage-data.delete.ts",
         "./_includes/code/howto/manage-data.update.ts",
@@ -115,6 +114,37 @@ def test_datatypes(empty_weaviates, script_loc):
     ],
 )
 def test_manage_data(empty_weaviates, script_loc):
+    run_ts_script(script_loc)
+
+
+# Read the preloaded demo data (JeopardyQuestion, JeopardyCategory, WineReview,
+# WineReviewMT) from the WCD cluster via WEAVIATE_URL / WEAVIATE_API_KEY, and
+# write only to local instances: cross-refs to :8080, migrate to :8090.
+@pytest.mark.ts
+@pytest.mark.wcd
+@pytest.mark.parametrize(
+    "script_loc",
+    [
+        "./_includes/code/howto/manage-data.cross-refs.ts",
+        "./_includes/code/howto/manage-data.migrate.data.ts",
+    ],
+)
+def test_manage_data_wcd(empty_weaviates, script_loc):
+    run_ts_script(script_loc)
+
+
+# ========== Configure ==========
+
+# The RBAC scripts connect to the local RBAC instance on :8580 as root-user.
+@pytest.mark.ts
+@pytest.mark.parametrize(
+    "script_loc",
+    [
+        "./_includes/code/typescript/howto.configure.rbac.permissions.ts",
+        "./_includes/code/typescript/howto.configure.rbac.roles.ts",
+    ],
+)
+def test_configure(empty_weaviates, script_loc):
     run_ts_script(script_loc)
 
 

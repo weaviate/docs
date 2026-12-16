@@ -27,7 +27,7 @@ This notebook will show you how to:
 ## Requirements
 
 1. Weaviate Cloud (WCD) account: You can register [here](/go/console?utm_content=recipe/)
-1. Create a cluster on WCD: A free or Shared Cloud cluster is fine. You will need to grab the cluster URL and admin API key
+1. Create a database on WCD: A free or Shared Cloud database is fine. You will need to grab the database URL and admin API key
 1. OpenAI key to access `GPT-4o mini`
 
 ```python
@@ -97,7 +97,7 @@ client.collections.create(
     ),
 
     generative_config=wc.Configure.Generative.openai(
-        model="gpt-4o-mini" # select model, default is gpt-3.5-turbo
+        model="gpt-4o-mini" # select model, default is gpt-5-mini
     ),
 
     properties=[ # defining properties (data schema) is optional

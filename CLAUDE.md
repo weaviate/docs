@@ -234,6 +234,8 @@ import PyCode from '!!raw-loader!/_includes/code/howto/manage-data.ttl.py';
 <FilteredTextBlock text={PyCode} startMarker="START TTLByCreationTime" endMarker="END TTLByCreationTime" language="python" />
 ```
 
+Markers match by substring, so a start marker must not be a prefix of another marker in the same file. Run `python3 tests/check_snippet_markers.py` to find missing markers and empty tabs. CI runs it on every pull request.
+
 #### Language-specific API patterns
 
 **Python** (`weaviate-client`):

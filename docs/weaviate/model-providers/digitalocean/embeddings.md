@@ -132,6 +132,10 @@ You must provide a DigitalOcean API key to Weaviate for this integration. Genera
 - `model`: **Required.** The DigitalOcean Serverless Inference model ID, for example `qwen3-embedding-0.6b`. Query `GET /v1/models` on the inference endpoint to see the catalog of available models for your account.
 - `baseURL`: Optional. The base URL where API requests should go. Defaults to `https://inference.do-ai.run`. Override only if you're proxying or running against a non-default endpoint.
 
+import CustomBaseUrlNote from '../_includes/custom-base-url-note.md';
+
+<CustomBaseUrlNote />
+
 ## Header parameters
 
 You can override the API key per-request via headers. Headers provided at request time take precedence over the server-side `DIGITALOCEAN_APIKEY` environment variable:

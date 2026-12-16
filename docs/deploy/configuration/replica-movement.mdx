@@ -27,6 +27,7 @@ import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 import FilteredTextBlock from '@site/src/components/Documentation/FilteredTextBlock';
 import PyCode from '!!raw-loader!/_includes/code/python/howto.configure.replica.movement.py';
+import GoV6Code from '!!raw-loader!/_includes/code/go-v6/replication_test.go';
 
 <Tabs className="code" groupId="languages">
   <TabItem value="py" label="Python">
@@ -45,11 +46,12 @@ import PyCode from '!!raw-loader!/_includes/code/python/howto.configure.replica.
 
 </TabItem>
 <TabItem value="go" label="Go">
-
-```go
-// Go support coming soon
-```
-
+<FilteredTextBlock
+text={GoV6Code}
+startMarker="// START CheckShardingState"
+endMarker="// END CheckShardingState"
+language="go6"
+/>
 </TabItem>
 </Tabs>
 
@@ -86,11 +88,12 @@ language="py"
 
 </TabItem>
 <TabItem value="go" label="Go">
-
-```go
-// Go support coming soon
-```
-
+<FilteredTextBlock
+text={GoV6Code}
+startMarker="// START ReplicateShard"
+endMarker="// END ReplicateShard"
+language="go6"
+/>
 </TabItem>
 </Tabs>
 
@@ -124,11 +127,12 @@ language="py"
 
 </TabItem>
 <TabItem value="go" label="Go">
-
-```go
-// Go support coming soon
-```
-
+<FilteredTextBlock
+text={GoV6Code}
+startMarker="// START CheckOperationStatus"
+endMarker="// END CheckOperationStatus"
+language="go6"
+/>
 </TabItem>
 </Tabs>
 
@@ -180,11 +184,12 @@ language="py"
 
 </TabItem>
 <TabItem value="go" label="Go">
-
-```go
-// Go support coming soon
-```
-
+<FilteredTextBlock
+text={GoV6Code}
+startMarker="// START ListReplicationOperations"
+endMarker="// END ListReplicationOperations"
+language="go6"
+/>
 </TabItem>
 </Tabs>
 
@@ -219,11 +224,12 @@ language="py"
 
 </TabItem>
 <TabItem value="go" label="Go">
-
-```go
-// Go support coming soon
-```
-
+<FilteredTextBlock
+text={GoV6Code}
+startMarker="// START CancelOperation"
+endMarker="// END CancelOperation"
+language="go6"
+/>
 </TabItem>
 </Tabs>
 
@@ -248,11 +254,12 @@ language="py"
 
 </TabItem>
 <TabItem value="go" label="Go">
-
-```go
-// Go support coming soon
-```
-
+<FilteredTextBlock
+text={GoV6Code}
+startMarker="// START DeleteOperationRecord"
+endMarker="// END DeleteOperationRecord"
+language="go6"
+/>
 </TabItem>
 </Tabs>
 
@@ -277,11 +284,12 @@ language="py"
 
 </TabItem>
 <TabItem value="go" label="Go">
-
-```go
-// Go support coming soon
-```
-
+<FilteredTextBlock
+text={GoV6Code}
+startMarker="// START DeleteAllOperationRecords"
+endMarker="// END DeleteAllOperationRecords"
+language="go6"
+/>
 </TabItem>
 </Tabs>
 

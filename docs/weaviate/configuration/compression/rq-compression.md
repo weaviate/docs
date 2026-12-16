@@ -31,7 +31,7 @@ import CompressionByDefault from '/\_includes/compression-by-default.mdx';
 
 <Rq8bit/>
 
-[8-bit RQ](../../concepts/vector-quantization.md#8-bit-rq) provides up-to 4x compression while maintaining 98-99% recall in internal testing. It is generally recommended for most use cases as the default quantization techniques.
+[8-bit RQ](../../concepts/vector-quantization.md#8-bit-rq) provides up-to 4x compression while maintaining 98-99% recall in internal testing. It is the recommended quantization technique for most use cases.
 
 ### Enable compression for new collection
 
@@ -365,7 +365,7 @@ import RQParameters from '/\_includes/configuration/rq-compression-parameters.md
 
 <RQParameters />
 
-RQ supports the `cosine`, `dot` and `l2-squared` distance metrics. Other distance metrics are not supported.
+RQ supports the `cosine`, `dot` and `l2-squared` distance metrics. From `v1.41`, Weaviate rejects a collection definition that enables RQ with the `hamming` or `manhattan` distance metric.
 
 <Tabs className="code" groupId="languages">
   <TabItem value="py" label="Python">

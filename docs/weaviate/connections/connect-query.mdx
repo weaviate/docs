@@ -9,11 +9,11 @@ image: og/docs/connect.jpg
 
 The fastest way to query data in [Weaviate Cloud (WCD)](/cloud) without writing code is the [Query Agent](/docs/cloud/tools/query-agent.mdx), a natural-language interface that translates a prompt into a multi-step search against your collections and returns a grounded answer.
 
-The Query Agent lets you ask natural-language questions over one or more collections in your Weaviate Cloud cluster. Behind the scenes it plans a hybrid search strategy, executes it, and returns an answer along with the matching source objects.
+The Query Agent lets you ask natural-language questions over one or more collections in your Weaviate Cloud database. Behind the scenes it plans a hybrid search strategy, executes it, and returns an answer along with the matching source objects.
 
 ## Query a collection
 
-In your [WCD Dashboard](/go/console?utm_content=howto), select **Agents** in the left-hand sidebar, choose the cluster and collection(s) you want to query, and type a natural-language prompt. The agent picks the right collections, runs the underlying searches, and returns an answer along with the objects that backed it.
+In your [WCD Dashboard](/go/console?utm_content=howto), select **Agents** in the left-hand sidebar, choose the database and collection(s) you want to query, and type a natural-language prompt. The agent picks the right collections, runs the underlying searches, and returns an answer along with the objects that backed it.
 
 Beyond picking collections, you can also provide API keys for external model providers (OpenAI, Anthropic, etc.), choose which named vector to query when a collection has more than one, and set a **system prompt** to steer tone, language, or output format.
 

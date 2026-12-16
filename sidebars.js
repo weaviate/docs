@@ -370,6 +370,7 @@ const sidebars = {
               items: [
                 "weaviate/model-providers/openai/embeddings",
                 "weaviate/model-providers/openai/generative",
+                "weaviate/model-providers/openai/reranker",
               ],
             },
             {
@@ -395,6 +396,18 @@ const sidebars = {
               },
               items: [
                 "weaviate/model-providers/twelvelabs/embeddings-multimodal",
+              ],
+            },
+            {
+              type: "category",
+              label: "TypeSafe AI",
+              className: "sidebar-item",
+              link: {
+                type: "doc",
+                id: "weaviate/model-providers/typesafeai/index",
+              },
+              items: [
+                "weaviate/model-providers/typesafeai/reranker",
               ],
             },
             {
@@ -567,6 +580,11 @@ const sidebars = {
           ],
         },
         "weaviate/configuration/modules",
+        {
+          type: "doc",
+          id: "weaviate/configuration/namespaces",
+          customProps: { enterpriseOnly: true },
+        },
         {
           type: "doc",
           id: "weaviate/configuration/mcp-server",
@@ -816,6 +834,7 @@ const sidebars = {
           },
           items: [
             "weaviate/client-libraries/python/async",
+            "weaviate/client-libraries/python/web-client",
             "weaviate/client-libraries/python/notes-best-practices",
             {
               type: "link",
@@ -1625,7 +1644,7 @@ const sidebars = {
     },
     {
       type: "category",
-      label: "Manage clusters",
+      label: "Manage databases",
       className: "sidebar-main-category",
       collapsible: false,
       collapsed: false,
