@@ -299,6 +299,10 @@ The custom base URL can be provided via the collection configuration as shown ab
 
 The default base URL is `https://api.anthropic.com`.
 
+import CustomBaseUrlNote from '../_includes/custom-base-url-note.md';
+
+<CustomBaseUrlNote />
+
 ### Available models
 
 Weaviate does not validate the model name, so you can set any model that your Anthropic account can reach.

@@ -216,7 +216,7 @@ import VectorizationBehavior from '/_includes/vectorization.behavior.mdx';
 - `dimensions`: The number of dimensions for the model.
 - `modelVersion`: The version string for the model.
 - `type`: The model type, either `text` or `code`.
-- `baseURL`: The URL to use (e.g. a proxy) instead of the default OpenAI URL.
+- `baseURL`: The URL to use (e.g. a proxy) instead of the default OpenAI URL. With an API key from the server environment, a custom value needs its origin in [`MODULES_ALLOWED_BASE_URLS`](/weaviate/model-providers/index.md#custom-base-urls).
 - `endpoint`: The API path that Weaviate appends to the base URL. Defaults to `/v1/embeddings`. Set it if an OpenAI-compatible service uses a different path.
 
 For how Weaviate combines `baseURL` and `endpoint` into a request URL, see [Header parameters](#header-parameters).
@@ -274,6 +274,10 @@ You can provide the API key as well as some optional parameters at runtime throu
 Any additional headers provided at runtime will override the existing Weaviate configuration.
 
 Provide the headers as shown in the [API credentials examples](#api-credentials) above.
+
+import CustomBaseUrlNote from '../_includes/custom-base-url-note.md';
+
+<CustomBaseUrlNote />
 
 :::note How Weaviate builds the request URL
 

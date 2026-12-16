@@ -58,6 +58,8 @@ Provide the API key to Weaviate using one of the following methods:
 - Set the `OPENAI_APIKEY` environment variable that is available to Weaviate.
 - Provide the API key at runtime, as shown in the examples below.
 
+From `v1.39.18`, `v1.40.9`, and `v1.41.1`, if you set `OPENAI_APIKEY`, also list the KubeAI origin in [`MODULES_ALLOWED_BASE_URLS`](/weaviate/model-providers/index.md#custom-base-urls). For the usual base URL, `http://kubeai/openai`, the origin is `http://kubeai`.
+
 <Tabs className="code" groupId="languages">
 
  <TabItem value="py" label="Python">

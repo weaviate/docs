@@ -89,6 +89,10 @@ curl http://localhost:8080/v1/graphql \
 
 The `X-Twelvelabs-Baseurl` header is optional. It overrides the base URL that is set in the collection definition for the duration of the request.
 
+import CustomBaseUrlNote from '../_includes/custom-base-url-note.md';
+
+<CustomBaseUrlNote />
+
 ## Configure the vectorizer
 
 [Configure a Weaviate index](../../manage-collections/vector-config.mdx#specify-a-vectorizer) as follows to use a TwelveLabs embedding model.
