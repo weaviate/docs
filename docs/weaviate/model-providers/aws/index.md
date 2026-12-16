@@ -47,7 +47,7 @@ In turn, they simplify the process of building AI-driven applications to speed u
 
 ## Get started
 
-You must provide [access key based AWS credentials](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_access-keys.html) to Weaviate for these integrations. Go to [AWS](https://aws.amazon.com/) to sign up and obtain an AWS access key and a corresponding AWS secret access key.
+You must provide AWS credentials to Weaviate for these integrations: [access key based AWS credentials](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_access-keys.html), or an IAM role. To use an IAM role, such as IRSA on Amazon EKS, set `MODULES_AWS_USE_DEFAULT_CREDENTIALS=true`. See [IAM role credentials](./embeddings.md#iam-role-credentials). Go to [AWS](https://aws.amazon.com/) to sign up and obtain an AWS access key and a corresponding AWS secret access key.
 
 Then, go to the relevant integration page to learn how to configure Weaviate with the AWS models and start using them in your applications.
 
