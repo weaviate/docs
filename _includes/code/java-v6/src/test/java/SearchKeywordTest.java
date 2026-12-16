@@ -54,6 +54,7 @@ class SearchKeywordTest {
 
   @Test
   void testBM25OperatorOrWithMin() {
+    // START BM25OperatorOrWithMin
     CollectionHandle<Map<String, Object>> jeopardy =
         client.collections.use("JeopardyQuestion");
     var response = jeopardy.query.bm25(
@@ -65,10 +66,12 @@ class SearchKeywordTest {
     for (var o : response.objects()) {
       System.out.println(o.properties());
     }
+    // END BM25OperatorOrWithMin
   }
 
   @Test
   void testBM25OperatorAnd() {
+    // START BM25OperatorAnd
     CollectionHandle<Map<String, Object>> jeopardy =
         client.collections.use("JeopardyQuestion");
     var response = jeopardy.query.bm25(
@@ -80,6 +83,7 @@ class SearchKeywordTest {
     for (var o : response.objects()) {
       System.out.println(o.properties());
     }
+    // END BM25OperatorAnd
   }
 
   @Test
@@ -119,7 +123,7 @@ class SearchKeywordTest {
 
   @Test
   void testAutocut() {
-    // START autolimit
+    // START autocut
     CollectionHandle<Map<String, Object>> jeopardy =
         client.collections.use("JeopardyQuestion");
     var response = jeopardy.query.bm25("safety", q -> q
@@ -131,7 +135,7 @@ class SearchKeywordTest {
     for (var o : response.objects()) {
       System.out.println(o.properties());
     }
-    // END autolimit
+    // END autocut
   }
 
   @Test

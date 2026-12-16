@@ -27,12 +27,12 @@ assert.ok(!result.query.includes('the'), `Expected 'the' removed from query: ${r
 // Test: non-stopwords are in both
 assert.ok(result.indexed.includes('organic') && result.query.includes('organic'));
 
-// TokenizeEndpointFreeformResult
+// TokenizeResultFreeform
 /*
 indexed: ['the', 'organic', 'cafe', 'creme', 'blend']
 query:   ['organic', 'cafe', 'creme', 'blend']
 */
-// END TokenizeEndpointFreeformResult
+// END TokenizeResultFreeform
 
 // TokenizeEndpointCustomPreset
 // Define a named "fr" preset and reference it from analyzerConfig.
@@ -53,12 +53,12 @@ assert.ok(result.indexed.includes('la') && result.indexed.includes('et') && resu
 assert.ok(!result.query.includes('la') && !result.query.includes('et') && !result.query.includes('le'));
 assert.ok(result.query.includes('tasse') && result.query.includes('bleue') && result.query.includes('bol'));
 
-// TokenizeEndpointCustomPresetResult
+// TokenizeResultCustomPreset
 /*
 indexed: ['la', 'tasse', 'bleue', 'et', 'le', 'bol']
 query:   ['tasse', 'bleue', 'bol']
 */
-// END TokenizeEndpointCustomPresetResult
+// END TokenizeResultCustomPreset
 
 // Setup: create a collection that defines a custom French stopword preset
 // and references it from the property's textAnalyzer.
@@ -101,9 +101,9 @@ assert.equal(propResult.query.length, 3);
 await client.collections.delete('TokenizeDemo');
 await client.close();
 
-// TokenizeEndpointPropertyResult
+// TokenizeResultProperty
 /*
 indexed: ['la', 'tasse', 'bleue', 'et', 'le', 'bol']
 query:   ['tasse', 'bleue', 'bol']
 */
-// END TokenizeEndpointPropertyResult
+// END TokenizeResultProperty
