@@ -10,6 +10,12 @@
   [headers.values]
     Link = '<https://weaviate.io/agents.md>; rel="describedby", <https://docs.weaviate.io/weaviate>; rel="service-doc", <https://weaviate.io/.well-known/ai-catalog.json>; rel="ai-catalog"'
 
+# "/" redirects to /weaviate, so the landing page needs its own rule.
+[[headers]]
+  for = "/weaviate"
+  [headers.values]
+    Link = '<https://weaviate.io/agents.md>; rel="describedby", <https://docs.weaviate.io/weaviate>; rel="service-doc", <https://weaviate.io/.well-known/ai-catalog.json>; rel="ai-catalog"'
+
 [functions]
   directory = ".netlify/functions/"
 
