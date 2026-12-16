@@ -217,7 +217,7 @@ The variable is independent of [`MODULES_VALIDATE_BASE_URL`](/deploy/configurati
 ### Provider differences
 
 - **Databricks**: There is no default URL. A token from `DATABRICKS_TOKEN` goes only to origins listed in `MODULES_ALLOWED_BASE_URLS`.
-- **Azure OpenAI**: The default URL is `https://<resource-name>.openai.azure.com`, built from the resource name stored in the collection. A resource name in a request header that points elsewhere needs the `X-Azure-Api-Key` header.
+- **Azure OpenAI**: The default URL is `https://<resource-name>.openai.azure.com`, built from the resource name stored in the collection. A resource name in a request header that points elsewhere needs an API key other than the server's own in `X-Azure-Api-Key`, unless the target origin is listed in `MODULES_ALLOWED_BASE_URLS`.
 - **OpenAI and Azure OpenAI**: Both `OPENAI_APIKEY` and `AZURE_APIKEY` count as server-side keys.
 - **Hugging Face**: Weaviate also sends the key over `https` on port `443` to `huggingface.co`, `router.huggingface.co`, `api-inference.huggingface.co`, and Inference Endpoints under `*.endpoints.huggingface.cloud`.
 - **KubeAI**: If you set `OPENAI_APIKEY`, list the KubeAI origin, such as `http://kubeai`, as described on the [KubeAI embeddings page](/weaviate/model-providers/kubeai/embeddings.md#api-credentials).
