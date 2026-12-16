@@ -1,4 +1,12 @@
 Sitemap: https://docs.weaviate.io/sitemap.xml
+
 User-agent: *
+User-agent: GPTBot
+User-agent: ChatGPT-User
+User-agent: PerplexityBot
+User-agent: ClaudeBot
+User-agent: anthropic-ai
+User-agent: Applebot-Extended
+Content-Signal: ai-train=yes, search=yes, ai-input=yes
 Allow: /
 Disallow: /*?*
