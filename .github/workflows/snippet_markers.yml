@@ -1,0 +1,44 @@
+name: Snippet Markers
+
+# A FilteredTextBlock marker that is missing from its source renders an empty code tab
+# and the build stays green. The snippet test suites never run on PRs, so this fast
+# static check catches broken markers at review time.
+
+permissions:
+  contents: read
+
+on:
+  pull_request:
+    paths:
+      - "docs/**"
+      - "_includes/**"
+      - "tests/check_snippet_markers.py"
+      - "tests/snippet_markers_allowlist.txt"
+      - ".github/workflows/snippet_markers.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "docs/**"
+      - "_includes/**"
+      - "tests/check_snippet_markers.py"
+      - "tests/snippet_markers_allowlist.txt"
+      - ".github/workflows/snippet_markers.yml"
+
+jobs:
+  check-snippet-markers:
+    name: Check snippet markers
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Check snippet markers
+        run: python tests/check_snippet_markers.py
