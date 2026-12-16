@@ -112,10 +112,10 @@ You can provide the API key as well as some optional parameters at runtime throu
 
 Any additional headers provided at runtime will override the existing Weaviate configuration.
 
-From Weaviate `v1.41.1`, Weaviate sends the API key from its environment only to the default TypeSafe AI URL or to an origin listed in `MODULES_ALLOWED_BASE_URLS`. This affects custom base URLs as follows:
+From `v1.41.1`, Weaviate sends the API key from its environment only to the default TypeSafe AI URL or to an origin listed in `MODULES_ALLOWED_BASE_URLS`. This affects custom base URLs as follows:
 
 - A request that sets `X-Typesafeai-Baseurl` to a URL other than the collection's base URL must also send `X-Typesafeai-Api-Key`.
-- A collection with a custom base URL needs `X-Typesafeai-Api-Key` in each request, unless the origin of that URL is listed in the [`MODULES_ALLOWED_BASE_URLS`](/weaviate/model-providers/index.md#custom-base-urls) environment variable.
+- A collection with a custom base URL needs an API key other than the server's own in `X-Typesafeai-Api-Key` with each request, unless the origin of that URL is listed in the [`MODULES_ALLOWED_BASE_URLS`](/weaviate/model-providers/index.md#custom-base-urls) environment variable.
 
 Provide the headers as shown in the [API credentials examples](#api-credentials) above.
 

@@ -49,6 +49,18 @@ Between `v1.25` and `v1.27`, there are two minor versions, `v1.26` and `v1.27`. 
 
 :::
 
+### Server-side API keys and custom base URLs (v1.39.18+, v1.40.9+, v1.41.1+) {#custom-base-urls}
+
+These patch releases restrict where Weaviate sends a model provider API key from its environment. It goes only to the provider's default URL or to an origin listed in `MODULES_ALLOWED_BASE_URLS`.
+
+You are affected if a collection sets a custom base URL or endpoint and Weaviate takes the provider API key from its environment. Imports and queries that call the provider then fail. Databricks users are affected whenever they use `DATABRICKS_TOKEN`, because that integration has no default URL.
+
+You are not affected if your collections use the providers' default URLs and no request sets another base URL, or if callers send their own API key in a request header.
+
+Before you upgrade, list the origins of your custom base URLs in `MODULES_ALLOWED_BASE_URLS`. See [Custom base URLs and server-side API keys](/weaviate/model-providers/index.md#custom-base-urls).
+
+Requests that set a base URL other than the collection's, in a request header or at query time, must also send the provider's API key header from `v1.39.18`, `v1.40.8`, and `v1.41.1`. See [Base URLs set per request](/weaviate/model-providers/index.md#base-urls-set-per-request).
+
 ### Vector configuration defaults (v1.39.1+, v1.40.0+) {#vector-config-defaults}
 
 Three defaults for **new** collections changed. Existing collections are untouched, but if you rely on `DEFAULT_VECTORIZER_MODULE` you must act before upgrading to `v1.40`.
