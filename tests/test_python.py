@@ -199,6 +199,10 @@ def test_install(empty_weaviates, script_loc):
         "./_includes/code/howto/manage-data.migrate.data.v4.py",
         "./_includes/code/config-refs/reference.collections.py",
         "./_includes/code/howto/manage-data.ttl.py",
+        # Tokenizer user dictionary. Requires the weaviate-client release that includes
+        # weaviate/weaviate-python-client#2290, pinned in pyproject.toml, and
+        # ENABLE_TOKENIZER_KAGOME_JA on the anon test instance (tests/docker-compose-anon.yml).
+        "./_includes/code/howto/manage-collections.tokenizer-user-dict.py",
     ],
 )
 def test_manage_data(empty_weaviates, script_loc):
