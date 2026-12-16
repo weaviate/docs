@@ -1,0 +1,40 @@
+/* src/components/RecipeHeader/styles.module.css */
+
+.header {
+  margin: 0 0 1.5rem;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.banner {
+  margin: 0 0 0.5rem;
+  padding: 0.5rem 0.9rem;
+  border: 1px solid var(--ifm-color-emphasis-300);
+  border-left-width: 3px;
+  border-radius: 6px;
+  background: var(--ifm-background-surface-color);
+  line-height: 1.5;
+  color: var(--ifm-color-emphasis-800);
+}
+
+.ci {
+  border-left-color: var(--ifm-color-success);
+}
+
+.manual {
+  border-left-color: var(--ifm-color-primary);
+}
+
+.untested {
+  border-left-color: var(--ifm-color-warning);
+}
+
+.landing {
+  margin: 0;
+  color: var(--ifm-color-emphasis-700);
+}
