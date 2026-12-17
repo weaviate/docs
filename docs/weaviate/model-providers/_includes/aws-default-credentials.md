@@ -8,6 +8,6 @@ Weaviate uses the first credentials it finds, in this order:
 
 If only one of an access key and a secret key is set, Weaviate refuses the request.
 
-:::caution All users share the server's IAM identity
-With `MODULES_AWS_USE_DEFAULT_CREDENTIALS=true`, every user who can vectorize or generate with an AWS module calls AWS as the IAM identity of the Weaviate server. Users do not need their own AWS credentials. Give that IAM role only the Bedrock or SageMaker permissions that Weaviate needs.
+:::caution Callers without keys use the server's IAM identity
+With `MODULES_AWS_USE_DEFAULT_CREDENTIALS=true`, a request with no access keys calls AWS as the IAM identity of the Weaviate server. This applies when the request has no key headers and the server has no key environment variables. Keys that a caller sends still take precedence. So any user who can vectorize or generate with an AWS module can use the server's IAM permissions without their own credentials. Give that IAM role only the Bedrock or SageMaker permissions that Weaviate needs.
 :::
