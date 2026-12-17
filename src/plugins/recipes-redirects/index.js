@@ -9,10 +9,12 @@
  * rules before the ones in netlify.toml.
  *
  * The JSON is written by the recipes sync (weaviate/recipes,
- * .docs/scripts/sync_docs.py), which only appends and dedupes. Entries look
- * like {"from": "/weaviate/recipes/<slug>", "to": "<target>"}, where the
- * target is a notebook URL under https://github.com/weaviate/recipes/blob/ or
- * an internal recipe path such as /weaviate/recipes/<new-slug>.
+ * .docs/scripts/sync_docs.py). Each run recomputes the targets of its own rules
+ * and drops a rule whose page is back. Its rules also carry "notebook" and
+ * "sha", which this plugin ignores. Entries look like
+ * {"from": "/weaviate/recipes/<slug>", "to": "<target>"}, where the target
+ * is a notebook URL under https://github.com/weaviate/recipes/blob/ or an
+ * internal recipe path such as /weaviate/recipes/<new-slug>.
  *
  * The rules are not forced (no `!`), so a page that exists at `from` always
  * wins. A recipe that becomes a page again therefore needs no cleanup here,

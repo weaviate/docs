@@ -7,13 +7,14 @@ custom_edit_url: "https://github.com/weaviate/recipes/blob/main/weaviate-feature
 keywords: ["RAG", "Anthropic", "Citations"]
 ---
 
-{/* Generated from weaviate/recipes@f3ce554188b9563c218fcd4d5f69bcb8ab35356b weaviate-features/model-providers/anthropic/rag_with_citations_anthropic_claude-3-5-sonnet.ipynb. Do not edit here: edit the notebook. */}
+{/* Generated from weaviate/recipes@519c9de1b18300a20a3c079bbd3daa42a1011b6f weaviate-features/model-providers/anthropic/rag_with_citations_anthropic_claude-3-5-sonnet.ipynb. Do not edit here: edit the notebook. */}
 
 import RecipeHeader from '@site/src/components/RecipeHeader';
 
 <RecipeHeader slug="rag-with-citations-claude" section="weaviate" />
 
 Notebook author: Danny Williams @ Weaviate
+
 
 ## Overview
 
@@ -79,6 +80,10 @@ client = weaviate.connect_to_weaviate_cloud(
     headers = {"X-OpenAI-Api-Key": os.getenv("OPENAI_API_KEY")} # use an openai vectorizer - just for the embeddings (not the generative/LLM part)
 )
 
+# Delete the collection if an earlier run left it behind
+if client.collections.exists("wikipedia"):
+    client.collections.delete("wikipedia")
+
 # Create a new collection
 collection = client.collections.create(
     "wikipedia",
@@ -87,7 +92,7 @@ collection = client.collections.create(
         Property(name="content", data_type=DataType.TEXT, description="The content of the Wikipedia page"),
         Property(name="categories", data_type=DataType.TEXT_ARRAY, description="The categories of the Wikipedia page")
     ],
-    vectorizer_config=Configure.Vectorizer.text2vec_openai(
+    vector_config=Configure.Vectors.text2vec_openai(
         model="text-embedding-3-large",
         dimensions=256
     )
@@ -108,18 +113,6 @@ for i, item in enumerate(data):
 ```text title="Output"
 Error inserting item 182. Total missing items: 1/882
 ```
-
-&#105;mport weaviate
-from weaviate.classes.init import Auth
-from weaviate.classes.config import Property, DataType, Configure
-
-&#105;mport os
-client = weaviate.connect_to_weaviate_cloud(
-    cluster_url=os.getenv("WCD_URL"),
-    auth_credentials=Auth.api_key(os.environ.get("WCD_API_KEY")),
-    headers = \{"X-OpenAI-Api-Key": os.getenv("OPENAI_API_KEY")\} # use an openai vectorizer - just for the embeddings (not the generative/LLM part)
-)
-client.collections.delete("wikipedia")
 
 ## RAG with Weaviate and Anthropic
 
@@ -202,6 +195,7 @@ def wrap_text_preserve_breaks(text, width):
     wrapped_lines = [textwrap3.fill(line, width=width) for line in lines]
     return '\n'.join(wrapped_lines)
 
+
 citations = []
 printed_text = ""
 # from rich import print
@@ -224,6 +218,7 @@ cited_text = "REFERENCES\n__________\n\n"
 for i, citation in enumerate(citations):
     cited_text += f"\033[0m(Source {i+1}) {citation['colour']}{citation['title']}:\n"
     cited_text += citation['text'] + "\n\n"
+
 
 print(wrap_text_preserve_breaks(printed_text, width=90), end="\n\n")
 print(wrap_text_preserve_breaks(cited_text, width=90))
@@ -372,4 +367,13 @@ models make "specific assumptions with regard to one or more of the population p
 that characterize the underlying distribution(s)". Non-parametric models "typically
 involve fewer assumptions of structure and distributional form [than parametric models]
 but usually contain strong assumptions about independencies".
+```
+
+## Clean up
+
+Delete the collection and close the client.
+
+```python
+client.collections.delete("wikipedia")
+client.close()
 ```

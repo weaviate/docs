@@ -7,7 +7,7 @@ custom_edit_url: "https://github.com/weaviate/recipes/blob/main/weaviate-feature
 keywords: ["Named vectors", "Migration", "Ollama"]
 ---
 
-{/* Generated from weaviate/recipes@af572693098b1cd0c1fff5e8bf5a87f5bb4ab1f0 weaviate-features/add-named-vector/add-named-vector.ipynb. Do not edit here: edit the notebook. */}
+{/* Generated from weaviate/recipes@931dbe657a8c328ea664541b1d5c60f1b95e78b5 weaviate-features/add-named-vector/add-named-vector.ipynb. Do not edit here: edit the notebook. */}
 
 import RecipeHeader from '@site/src/components/RecipeHeader';
 
@@ -202,55 +202,80 @@ First we flip it on and repeat the exact re-save that did nothing a moment ago.
 def set_revectorize_check_disabled(disabled):
     OVERRIDES.write_text(f"revectorize_check_disabled: {str(disabled).lower()}\n")
 
-set_revectorize_check_disabled(True)
+def disable_revectorize_check(probe):
+    """Switch the check off and wait until a re-save of `probe` gets the new vector."""
+    set_revectorize_check_disabled(True)
+    start = time.time()
+    try:
+        while NEW_NAME not in collection.query.fetch_object_by_id(probe.uuid, include_vector=[NEW_NAME]).vector:
+            if time.time() - start > 60:
+                raise TimeoutError("the override was not picked up after 60s, check the ./overrides mount in docker-compose.yml")
+            time.sleep(1)  # wait for Weaviate to pick up the override
+            collection.data.update(uuid=probe.uuid, properties=probe.properties)
+    except BaseException:
+        set_revectorize_check_disabled(False)  # never leave the check off after a failure
+        raise
+    return time.time() - start
 
-start = time.time()
-while not has_new():  # wait for Weaviate to pick up the override
-    time.sleep(1)
-    collection.data.update(uuid=obj.uuid, properties=obj.properties)
-print(f"update() with the same properties -> has '{NEW_NAME}': {has_new()} (override active after {time.time() - start:.0f}s)")
+waited = disable_revectorize_check(obj)
+print(f"update() with the same properties -> has '{NEW_NAME}': {has_new()} (override active after {waited:.0f}s)")
 ```
 
 ```text title="Output"
 update() with the same properties -> has 'nomic': True (override active after 2s)
 ```
 
-Now the backfill itself is just a loop that re-saves every object that lacks the new vector. It runs in a thread with its own connection, as a separate worker would, while the main thread keeps querying the collection. It is resumable: objects that already have the vector are skipped.
+Now the backfill itself is just a loop that re-saves every object that lacks the new vector. It runs in a thread with its own connection, as a separate worker would, while the main thread keeps querying the collection. It is resumable: objects that already have the vector are skipped, and a re-run switches the check off again before it starts.
 
 Only the properties are sent. Weaviate embeds them with both models, and the old vector comes out the same since the text did not change. To avoid paying for the old model again, attach the stored vector to the write (`vector={OLD_NAME: ...}`) and Weaviate will call only the new one.
 
 ```python
-progress = {"written": 0, "done": False}
+progress = {"written": 0, "error": None}
 
 def backfill():
-    with weaviate.connect_to_local() as worker:
-        target = worker.collections.use(COLLECTION)
-        with target.batch.fixed_size(batch_size=64, concurrent_requests=2) as batch:
-            for o in target.iterator(include_vector=[NEW_NAME]):
-                if NEW_NAME in o.vector:
-                    continue  # already backfilled
-                batch.add_object(properties=o.properties, uuid=o.uuid)
-                progress["written"] += 1
-        assert not target.batch.failed_objects, target.batch.failed_objects[:3]
-    progress["done"] = True
+    try:
+        with weaviate.connect_to_local() as worker:
+            target = worker.collections.use(COLLECTION)
+            with target.batch.fixed_size(batch_size=64, concurrent_requests=2) as batch:
+                for o in target.iterator(include_vector=[NEW_NAME]):
+                    if NEW_NAME in o.vector:
+                        continue  # already backfilled
+                    batch.add_object(properties=o.properties, uuid=o.uuid)
+                    progress["written"] += 1
+            assert not target.batch.failed_objects, target.batch.failed_objects[:3]
+    except Exception as exc:
+        progress["error"] = exc  # re-raised in the main thread
 
 # Remember a few old vectors to check they come out the same.
 sample = collection.query.fetch_objects(limit=5, include_vector=[OLD_NAME]).objects
 old_before = {o.uuid: o.vector[OLD_NAME] for o in sample}
 
-total, start = len(collection), time.time()
+total = len(collection)
 thread = threading.Thread(target=backfill)
-thread.start()
 
 question = "0-dimensional biomaterials show inductive properties."
-while not progress["done"]:
-    thread.join(timeout=5)
-    old_hits = collection.query.near_text(question, target_vector=OLD_NAME, limit=10).objects
-    new_hits = collection.query.near_text(question, target_vector=NEW_NAME, limit=10).objects
-    print(
-        f"{time.time() - start:3.0f}s  re-saved {progress['written']:>4} objects"
-        f" | live queries: '{OLD_NAME}' {len(old_hits)} hits, '{NEW_NAME}' {len(new_hits)} hits"
-    )
+try:
+    # A re-run after a failure finds the check switched back on, so switch it off again.
+    probe = next((o for o in collection.iterator(include_vector=[NEW_NAME]) if NEW_NAME not in o.vector), None)
+    if probe is not None:
+        disable_revectorize_check(probe)
+    start = time.time()
+    thread.start()
+    while thread.is_alive():
+        thread.join(timeout=5)
+        old_hits = collection.query.near_text(question, target_vector=OLD_NAME, limit=10).objects
+        new_hits = collection.query.near_text(question, target_vector=NEW_NAME, limit=10).objects
+        print(
+            f"{time.time() - start:3.0f}s  re-saved {progress['written']:>4} objects"
+            f" | live queries: '{OLD_NAME}' {len(old_hits)} hits, '{NEW_NAME}' {len(new_hits)} hits"
+        )
+    if progress["error"]:
+        raise progress["error"]
+finally:
+    # Switch the check back on, even if the backfill failed, once the worker has stopped writing.
+    if thread.is_alive():
+        thread.join()
+    set_revectorize_check_disabled(False)
 
 counts = coverage()
 print("objects:", len(collection), "| objects per vector:", counts)
@@ -275,11 +300,7 @@ objects: 1500 | objects per vector: {'minilm': 1500, 'nomic': 1500}
 'minilm' vectors after the backfill: cosine to the originals >= 1.000000
 ```
 
-Switch the check back on. Left off, every update of any object would call every vectorizer again.
-
-```python
-set_revectorize_check_disabled(False)
-```
+The `finally` block above switches the check back on, even if the backfill fails. Left off, every update of any object would call every vectorizer again.
 
 Searches on the old vector never stopped. Searches on the new vector work from the first backfilled batch, over the objects filled so far, so wait for full coverage before judging it.
 
@@ -338,7 +359,7 @@ These numbers come from your data and your questions, on the collection you alre
 
 ## 5. Drop the first vector
 
-Once the candidate has won, point your queries at it (`target_vector=NEW_NAME`) and drop the old vector's index. The drop is asynchronous and irreversible: it removes the index and the stored embeddings of that vector from every object, and frees their disk space. See the [Drop a Vector Index](https://github.com/weaviate/recipes/tree/af572693098b1cd0c1fff5e8bf5a87f5bb4ab1f0/weaviate-features/drop-vector-index) recipe for the disk numbers.
+Once the candidate has won, point your queries at it (`target_vector=NEW_NAME`) and drop the old vector's index. The drop is asynchronous and irreversible: it removes the index and the stored embeddings of that vector from every object, and frees their disk space. See the [Drop a Vector Index](https://github.com/weaviate/recipes/tree/931dbe657a8c328ea664541b1d5c60f1b95e78b5/weaviate-features/drop-vector-index) recipe for the disk numbers.
 
 ```python
 collection.config.delete_vector_index(OLD_NAME)

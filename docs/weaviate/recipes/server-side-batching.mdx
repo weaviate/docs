@@ -7,7 +7,7 @@ custom_edit_url: "https://github.com/weaviate/recipes/blob/main/weaviate-feature
 keywords: ["Batch import", "Ingestion"]
 ---
 
-{/* Generated from weaviate/recipes@94c1213e5a0ba4e2f5f7676d2db7fe9b2c1515f6 weaviate-features/batch/server-side-batching/server_side_batching.ipynb. Do not edit here: edit the notebook. */}
+{/* Generated from weaviate/recipes@b3a96841fdc622a2db7badebfd2467c2bfc2d212 weaviate-features/batch/server-side-batching/server_side_batching.ipynb. Do not edit here: edit the notebook. */}
 
 import RecipeHeader from '@site/src/components/RecipeHeader';
 
@@ -57,7 +57,7 @@ client = weaviate.connect_to_local()
 
 server_version = client.get_meta()["version"]
 print(f"weaviate-client : {weaviate.__version__}")
-print(f"Weaviate server : {server_version}")
+print(f"Connected: {client.is_ready()}, Weaviate {client.get_meta()['version']}")
 
 major, minor, *_ = (int(p) for p in server_version.split("-")[0].split("."))
 assert (major, minor) >= (1, 36), "Server-side batching requires Weaviate 1.36 or newer"
@@ -66,7 +66,7 @@ print("\nServer-side batching is available.")
 
 ```text title="Output"
 weaviate-client : 4.25.1
-Weaviate server : 1.41.3
+Connected: True, Weaviate 1.41.3
 
 Server-side batching is available.
 ```
@@ -103,6 +103,7 @@ print(products[0])
 ```python
 VECTOR_DIM = 256
 
+
 def embed(text: str) -> list[float]:
     """A dependency-free hashing embedder. Stands in for a real vectorizer."""
     vector = [0.0] * VECTOR_DIM
@@ -112,8 +113,10 @@ def embed(text: str) -> list[float]:
     norm = math.sqrt(sum(x * x for x in vector)) or 1.0
     return [x / norm for x in vector]
 
+
 def product_text(row: dict) -> str:
     return f"{row['name']} {row['description']}"
+
 
 sample = embed("waterproof hiking boots")
 print(f"dimensions       : {len(sample)}")
@@ -133,6 +136,7 @@ norm             : 1.000
 
 ```python
 from weaviate.classes.config import Configure, DataType, Property
+
 
 def recreate_collection(name: str):
     """Drop and recreate a collection so each section starts from a clean slate."""
@@ -233,6 +237,7 @@ def read_objects(path: str):
                 continue
             record = json.loads(line)
             yield DataObject(properties=record, vector=embed(product_text(record)))
+
 
 stream_collection = recreate_collection("SsbStream")
 
@@ -342,6 +347,7 @@ prepared = [(row, embed(product_text(row))) for row in rows]
 
 print(f"{len(prepared):,} objects prepared\n")
 
+
 def time_import(label, batching_context):
     collection = recreate_collection("SsbBenchmark")
     start = time.perf_counter()
@@ -351,6 +357,7 @@ def time_import(label, batching_context):
     elapsed = time.perf_counter() - start
     count = collection.aggregate.over_all(total_count=True).total_count
     print(f"{label:<26} {elapsed:6.2f}s   {count:,} objects")
+
 
 time_import("fixed_size(batch_size=100)", lambda c: c.batch.fixed_size(batch_size=100))
 time_import("fixed_size(batch_size=1000)", lambda c: c.batch.fixed_size(batch_size=1000))

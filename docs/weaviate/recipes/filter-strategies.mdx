@@ -7,7 +7,7 @@ custom_edit_url: "https://github.com/weaviate/recipes/blob/main/weaviate-feature
 keywords: ["Filtering", "ACORN", "Vector search"]
 ---
 
-{/* Generated from weaviate/recipes@5495e5a8281d8e35f6a7267835e620a75d65c2ce weaviate-features/filter-strategies/filter-strategies.ipynb. Do not edit here: edit the notebook. */}
+{/* Generated from weaviate/recipes@b3a96841fdc622a2db7badebfd2467c2bfc2d212 weaviate-features/filter-strategies/filter-strategies.ipynb. Do not edit here: edit the notebook. */}
 
 import RecipeHeader from '@site/src/components/RecipeHeader';
 
@@ -61,11 +61,11 @@ client = weaviate.connect_to_embedded(
     persistence_data_path=DATA_PATH,
     environment_variables={"LOG_LEVEL": "error"},
 )
-print("Weaviate", client.get_meta()["version"])
+print(f"Connected: {client.is_ready()}, Weaviate {client.get_meta()['version']}")
 ```
 
 ```text title="Output"
-Weaviate 1.41.3
+Connected: True, Weaviate 1.41.3
 ```
 
 ## 2. Data: a filtered-search benchmark

@@ -7,7 +7,7 @@ custom_edit_url: "https://github.com/weaviate/recipes/blob/main/weaviate-feature
 keywords: ["Time-to-live", "Data lifecycle"]
 ---
 
-{/* Generated from weaviate/recipes@2e16e361288ccf55697ca87f0ec381abac818d24 weaviate-features/ttl/time-to-live.ipynb. Do not edit here: edit the notebook. */}
+{/* Generated from weaviate/recipes@b3a96841fdc622a2db7badebfd2467c2bfc2d212 weaviate-features/ttl/time-to-live.ipynb. Do not edit here: edit the notebook. */}
 
 import RecipeHeader from '@site/src/components/RecipeHeader';
 
@@ -30,34 +30,34 @@ There are **three TTL modes**, and this recipe demonstrates all of them with the
 
 - **Weaviate v1.36+**.
 - The background sweeper runs on a cron schedule defined by the **`OBJECTS_TTL_DELETE_SCHEDULE`**
-  environment variable. Without it, expired objects are *not* deleted. For this demo we use
+  environment variable. Without it, Weaviate refuses to create a collection with TTL. For this demo we use
   `"* * * * *"` (every minute) so we can watch objects disappear quickly.
 - **Minimum TTL is 60 seconds.**
 - `filter_expired_objects=True` excludes expired-but-not-yet-swept objects from query results,
   so reads stay correct in the gap between expiry and the next background sweep.
 
 > Because the minimum TTL is 60s and the sweeper runs once per minute, **each section below
-> includes a real wait of ~1–2.5 minutes** while objects expire. The full notebook takes a
+> includes a real wait of ~1–3 minutes** while objects expire. The full notebook takes a
 > few minutes to run end-to-end.
 
 ```python
 !pip install -Uq weaviate-client datasets
 ```
 
-## 1. Connect to an embedded Weaviate
+## 1. Connect to a local Weaviate
 
-We enable the TTL background sweeper by setting `OBJECTS_TTL_DELETE_SCHEDULE` to a cron expression that fires every minute.
+The TTL background sweeper only runs when Weaviate starts with `OBJECTS_TTL_DELETE_SCHEDULE` set to a cron expression. The [`docker-compose.yml`](https://github.com/weaviate/recipes/blob/b3a96841fdc622a2db7badebfd2467c2bfc2d212/weaviate-features/ttl/docker-compose.yml) file next to this notebook sets it to `"* * * * *"` (every minute). Start it with `docker compose up -d` in this folder before you connect.
 
 ```python
 import weaviate
 
 client = weaviate.connect_to_local()
 
-print("Weaviate ready:", client.is_ready())
+print(f"Connected: {client.is_ready()}, Weaviate {client.get_meta()['version']}")
 ```
 
 ```text title="Output"
-Weaviate ready: True
+Connected: True, Weaviate 1.41.3
 ```
 
 ## 2. Load a public dataset
@@ -103,9 +103,11 @@ A `count()` helper (optionally filtered) and a `watch()` poller that prints live
 import time
 from weaviate.classes.query import Filter
 
+
 def count(collection, where=None):
     """Total objects in the collection, optionally matching a filter."""
     return collection.aggregate.over_all(filters=where).total_count
+
 
 def watch(collection, timeout=180, interval=15, groups=None, done=None):
     """Poll the collection count every `interval`s until `done` or `timeout`.
@@ -185,6 +187,7 @@ Now we wait. Every object was created at roughly the same moment, so they all ex
 # watch() stops automatically once the collection is empty (default `done`).
 watch(ephemeral, timeout=180, interval=15)
 print("\nFinal count:", count(ephemeral))
+assert count(ephemeral) == 0, "objects did not expire in time: the sweep ran slower than expected, raise `timeout`"
 ```
 
 ```text title="Output"
@@ -236,7 +239,7 @@ print("total:", count(keepalive), "| kept_alive:", count(keepalive, kept), "| un
 total: 150 | kept_alive: 75 | untouched: 75
 ```
 
-We now run for ~2.5 minutes. Every 20s we update the `kept_alive` objects to reset
+We now run for up to 3 minutes. Every 20s we update the `kept_alive` objects to reset
 their clock, while leaving the others untouched. Watch `kept` stay constant while `stale`
 drops to **0**.
 
@@ -249,7 +252,7 @@ drops to **0**.
 ```python
 n = 0
 start = time.time()
-while time.time() - start < 150:
+while time.time() - start < 180:
     n += 1
     # refresh only the kept-alive objects -> resets their update-time TTL clock.
     # NOTE: we must change a value (the `refreshes` counter); a no-op update would
@@ -270,6 +273,7 @@ while time.time() - start < 150:
     time.sleep(20)
 
 print("\nFinal -> kept:", count(keepalive, kept), "| untouched:", count(keepalive, stale))
+assert count(keepalive, stale) == 0 and count(keepalive, kept) == len(kept_uuids)
 ```
 
 ```text title="Output"
@@ -345,6 +349,7 @@ The "old" articles (publishedDate + 5min is already in the past) get swept on th
 watch(freshness, timeout=180, interval=15, groups={"fresh": fresh, "old": old},
       done=lambda c: count(c, old) == 0)
 print("\nFinal -> fresh:", count(freshness, fresh), "| old:", count(freshness, old))
+assert count(freshness, old) == 0 and count(freshness, fresh) > 0
 ```
 
 ```text title="Output"

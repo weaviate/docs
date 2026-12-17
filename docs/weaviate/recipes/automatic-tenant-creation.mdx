@@ -7,22 +7,26 @@ custom_edit_url: "https://github.com/weaviate/recipes/blob/main/weaviate-feature
 keywords: ["Multi-tenancy"]
 ---
 
-{/* Generated from weaviate/recipes@8a2f497a95adbd72c74fe3f425fcc1982a5b3b50 weaviate-features/multi-tenancy/multi-tenancy-automatic-tenant-creation.ipynb. Do not edit here: edit the notebook. */}
+{/* Generated from weaviate/recipes@b3a96841fdc622a2db7badebfd2467c2bfc2d212 weaviate-features/multi-tenancy/multi-tenancy-automatic-tenant-creation.ipynb. Do not edit here: edit the notebook. */}
 
 import RecipeHeader from '@site/src/components/RecipeHeader';
 
 <RecipeHeader slug="automatic-tenant-creation" section="weaviate" />
 
 ```python
+%pip install -q "weaviate-client>=4.18,<5"
+```
+
+```python
 import weaviate
 client = weaviate.connect_to_embedded(
     version="latest"
 )
-client.is_ready()
+print(f"Connected: {client.is_ready()}, Weaviate {client.get_meta()['version']}")
 ```
 
 ```text title="Output"
-True
+Connected: True, Weaviate 1.41.3
 ```
 
 ```python

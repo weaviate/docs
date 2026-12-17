@@ -7,7 +7,7 @@ custom_edit_url: "https://github.com/weaviate/recipes/blob/main/weaviate-feature
 keywords: ["Quantization", "RQ", "Compression"]
 ---
 
-{/* Generated from weaviate/recipes@8b9ea0b39c03033b08892cd7de3564fd0fb25bb7 weaviate-features/quantization/rotational-quantization-rq4.ipynb. Do not edit here: edit the notebook. */}
+{/* Generated from weaviate/recipes@b3a96841fdc622a2db7badebfd2467c2bfc2d212 weaviate-features/quantization/rotational-quantization-rq4.ipynb. Do not edit here: edit the notebook. */}
 
 import RecipeHeader from '@site/src/components/RecipeHeader';
 
@@ -69,6 +69,7 @@ To measure recall, we need the true 10 nearest neighbors of every query. With 49
 def normalize(x):
     return x / np.linalg.norm(x, axis=1, keepdims=True)
 
+
 K = 10
 ground_truth = np.argsort(-(normalize(queries) @ normalize(data).T), axis=1)[:, :K]
 ground_truth.shape
@@ -90,11 +91,11 @@ client = weaviate.connect_to_embedded(
     environment_variables={"LOG_LEVEL": "error", "ASYNC_INDEXING": "true"},
 )
 
-print("Weaviate version:", client.get_meta()["version"])
+print(f"Connected: {client.is_ready()}, Weaviate {client.get_meta()['version']}")
 ```
 
 ```text title="Output"
-Weaviate version: 1.41.3
+Connected: True, Weaviate 1.41.3
 ```
 
 ## 4. Helpers
@@ -106,9 +107,11 @@ Weaviate version: 1.41.3
 import time
 from weaviate.classes.config import Configure, DataType, Property
 
+
 def shard_status(collection_name):
     nodes = client.cluster.nodes(collection=collection_name, output="verbose")
     return nodes[0].shards[0]  # single node, single shard
+
 
 def create_and_load(name, quantizer=None):
     client.collections.delete(name)
@@ -131,6 +134,7 @@ def create_and_load(name, quantizer=None):
         if indexed and (quantizer is None or status.compressed):
             return collection
         time.sleep(2)
+
 
 def measure(collection):
     hits, start = 0, time.time()
@@ -214,6 +218,7 @@ The factor matters when you ask for many results. Let's ask for 100 instead of 1
 ```python
 K_LARGE = 100
 ground_truth_large = np.argsort(-(normalize(queries) @ normalize(data).T), axis=1)[:, :K_LARGE]
+
 
 def measure_at(collection, k, truth):
     hits, start = 0, time.time()
