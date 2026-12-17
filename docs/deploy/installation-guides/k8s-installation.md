@@ -115,15 +115,15 @@ authentication:
     enabled: false
   oidc:
     enabled: true
-    issuer: https://auth.wcs.api.weaviate.io/auth/realms/SeMI
+    issuer: https://your-identity-provider.example.com/realms/your-realm
     username_claim: email
     groups_claim: groups
-    client_id: wcs
+    client_id: your-client-id
 authorization:
   admin_list:
     enabled: true
     users:
-      - someuser@weaviate.io
+      - someuser@example.com
       - admin@example.com
     readonly_users:
       - readonly@example.com
@@ -132,11 +132,7 @@ authorization:
 
 In this example, the key `readonly-key` will authenticate a user as the `readonly@example.com` identity, and `secr3tk3y` will authenticate a user as `admin@example.com`.
 
-OIDC authentication is also enabled, with WCD as the token issuer/identity provider. Thus, users with WCD accounts could be authenticated. This configuration sets `someuser@weaviate.io` as an admin user, so if `someuser@weaviate.io` were to authenticate, they will be given full (read and write) privileges.
-
-import WCDOIDCWarning from '/_includes/wcd-oidc.mdx';
-
-<WCDOIDCWarning/>
+OIDC authentication is also enabled, with your own identity provider as the token issuer. This configuration sets `someuser@example.com` as an admin user, so if `someuser@example.com` authenticates through your identity provider, they are given full (read and write) privileges.
 
 For further, general documentation on authentication and authorization configuration, see:
 - [Authentication](../configuration/authentication.md)

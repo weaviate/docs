@@ -60,13 +60,6 @@ HUGGINGFACE_API_KEY       # Hugging Face API key
 ANTHROPIC_API_KEY         # Anthropic API key
 ```
 
-### Weaviate Cloud (WCD) credentials
-
-```bash
-WCD_USERNAME              # Weaviate Cloud username
-WCD_PASSWORD              # Weaviate Cloud password
-```
-
 ### Test setup environment variables
 
 ```bash

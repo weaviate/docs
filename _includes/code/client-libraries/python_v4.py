@@ -128,25 +128,6 @@ try:
 finally:
     client.close()
 
-"""No longer possible to connect via OIDC to Weaviate Cloud
-# WCDwOIDCInstantiation
-import weaviate
-
-client = weaviate.connect_to_weaviate_cloud(
-    cluster_url=os.getenv("WEAVIATE_URL"),  # Replace with your Weaviate Cloud URL
-    auth_credentials=weaviate.auth.AuthClientPassword(
-        username=os.getenv("WCD_USERNAME"),  # Your Weaviate Cloud username
-        password=os.getenv("WCD_PASSWORD")   # Your Weaviate Cloud password
-    )
-)
-# END WCDwOIDCInstantiation
-
-try:
-    assert client.is_ready()
-finally:
-    client.close()
-"""
-
 # CustomInstantiationBasic
 import weaviate
 
