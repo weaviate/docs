@@ -75,9 +75,6 @@ jobs:
           HUGGINGFACE_API_KEY: ${{ secrets.HUGGINGFACE_API_KEY }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           JINAAI_API_KEY: ${{ secrets.JINAAI_API_KEY }}
-          # WCD credentials
-          WCD_USERNAME: ${{ secrets.WCD_USERNAME }}
-          WCD_PASSWORD: ${{ secrets.WCD_PASSWORD }}
         run: |
           echo "🧪 Running agents tests..."
           uv run pytest -m "agents" -v --tb=short --durations=10 -s --junitxml=pytest-results.xml
@@ -223,8 +220,6 @@ jobs:
           COHERE_API_KEY: ${{ secrets.COHERE_API_KEY }}
           HUGGINGFACE_API_KEY: ${{ secrets.HUGGINGFACE_API_KEY }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-          WCD_USERNAME: ${{ secrets.WCD_USERNAME }}
-          WCD_PASSWORD: ${{ secrets.WCD_PASSWORD }}
         run: |
           echo "🧪 Running Python tests..."
           uv run pytest -m "(pyv4 or pyv3) and not agents" -v --tb=short --durations=10 -s --junitxml=pytest-results.xml
@@ -383,8 +378,6 @@ jobs:
           COHERE_API_KEY: ${{ secrets.COHERE_API_KEY }}
           HUGGINGFACE_API_KEY: ${{ secrets.HUGGINGFACE_API_KEY }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-          WCD_USERNAME: ${{ secrets.WCD_USERNAME }}
-          WCD_PASSWORD: ${{ secrets.WCD_PASSWORD }}
         run: |
           echo "🧪 Running TypeScript tests..."
           uv run pytest -m "ts and not agents" -v --tb=short --durations=10 -s --junitxml=pytest-results.xml

@@ -55,26 +55,6 @@ client = weaviate.connect_to_weaviate_cloud(
 # END WeaviateAPIKeyWCD
 
 
-# =========================
-# === Connect with OIDC ===
-# =========================
-
-# START ConnectWithOIDC
-import weaviate
-
-wcd_username = os.getenv("WCD_USERNAME")    # Recommended: save to an environment variable
-wcd_password = os.getenv("WCD_PASSWORD")    # Recommended: save to an environment variable
-
-client = weaviate.connect_to_weaviate_cloud(
-    cluster_url="https://your-wcs-endpoint.weaviate.network",
-    auth_credentials=weaviate.AuthClientPassword(
-        username=wcd_username,  # `wcd_username`: your WCD username
-        password=wcd_password,  # `wcd_password`: your WCD password
-    ),
-)
-# END ConnectWithOIDC
-
-
 # ===================================
 # === Connect to third party APIs ===
 # ===================================
