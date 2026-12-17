@@ -110,8 +110,6 @@ const config = {
     },
     // Writes <route>.md next to each built docs page for agents and LLM tools.
     require.resolve("./src/plugins/markdown-export/index.mjs"),
-    // Writes build/_redirects from src/data/recipes-redirects.json (GitHub and internal targets).
-    require.resolve("./src/plugins/recipes-redirects/index.js"),
   ],
   themes: ["@docusaurus/theme-mermaid"],
   presets: [
