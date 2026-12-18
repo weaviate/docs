@@ -1,0 +1,224 @@
+[
+  {
+    "slug": "query-agent-get-started",
+    "section": "query-agent",
+    "title": "Get started with the Query Agent",
+    "description": "Build an e-commerce assistant with the Weaviate Query Agent that answers questions across several collections.",
+    "group": "agents",
+    "tags": [
+      "Query Agent",
+      "Weaviate Cloud"
+    ],
+    "verify": "manual",
+    "notebook": "query-agent/query-agent-get-started.ipynb",
+    "colab": true,
+    "github_url": "https://github.com/weaviate/recipes/blob/d7ef3fb33532f32336bd6c35108f016f0d6184c7/query-agent/query-agent-get-started.ipynb",
+    "colab_url": "https://colab.research.google.com/github/weaviate/recipes/blob/d7ef3fb33532f32336bd6c35108f016f0d6184c7/query-agent/query-agent-get-started.ipynb",
+    "source_sha": "d7ef3fb33532f32336bd6c35108f016f0d6184c7",
+    "tested": null
+  },
+  {
+    "slug": "automatic-tenant-creation",
+    "section": "weaviate",
+    "title": "Create tenants automatically on import",
+    "description": "Let Weaviate create tenants on the fly when you import data for a tenant that does not exist yet.",
+    "group": "operate",
+    "tags": [
+      "Multi-tenancy"
+    ],
+    "verify": "ci",
+    "notebook": "weaviate-features/multi-tenancy/multi-tenancy-automatic-tenant-creation.ipynb",
+    "colab": true,
+    "github_url": "https://github.com/weaviate/recipes/blob/d7ef3fb33532f32336bd6c35108f016f0d6184c7/weaviate-features/multi-tenancy/multi-tenancy-automatic-tenant-creation.ipynb",
+    "colab_url": "https://colab.research.google.com/github/weaviate/recipes/blob/d7ef3fb33532f32336bd6c35108f016f0d6184c7/weaviate-features/multi-tenancy/multi-tenancy-automatic-tenant-creation.ipynb",
+    "source_sha": "d7ef3fb33532f32336bd6c35108f016f0d6184c7",
+    "tested": null
+  },
+  {
+    "slug": "filter-strategies",
+    "section": "weaviate",
+    "title": "Compare filter strategies: sweeping, ACORN and PathSeer",
+    "description": "Compare the filtered vector search strategies on the same data and see when each one is faster.",
+    "group": "search",
+    "tags": [
+      "Filtering",
+      "ACORN",
+      "Vector search"
+    ],
+    "verify": "ci",
+    "notebook": "weaviate-features/filter-strategies/filter-strategies.ipynb",
+    "colab": true,
+    "github_url": "https://github.com/weaviate/recipes/blob/d7ef3fb33532f32336bd6c35108f016f0d6184c7/weaviate-features/filter-strategies/filter-strategies.ipynb",
+    "colab_url": "https://colab.research.google.com/github/weaviate/recipes/blob/d7ef3fb33532f32336bd6c35108f016f0d6184c7/weaviate-features/filter-strategies/filter-strategies.ipynb",
+    "source_sha": "d7ef3fb33532f32336bd6c35108f016f0d6184c7",
+    "tested": null
+  },
+  {
+    "slug": "hybrid-search-transformers",
+    "section": "weaviate",
+    "title": "Run hybrid search with a local Transformers model",
+    "description": "Combine keyword and vector search over data embedded by a local Transformers model, with no provider API calls.",
+    "group": "search",
+    "tags": [
+      "Hybrid search",
+      "Transformers",
+      "Local models"
+    ],
+    "verify": "manual",
+    "notebook": "weaviate-features/model-providers/transformers/hybrid_search_transformers.ipynb",
+    "colab": false,
+    "github_url": "https://github.com/weaviate/recipes/blob/d7ef3fb33532f32336bd6c35108f016f0d6184c7/weaviate-features/model-providers/transformers/hybrid_search_transformers.ipynb",
+    "colab_url": "https://colab.research.google.com/github/weaviate/recipes/blob/d7ef3fb33532f32336bd6c35108f016f0d6184c7/weaviate-features/model-providers/transformers/hybrid_search_transformers.ipynb",
+    "source_sha": "d7ef3fb33532f32336bd6c35108f016f0d6184c7",
+    "tested": null
+  },
+  {
+    "slug": "multi-vector-colipali-rag",
+    "section": "weaviate",
+    "title": "Answer questions about PDFs with ColPali multi-vectors",
+    "description": "Search a collection of PDF pages with ColPali multi-vector embeddings and answer questions about them.",
+    "group": "search",
+    "tags": [
+      "Multi-vector",
+      "ColPali",
+      "RAG"
+    ],
+    "verify": "manual",
+    "notebook": "weaviate-features/multi-vector/multi-vector-colipali-rag.ipynb",
+    "colab": true,
+    "github_url": "https://github.com/weaviate/recipes/blob/d7ef3fb33532f32336bd6c35108f016f0d6184c7/weaviate-features/multi-vector/multi-vector-colipali-rag.ipynb",
+    "colab_url": "https://colab.research.google.com/github/weaviate/recipes/blob/d7ef3fb33532f32336bd6c35108f016f0d6184c7/weaviate-features/multi-vector/multi-vector-colipali-rag.ipynb",
+    "source_sha": "d7ef3fb33532f32336bd6c35108f016f0d6184c7",
+    "tested": null
+  },
+  {
+    "slug": "rag-with-citations-claude",
+    "section": "weaviate",
+    "title": "RAG with citations using Claude",
+    "description": "Retrieve passages from Weaviate and have Claude answer with citations that point back to them.",
+    "group": "rag",
+    "tags": [
+      "RAG",
+      "Anthropic",
+      "Citations"
+    ],
+    "verify": "manual",
+    "notebook": "weaviate-features/model-providers/anthropic/rag_with_citations_anthropic_claude-3-5-sonnet.ipynb",
+    "colab": true,
+    "github_url": "https://github.com/weaviate/recipes/blob/d7ef3fb33532f32336bd6c35108f016f0d6184c7/weaviate-features/model-providers/anthropic/rag_with_citations_anthropic_claude-3-5-sonnet.ipynb",
+    "colab_url": "https://colab.research.google.com/github/weaviate/recipes/blob/d7ef3fb33532f32336bd6c35108f016f0d6184c7/weaviate-features/model-providers/anthropic/rag_with_citations_anthropic_claude-3-5-sonnet.ipynb",
+    "source_sha": "d7ef3fb33532f32336bd6c35108f016f0d6184c7",
+    "tested": null
+  },
+  {
+    "slug": "rbac",
+    "section": "weaviate",
+    "title": "Control access with roles and database users",
+    "description": "Create users and roles with role-based access control and check what each user can do.",
+    "group": "operate",
+    "tags": [
+      "RBAC",
+      "Security"
+    ],
+    "verify": "ci",
+    "notebook": "weaviate-features/rbac/simple-rbac.ipynb",
+    "colab": false,
+    "github_url": "https://github.com/weaviate/recipes/blob/d7ef3fb33532f32336bd6c35108f016f0d6184c7/weaviate-features/rbac/simple-rbac.ipynb",
+    "colab_url": "https://colab.research.google.com/github/weaviate/recipes/blob/d7ef3fb33532f32336bd6c35108f016f0d6184c7/weaviate-features/rbac/simple-rbac.ipynb",
+    "source_sha": "d7ef3fb33532f32336bd6c35108f016f0d6184c7",
+    "tested": null
+  },
+  {
+    "slug": "rotational-quantization",
+    "section": "weaviate",
+    "title": "Compress vectors with rotational quantization",
+    "description": "Turn on 4-bit RQ and measure how it changes memory use and recall.",
+    "group": "operate",
+    "tags": [
+      "Quantization",
+      "RQ",
+      "Compression"
+    ],
+    "verify": "ci",
+    "notebook": "weaviate-features/quantization/rotational-quantization-rq4.ipynb",
+    "colab": true,
+    "github_url": "https://github.com/weaviate/recipes/blob/d7ef3fb33532f32336bd6c35108f016f0d6184c7/weaviate-features/quantization/rotational-quantization-rq4.ipynb",
+    "colab_url": "https://colab.research.google.com/github/weaviate/recipes/blob/d7ef3fb33532f32336bd6c35108f016f0d6184c7/weaviate-features/quantization/rotational-quantization-rq4.ipynb",
+    "source_sha": "d7ef3fb33532f32336bd6c35108f016f0d6184c7",
+    "tested": null
+  },
+  {
+    "slug": "server-side-batching",
+    "section": "weaviate",
+    "title": "Import data with server-side batching",
+    "description": "Stream objects to Weaviate and let the server set the import rate, with no batch size to tune.",
+    "group": "ingest",
+    "tags": [
+      "Batch import",
+      "Ingestion"
+    ],
+    "verify": "ci",
+    "notebook": "weaviate-features/batch/server-side-batching/server_side_batching.ipynb",
+    "colab": false,
+    "github_url": "https://github.com/weaviate/recipes/blob/d7ef3fb33532f32336bd6c35108f016f0d6184c7/weaviate-features/batch/server-side-batching/server_side_batching.ipynb",
+    "colab_url": "https://colab.research.google.com/github/weaviate/recipes/blob/d7ef3fb33532f32336bd6c35108f016f0d6184c7/weaviate-features/batch/server-side-batching/server_side_batching.ipynb",
+    "source_sha": "d7ef3fb33532f32336bd6c35108f016f0d6184c7",
+    "tested": null
+  },
+  {
+    "slug": "swap-embedding-model-named-vectors",
+    "section": "weaviate",
+    "title": "Swap an embedding model with named vectors",
+    "description": "Add a named vector for a new embedding model to an existing collection and switch queries over without downtime.",
+    "group": "operate",
+    "tags": [
+      "Named vectors",
+      "Migration",
+      "Ollama"
+    ],
+    "verify": "manual",
+    "notebook": "weaviate-features/add-named-vector/add-named-vector.ipynb",
+    "colab": false,
+    "github_url": "https://github.com/weaviate/recipes/blob/d7ef3fb33532f32336bd6c35108f016f0d6184c7/weaviate-features/add-named-vector/add-named-vector.ipynb",
+    "colab_url": "https://colab.research.google.com/github/weaviate/recipes/blob/d7ef3fb33532f32336bd6c35108f016f0d6184c7/weaviate-features/add-named-vector/add-named-vector.ipynb",
+    "source_sha": "d7ef3fb33532f32336bd6c35108f016f0d6184c7",
+    "tested": null
+  },
+  {
+    "slug": "time-to-live",
+    "section": "weaviate",
+    "title": "Expire data with time to live (TTL)",
+    "description": "Configure time to live on a collection so Weaviate deletes objects automatically once they expire.",
+    "group": "operate",
+    "tags": [
+      "Time-to-live",
+      "Data lifecycle"
+    ],
+    "verify": "ci",
+    "notebook": "weaviate-features/ttl/time-to-live.ipynb",
+    "colab": false,
+    "github_url": "https://github.com/weaviate/recipes/blob/d7ef3fb33532f32336bd6c35108f016f0d6184c7/weaviate-features/ttl/time-to-live.ipynb",
+    "colab_url": "https://colab.research.google.com/github/weaviate/recipes/blob/d7ef3fb33532f32336bd6c35108f016f0d6184c7/weaviate-features/ttl/time-to-live.ipynb",
+    "source_sha": "d7ef3fb33532f32336bd6c35108f016f0d6184c7",
+    "tested": null
+  },
+  {
+    "slug": "weaviate_embeddings_service",
+    "section": "weaviate",
+    "title": "Embed and search data with Weaviate Embeddings",
+    "description": "Generate vector embeddings with Weaviate Embeddings on Weaviate Cloud and run hybrid search and RAG over them.",
+    "group": "search",
+    "tags": [
+      "Weaviate Embeddings",
+      "Weaviate Cloud",
+      "Hybrid search"
+    ],
+    "verify": "manual",
+    "notebook": "weaviate-features/model-providers/weaviate/weaviate_embeddings_service.ipynb",
+    "colab": true,
+    "github_url": "https://github.com/weaviate/recipes/blob/d7ef3fb33532f32336bd6c35108f016f0d6184c7/weaviate-features/model-providers/weaviate/weaviate_embeddings_service.ipynb",
+    "colab_url": "https://colab.research.google.com/github/weaviate/recipes/blob/d7ef3fb33532f32336bd6c35108f016f0d6184c7/weaviate-features/model-providers/weaviate/weaviate_embeddings_service.ipynb",
+    "source_sha": "d7ef3fb33532f32336bd6c35108f016f0d6184c7",
+    "tested": null
+  }
+]

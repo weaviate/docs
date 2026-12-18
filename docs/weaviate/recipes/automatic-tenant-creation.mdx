@@ -1,0 +1,133 @@
+---
+title: "Create tenants automatically on import"
+description: "Let Weaviate create tenants on the fly when you import data for a tenant that does not exist yet."
+sidebar_label: "Create tenants automatically on import"
+displayed_sidebar: othersSidebar
+custom_edit_url: "https://github.com/weaviate/recipes/blob/main/weaviate-features/multi-tenancy/multi-tenancy-automatic-tenant-creation.ipynb"
+keywords: ["Multi-tenancy"]
+---
+
+{/* Generated from weaviate/recipes@d7ef3fb33532f32336bd6c35108f016f0d6184c7 weaviate-features/multi-tenancy/multi-tenancy-automatic-tenant-creation.ipynb. Do not edit here: edit the notebook. */}
+
+import RecipeHeader from '@site/src/components/RecipeHeader';
+
+<RecipeHeader slug="automatic-tenant-creation" section="weaviate" />
+
+**What you will build:** a multi-tenant collection with automatic tenant creation turned on. You import objects for tenants that do not exist yet, and Weaviate creates each tenant on the fly, both in a batch import and in a single insert.
+
+**Time:** about 2 minutes.
+
+**Prerequisites:**
+
+- Python 3.10 or newer
+- No Docker and no API keys. The recipe starts [Embedded Weaviate](https://docs.weaviate.io/deploy/installation-guides/embedded) from the notebook.
+
+**Docs this recipe uses:**
+
+- [Automatically add new tenants](https://docs.weaviate.io/weaviate/manage-collections/multi-tenancy#automatically-add-new-tenants)
+- [Multi-tenancy operations](https://docs.weaviate.io/weaviate/manage-collections/multi-tenancy)
+
+```python
+%pip install -q "weaviate-client>=4.18,<5"
+```
+
+```python
+import weaviate
+client = weaviate.connect_to_embedded(
+    version="latest"
+)
+print(f"Connected: {client.is_ready()}, Weaviate {client.get_meta()['version']}")
+```
+
+```text title="Output"
+Connected: True, Weaviate 1.41.3
+```
+
+```python
+from weaviate.classes.config import Configure
+
+client.collections.delete("CollectionWithAutoMTEnabled")
+multi_collection = client.collections.create(
+    name="CollectionWithAutoMTEnabled",
+    # Enable automatic tenant creation
+    multi_tenancy_config=Configure.multi_tenancy(
+        enabled=True, auto_tenant_creation=True
+    ),
+)
+```
+
+```python
+# Import data in a batch for two tenants that do not exist yet
+
+data = [
+    {"tenant": "tenant1", "text": "Text from batch for tenant1"},
+    {"tenant": "tenant2", "text": "Text from batch for tenant2"},
+]
+
+with client.batch.fixed_size(batch_size=200) as batch:
+    for obj in data:
+        properties = {
+            "text": obj["text"],
+        }
+        batch.add_object(
+            collection="CollectionWithAutoMTEnabled",
+            properties=properties,
+            tenant=obj["tenant"],
+        )
+```
+
+```python
+tenant1 = client.collections.get("CollectionWithAutoMTEnabled").with_tenant("tenant1")
+tenant1.query.fetch_objects().objects[0].properties
+```
+
+```text title="Output"
+{'text': 'Text from batch for tenant1'}
+```
+
+```python
+tenant2 = client.collections.get("CollectionWithAutoMTEnabled").with_tenant("tenant2")
+tenant2.query.fetch_objects().objects[0].properties
+```
+
+```text title="Output"
+{'text': 'Text from batch for tenant2'}
+```
+
+```python
+client.collections.get("CollectionWithAutoMTEnabled").tenants.get()
+```
+
+```text title="Output"
+{'tenant1': TenantOutput(name='tenant1', activityStatusInternal=<TenantActivityStatus.ACTIVE: 'ACTIVE'>, activityStatus=<_TenantActivistatusServerValues.HOT: 'HOT'>),
+ 'tenant2': TenantOutput(name='tenant2', activityStatusInternal=<TenantActivityStatus.ACTIVE: 'ACTIVE'>, activityStatus=<_TenantActivistatusServerValues.HOT: 'HOT'>)}
+```
+
+```python
+# A single insert also creates a missing tenant
+tenant3 = client.collections.get("CollectionWithAutoMTEnabled").with_tenant("tenant3")
+tenant3.data.insert({"text": "This a single insert for tenant 3"})
+```
+
+```text title="Output"
+UUID('4798fce1-f0c4-496b-8c23-f334e13a8ca3')
+```
+
+```python
+client.collections.get("CollectionWithAutoMTEnabled").tenants.get()
+```
+
+```text title="Output"
+{'tenant1': TenantOutput(name='tenant1', activityStatusInternal=<TenantActivityStatus.ACTIVE: 'ACTIVE'>, activityStatus=<_TenantActivistatusServerValues.HOT: 'HOT'>),
+ 'tenant2': TenantOutput(name='tenant2', activityStatusInternal=<TenantActivityStatus.ACTIVE: 'ACTIVE'>, activityStatus=<_TenantActivistatusServerValues.HOT: 'HOT'>),
+ 'tenant3': TenantOutput(name='tenant3', activityStatusInternal=<TenantActivityStatus.ACTIVE: 'ACTIVE'>, activityStatus=<_TenantActivistatusServerValues.HOT: 'HOT'>)}
+```
+
+## Clean up
+
+Delete the collection and stop Embedded Weaviate by closing the client.
+
+```python
+client.collections.delete("CollectionWithAutoMTEnabled")
+client.close()
+```

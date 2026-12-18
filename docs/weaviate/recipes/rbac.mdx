@@ -1,0 +1,489 @@
+---
+title: "Control access with roles and database users"
+description: "Create users and roles with role-based access control and check what each user can do."
+sidebar_label: "Control access with roles and database users"
+displayed_sidebar: othersSidebar
+custom_edit_url: "https://github.com/weaviate/recipes/blob/main/weaviate-features/rbac/simple-rbac.ipynb"
+keywords: ["RBAC", "Security"]
+---
+
+{/* Generated from weaviate/recipes@d7ef3fb33532f32336bd6c35108f016f0d6184c7 weaviate-features/rbac/simple-rbac.ipynb. Do not edit here: edit the notebook. */}
+
+import RecipeHeader from '@site/src/components/RecipeHeader';
+
+<RecipeHeader slug="rbac" section="weaviate" />
+
+This recipe shows how to set up simple role-based access control (RBAC) in Weaviate.
+
+Roles grant permissions on these resource types (see [the available permissions](https://docs.weaviate.io/weaviate/configuration/rbac#available-permissions) for the details):
+- Roles
+- Users
+- Collections
+- Tenants
+- Data objects
+- Backups
+- Cluster metadata
+- Node metadata
+- Collection aliases
+- Replications
+- Groups
+- MCP
+- Namespaces
+
+In this recipe you will:
+
+1. Create two roles: `developer` and `intern`.
+2. Create two database users, `developer1` and `intern1`, and assign each one its role.
+
+The `developer` role can create, read, update and delete collections and tenants whose names start with `dev`. It can create, read and update the data in those collections, but not delete it, and it can manage their backups. The `intern` role can only read those collections, tenants and data.
+
+For more information, see the [RBAC documentation](https://docs.weaviate.io/weaviate/configuration/rbac).
+
+## Start Weaviate with RBAC
+
+RBAC and database users are turned on when Weaviate starts. The [`compose.yaml`](https://github.com/weaviate/recipes/blob/d7ef3fb33532f32336bd6c35108f016f0d6184c7/weaviate-features/rbac/compose.yaml) file next to this notebook starts Weaviate 1.41.3 with API key authentication, RBAC and database users. It defines the root user `root-user` with the API key `root-user-key`, which the next cells use. Start it in this folder before you connect:
+
+```bash
+docker compose up -d
+```
+
+```python
+!pip install -Uq "weaviate-client>=4.18,<5"
+```
+
+```python
+import weaviate
+client = weaviate.connect_to_local(
+    auth_credentials=weaviate.classes.init.Auth.api_key("root-user-key")
+)
+print(f"Connected: {client.is_ready()}, Weaviate {client.get_meta()['version']}")
+```
+
+```text title="Output"
+Connected: True, Weaviate 1.41.3
+```
+
+```python
+# As Root we should be able to already list all collections, but should have none for now
+client.collections.list_all()
+```
+
+```text title="Output"
+{}
+```
+
+## Let's check our default roles, their permissions and actions
+
+```python
+for role_name, role in client.roles.list_all().items():
+    print("#####")
+    print("role_name:", role_name)
+    print("Alias Permissions:", role.alias_permissions)
+    print("Collection Permissions:", role.collections_permissions)
+    print("Backup Permissions:", role.backups_permissions)
+    print("Cluster Permissions:", role.cluster_permissions)
+    print("Data Permissions:", role.data_permissions)
+    print("Groups Permissions:", role.groups_permissions)
+    print("Nodes Permissions:", role.nodes_permissions)
+    print("Replicate Permissions:", role.replicate_permissions)
+    print("Roles Permissions:", role.roles_permissions)
+    print("Tenants Permissions:", role.tenants_permissions)
+    print("\n")
+```
+
+```text title="Output"
+#####
+role_name: admin
+Alias Permissions: [AliasPermissionOutput(actions={<AliasAction.CREATE: 'create_aliases'>, <AliasAction.DELETE: 'delete_aliases'>, <AliasAction.UPDATE: 'update_aliases'>, <AliasAction.READ: 'read_aliases'>}, alias='*', collection='*')]
+Collection Permissions: [CollectionsPermissionOutput(actions={<CollectionsAction.CREATE: 'create_collections'>, <CollectionsAction.READ: 'read_collections'>, <CollectionsAction.UPDATE: 'update_collections'>, <CollectionsAction.DELETE: 'delete_collections'>}, collection='*')]
+Backup Permissions: [BackupsPermissionOutput(actions={<BackupsAction.MANAGE: 'manage_backups'>, <BackupsAction.READ: 'read_backups'>}, collection='*')]
+Cluster Permissions: [ClusterPermissionOutput(actions={<ClusterAction.READ: 'read_cluster'>})]
+Data Permissions: [DataPermissionOutput(actions={<DataAction.UPDATE: 'update_data'>, <DataAction.READ: 'read_data'>, <DataAction.CREATE: 'create_data'>, <DataAction.DELETE: 'delete_data'>}, collection='*', tenant='*')]
+Groups Permissions: [GroupsPermissionOutput(actions={<GroupAction.ASSIGN_AND_REVOKE: 'assign_and_revoke_groups'>, <GroupAction.READ: 'read_groups'>}, group='*', group_type='oidc')]
+Nodes Permissions: [NodesPermissionOutput(actions={<NodesAction.READ: 'read_nodes'>}, verbosity='verbose', collection='*')]
+Replicate Permissions: [ReplicatePermissionOutput(actions={<ReplicateAction.UPDATE: 'update_replicate'>, <ReplicateAction.DELETE: 'delete_replicate'>, <ReplicateAction.CREATE: 'create_replicate'>, <ReplicateAction.READ: 'read_replicate'>}, collection='*', shard='*')]
+Roles Permissions: [RolesPermissionOutput(actions={<RolesAction.READ: 'read_roles'>, <RolesAction.CREATE: 'create_roles'>, <RolesAction.DELETE: 'delete_roles'>, <RolesAction.UPDATE: 'update_roles'>}, role='*', scope='all')]
+Tenants Permissions: [TenantsPermissionOutput(actions={<TenantsAction.UPDATE: 'update_tenants'>, <TenantsAction.READ: 'read_tenants'>, <TenantsAction.DELETE: 'delete_tenants'>, <TenantsAction.CREATE: 'create_tenants'>}, collection='*', tenant='*')]
+
+
+#####
+role_name: operator_metadata_reader
+Alias Permissions: [AliasPermissionOutput(actions={<AliasAction.READ: 'read_aliases'>}, alias='*', collection='*')]
+Collection Permissions: [CollectionsPermissionOutput(actions={<CollectionsAction.READ: 'read_collections'>}, collection='*')]
+Backup Permissions: [BackupsPermissionOutput(actions={<BackupsAction.READ: 'read_backups'>}, collection='*')]
+Cluster Permissions: [ClusterPermissionOutput(actions={<ClusterAction.READ: 'read_cluster'>})]
+Data Permissions: []
+Groups Permissions: [GroupsPermissionOutput(actions={<GroupAction.READ: 'read_groups'>}, group='*', group_type='oidc')]
+Nodes Permissions: [NodesPermissionOutput(actions={<NodesAction.READ: 'read_nodes'>}, verbosity='verbose', collection='*')]
+Replicate Permissions: [ReplicatePermissionOutput(actions={<ReplicateAction.READ: 'read_replicate'>}, collection='*', shard='*')]
+Roles Permissions: [RolesPermissionOutput(actions={<RolesAction.READ: 'read_roles'>}, role='*', scope='all')]
+Tenants Permissions: [TenantsPermissionOutput(actions={<TenantsAction.READ: 'read_tenants'>}, collection='*', tenant='*')]
+
+
+#####
+role_name: read-only
+Alias Permissions: [AliasPermissionOutput(actions={<AliasAction.READ: 'read_aliases'>}, alias='*', collection='*')]
+Collection Permissions: [CollectionsPermissionOutput(actions={<CollectionsAction.READ: 'read_collections'>}, collection='*')]
+Backup Permissions: [BackupsPermissionOutput(actions={<BackupsAction.READ: 'read_backups'>}, collection='*')]
+Cluster Permissions: [ClusterPermissionOutput(actions={<ClusterAction.READ: 'read_cluster'>})]
+Data Permissions: [DataPermissionOutput(actions={<DataAction.READ: 'read_data'>}, collection='*', tenant='*')]
+Groups Permissions: [GroupsPermissionOutput(actions={<GroupAction.READ: 'read_groups'>}, group='*', group_type='oidc')]
+Nodes Permissions: [NodesPermissionOutput(actions={<NodesAction.READ: 'read_nodes'>}, verbosity='verbose', collection='*')]
+Replicate Permissions: [ReplicatePermissionOutput(actions={<ReplicateAction.READ: 'read_replicate'>}, collection='*', shard='*')]
+Roles Permissions: [RolesPermissionOutput(actions={<RolesAction.READ: 'read_roles'>}, role='*', scope='all')]
+Tenants Permissions: [TenantsPermissionOutput(actions={<TenantsAction.READ: 'read_tenants'>}, collection='*', tenant='*')]
+
+
+#####
+role_name: root
+Alias Permissions: [AliasPermissionOutput(actions={<AliasAction.CREATE: 'create_aliases'>, <AliasAction.DELETE: 'delete_aliases'>, <AliasAction.UPDATE: 'update_aliases'>, <AliasAction.READ: 'read_aliases'>}, alias='*', collection='*')]
+Collection Permissions: [CollectionsPermissionOutput(actions={<CollectionsAction.CREATE: 'create_collections'>, <CollectionsAction.READ: 'read_collections'>, <CollectionsAction.UPDATE: 'update_collections'>, <CollectionsAction.DELETE: 'delete_collections'>}, collection='*')]
+Backup Permissions: [BackupsPermissionOutput(actions={<BackupsAction.MANAGE: 'manage_backups'>, <BackupsAction.READ: 'read_backups'>}, collection='*')]
+Cluster Permissions: [ClusterPermissionOutput(actions={<ClusterAction.READ: 'read_cluster'>})]
+Data Permissions: [DataPermissionOutput(actions={<DataAction.UPDATE: 'update_data'>, <DataAction.READ: 'read_data'>, <DataAction.CREATE: 'create_data'>, <DataAction.DELETE: 'delete_data'>}, collection='*', tenant='*')]
+Groups Permissions: [GroupsPermissionOutput(actions={<GroupAction.ASSIGN_AND_REVOKE: 'assign_and_revoke_groups'>, <GroupAction.READ: 'read_groups'>}, group='*', group_type='oidc')]
+Nodes Permissions: [NodesPermissionOutput(actions={<NodesAction.READ: 'read_nodes'>}, verbosity='verbose', collection='*')]
+Replicate Permissions: [ReplicatePermissionOutput(actions={<ReplicateAction.UPDATE: 'update_replicate'>, <ReplicateAction.DELETE: 'delete_replicate'>, <ReplicateAction.CREATE: 'create_replicate'>, <ReplicateAction.READ: 'read_replicate'>}, collection='*', shard='*')]
+Roles Permissions: [RolesPermissionOutput(actions={<RolesAction.READ: 'read_roles'>, <RolesAction.CREATE: 'create_roles'>, <RolesAction.DELETE: 'delete_roles'>, <RolesAction.UPDATE: 'update_roles'>}, role='*', scope='all')]
+Tenants Permissions: [TenantsPermissionOutput(actions={<TenantsAction.UPDATE: 'update_tenants'>, <TenantsAction.READ: 'read_tenants'>, <TenantsAction.DELETE: 'delete_tenants'>, <TenantsAction.CREATE: 'create_tenants'>}, collection='*', tenant='*')]
+
+
+#####
+role_name: viewer
+Alias Permissions: [AliasPermissionOutput(actions={<AliasAction.READ: 'read_aliases'>}, alias='*', collection='*')]
+Collection Permissions: [CollectionsPermissionOutput(actions={<CollectionsAction.READ: 'read_collections'>}, collection='*')]
+Backup Permissions: [BackupsPermissionOutput(actions={<BackupsAction.READ: 'read_backups'>}, collection='*')]
+Cluster Permissions: [ClusterPermissionOutput(actions={<ClusterAction.READ: 'read_cluster'>})]
+Data Permissions: [DataPermissionOutput(actions={<DataAction.READ: 'read_data'>}, collection='*', tenant='*')]
+Groups Permissions: [GroupsPermissionOutput(actions={<GroupAction.READ: 'read_groups'>}, group='*', group_type='oidc')]
+Nodes Permissions: [NodesPermissionOutput(actions={<NodesAction.READ: 'read_nodes'>}, verbosity='verbose', collection='*')]
+Replicate Permissions: [ReplicatePermissionOutput(actions={<ReplicateAction.READ: 'read_replicate'>}, collection='*', shard='*')]
+Roles Permissions: [RolesPermissionOutput(actions={<RolesAction.READ: 'read_roles'>}, role='*', scope='all')]
+Tenants Permissions: [TenantsPermissionOutput(actions={<TenantsAction.READ: 'read_tenants'>}, collection='*', tenant='*')]
+```
+
+## List the users with the root role
+
+```python
+assigned_users = client.roles.get_user_assignments(role_name="root")
+
+for user in assigned_users:
+    print(user)
+```
+
+```text title="Output"
+UserAssignment(user_id='root-user', user_type=<UserTypes.DB_STATIC: 'db_env_user'>)
+```
+
+```python
+# Let's list our users
+print(client.users.db.list_all())
+```
+
+```text title="Output"
+[UserDB(user_id='root-user', role_names=['root'], user_type=<UserTypes.DB_STATIC: 'db_env_user'>, active=True, created_at=None, last_used_time=None, api_key_first_letters=None, user_expires_at=None)]
+```
+
+```python
+# creating the developer user
+
+developer_api_key = client.users.db.create(user_id="developer1")
+print("Created user developer1")  # the key is kept in developer_api_key, never print it
+```
+
+```text title="Output"
+Created user developer1
+```
+
+```python
+# creating the intern user
+intern_api_key = client.users.db.create(user_id="intern1")
+print("Created user intern1")  # the key is kept in intern_api_key, never print it
+```
+
+```text title="Output"
+Created user intern1
+```
+
+```python
+# let's list our users
+for user in client.users.db.list_all():
+    print("#####")
+    print(user)
+```
+
+```text title="Output"
+#####
+UserDB(user_id='intern1', role_names=[], user_type=<UserTypes.DB_DYNAMIC: 'db_user'>, active=True, created_at=datetime.datetime(2026, 12, 18, 16, 1, 5, 857000, tzinfo=datetime.timezone.utc), last_used_time=None, api_key_first_letters='M2p', user_expires_at=None)
+#####
+UserDB(user_id='developer1', role_names=[], user_type=<UserTypes.DB_DYNAMIC: 'db_user'>, active=True, created_at=datetime.datetime(2026, 12, 18, 16, 1, 5, 786000, tzinfo=datetime.timezone.utc), last_used_time=None, api_key_first_letters='dlB', user_expires_at=None)
+#####
+UserDB(user_id='root-user', role_names=['root'], user_type=<UserTypes.DB_STATIC: 'db_env_user'>, active=True, created_at=None, last_used_time=None, api_key_first_letters=None, user_expires_at=None)
+```
+
+```python
+# Now, let's create our developer role
+from weaviate.classes.rbac import Permissions
+
+permissions = [
+    # Full access to the configuration of collections whose names start with "dev"
+    Permissions.collections(
+        collection="dev*",  # Applies to all collections starting with "dev"
+        create_collection=True,  # Allow creating new collections
+        read_config=True,  # Allow reading collection info/metadata
+        update_config=True,  # Allow updating collection configuration, i.e. update schema properties, when inserting data with new properties
+        delete_collection=True,  # Allow deleting collections
+    ),
+    # Full access to tenants whose names start with "dev", in those collections
+    Permissions.tenants(
+        collection="dev*",  # Applies to all collections starting with "dev"
+        tenant="dev*",  # Applies to all tenants starting with "dev"
+        create=True,  # Allow creating new tenants
+        read=True,  # Allow reading tenant info/metadata
+        update=True,  # Allow updating tenant states
+        delete=True,  # Allow deleting tenants
+    ),
+    # Create, read and update data in every tenant of those collections, but not delete it
+    Permissions.data(
+        collection="dev*",  # Applies to all collections starting with "dev"
+        tenant="*",  # Applies to all tenants
+        create=True,  # Allow data inserts
+        read=True,  # Allow query and fetch operations
+        update=True,  # Allow data updates
+        delete=False,  # No data deletes
+    ),
+    # Manage backups of those collections
+    Permissions.backup(
+        collection="dev*",  # Applies to all collections starting with "dev"
+        manage=True,  # Allow managing backups
+    ),    
+]
+
+client.roles.create(role_name="developer", permissions=permissions)
+```
+
+```text title="Output"
+Role(name='developer', alias_permissions=[], cluster_permissions=[], collections_permissions=[CollectionsPermissionOutput(actions={<CollectionsAction.CREATE: 'create_collections'>, <CollectionsAction.READ: 'read_collections'>, <CollectionsAction.UPDATE: 'update_collections'>, <CollectionsAction.DELETE: 'delete_collections'>}, collection='Dev*')], data_permissions=[DataPermissionOutput(actions={<DataAction.UPDATE: 'update_data'>, <DataAction.READ: 'read_data'>, <DataAction.CREATE: 'create_data'>}, collection='Dev*', tenant='*')], roles_permissions=[], users_permissions=[], backups_permissions=[BackupsPermissionOutput(actions={<BackupsAction.MANAGE: 'manage_backups'>}, collection='Dev*')], mcp_permissions=[], nodes_permissions=[], tenants_permissions=[TenantsPermissionOutput(actions={<TenantsAction.UPDATE: 'update_tenants'>, <TenantsAction.READ: 'read_tenants'>, <TenantsAction.DELETE: 'delete_tenants'>, <TenantsAction.CREATE: 'create_tenants'>}, collection='Dev*', tenant='dev*')], replicate_permissions=[], groups_permissions=[])
+```
+
+```python
+# great, let's list our roles
+for role in client.roles.list_all():
+    print("#####")
+    print(role)
+```
+
+```text title="Output"
+#####
+admin
+#####
+developer
+#####
+operator_metadata_reader
+#####
+read-only
+#####
+root
+#####
+viewer
+```
+
+```python
+# let's inspect our role
+test_role = client.roles.get(role_name="developer")
+
+print(test_role)
+print("-")
+print(test_role.collections_permissions)
+print("-")
+print(test_role.data_permissions)
+```
+
+```text title="Output"
+Role(name='developer', alias_permissions=[], cluster_permissions=[], collections_permissions=[CollectionsPermissionOutput(actions={<CollectionsAction.CREATE: 'create_collections'>, <CollectionsAction.READ: 'read_collections'>, <CollectionsAction.UPDATE: 'update_collections'>, <CollectionsAction.DELETE: 'delete_collections'>}, collection='Dev*')], data_permissions=[DataPermissionOutput(actions={<DataAction.UPDATE: 'update_data'>, <DataAction.READ: 'read_data'>, <DataAction.CREATE: 'create_data'>}, collection='Dev*', tenant='*')], roles_permissions=[], users_permissions=[], backups_permissions=[BackupsPermissionOutput(actions={<BackupsAction.MANAGE: 'manage_backups'>}, collection='Dev*')], mcp_permissions=[], nodes_permissions=[], tenants_permissions=[TenantsPermissionOutput(actions={<TenantsAction.UPDATE: 'update_tenants'>, <TenantsAction.READ: 'read_tenants'>, <TenantsAction.DELETE: 'delete_tenants'>, <TenantsAction.CREATE: 'create_tenants'>}, collection='Dev*', tenant='dev*')], replicate_permissions=[], groups_permissions=[])
+-
+[CollectionsPermissionOutput(actions={<CollectionsAction.CREATE: 'create_collections'>, <CollectionsAction.READ: 'read_collections'>, <CollectionsAction.UPDATE: 'update_collections'>, <CollectionsAction.DELETE: 'delete_collections'>}, collection='Dev*')]
+-
+[DataPermissionOutput(actions={<DataAction.UPDATE: 'update_data'>, <DataAction.READ: 'read_data'>, <DataAction.CREATE: 'create_data'>}, collection='Dev*', tenant='*')]
+```
+
+```python
+# now, we do the same for our intern, but limited to read only
+intern_roles = [
+    # Read the configuration of collections whose names start with "dev", nothing else
+    Permissions.collections(
+        collection="dev*", # for all collections dev*
+        create_collection=False, # can't create a new one
+        read_config=True,  # can read the config
+        update_config=False,  # no update
+        delete_collection=False,  # definitely no deletion!
+    ),
+    # Read tenants whose names start with "dev"
+    Permissions.tenants(
+        collection="dev*",  # Applies to all collections starting with "dev"
+        tenant="dev*",  # Applies to all tenants in collections starting with "dev"
+        create=False,  # no new tenants
+        read=True,  # ok to read
+        update=False,  # no update
+        delete=False,  # no delete
+    ),
+    # Read the data in every tenant of those collections
+    Permissions.data(
+        collection="dev*",  # Applies to all collections starting with "dev"
+        tenant="*",  # Applies to all tenants
+        create=False,  # No data inserts
+        read=True,  # Allow query and fetch operations
+        update=False,  # No data updates
+        delete=False,  # No data deletes
+    ),
+]
+client.roles.create(role_name="intern", permissions=intern_roles)
+```
+
+```text title="Output"
+Role(name='intern', alias_permissions=[], cluster_permissions=[], collections_permissions=[CollectionsPermissionOutput(actions={<CollectionsAction.READ: 'read_collections'>}, collection='Dev*')], data_permissions=[DataPermissionOutput(actions={<DataAction.READ: 'read_data'>}, collection='Dev*', tenant='*')], roles_permissions=[], users_permissions=[], backups_permissions=[], mcp_permissions=[], nodes_permissions=[], tenants_permissions=[TenantsPermissionOutput(actions={<TenantsAction.READ: 'read_tenants'>}, collection='Dev*', tenant='dev*')], replicate_permissions=[], groups_permissions=[])
+```
+
+```python
+# let's inspect our role
+test_role = client.roles.get(role_name="intern")
+
+print(test_role)
+print("-")
+print(test_role.collections_permissions)
+print("-")
+print(test_role.data_permissions)
+```
+
+```text title="Output"
+Role(name='intern', alias_permissions=[], cluster_permissions=[], collections_permissions=[CollectionsPermissionOutput(actions={<CollectionsAction.READ: 'read_collections'>}, collection='Dev*')], data_permissions=[DataPermissionOutput(actions={<DataAction.READ: 'read_data'>}, collection='Dev*', tenant='*')], roles_permissions=[], users_permissions=[], backups_permissions=[], mcp_permissions=[], nodes_permissions=[], tenants_permissions=[TenantsPermissionOutput(actions={<TenantsAction.READ: 'read_tenants'>}, collection='Dev*', tenant='dev*')], replicate_permissions=[], groups_permissions=[])
+-
+[CollectionsPermissionOutput(actions={<CollectionsAction.READ: 'read_collections'>}, collection='Dev*')]
+-
+[DataPermissionOutput(actions={<DataAction.READ: 'read_data'>}, collection='Dev*', tenant='*')]
+```
+
+```python
+# now it's time to assign our roles to the users
+client.users.db.assign_roles(user_id="developer1", role_names=["developer"])
+client.users.db.assign_roles(user_id="intern1", role_names=["intern"])
+```
+
+```python
+# Earlier we listed the users that have a role.
+# Now do the inverse: list the roles of a user
+user_intern_roles = client.users.db.get_assigned_roles(user_id="intern1")
+print(user_intern_roles)
+```
+
+```text title="Output"
+{'intern': RoleBase(name='intern')}
+```
+
+```python
+# Now create a production collection. Neither role covers it,
+# so neither user can access it.
+client.collections.delete("ProductionCollection")  # in case an earlier run left it
+col = client.collections.create("ProductionCollection")
+col.data.insert({"text": "hello this is Production!"}, vector=[1, 2, 3])
+```
+
+```text title="Output"
+UUID('7ac1e46e-ee73-4b10-b43c-5afe0f0b708f')
+```
+
+```python
+# Now create a dev collection. The developer can write to it and the intern can only read it.
+client.collections.delete("devCollection")  # in case an earlier run left it
+dev_collection = client.collections.create("devCollection")
+dev_collection.data.insert({"text": "hello this is dev!"}, vector=[1, 2, 3])
+```
+
+```text title="Output"
+UUID('e5f45dca-b798-4e70-afb8-59e86062f820')
+```
+
+```python
+# now let's instantiate two new clients, using users credentials
+developer_client = weaviate.connect_to_local(
+    auth_credentials=weaviate.classes.init.Auth.api_key(developer_api_key)
+)
+intern_client = weaviate.connect_to_local(
+    auth_credentials=weaviate.classes.init.Auth.api_key(intern_api_key)
+)
+```
+
+```python
+developer_client.collections.use("devCollection").data.insert({"text": "hello this is dev from developer!"}, vector=[1, 2, 3])
+```
+
+```text title="Output"
+UUID('13a1bf69-be30-4dc8-9934-d5fd8f1f7f17')
+```
+
+```python
+try:
+    intern_client.collections.use("devCollection").data.insert({"text": "hello this is dev from intern!"}, vector=[1, 2, 3])
+except weaviate.exceptions.InsufficientPermissionsError as e:
+    print("Intern does not have permissions to insert data into devCollection:", e)
+```
+
+```text title="Output"
+Intern does not have permissions to insert data into devCollection: forbidden! Unexpected status code: 403, with response body: {'error': [{'message': "rbac: authorization, forbidden action: user 'intern1' has insufficient permissions to create_data [[Domain: data, Collection: DevCollection, Tenant: *]]"}]}.
+```
+
+```python
+# both intern and developer will only have access to dev* collections
+intern_client.collections.list_all().keys() == developer_client.collections.list_all().keys()
+```
+
+```text title="Output"
+True
+```
+
+```python
+# Neither role covers ProductionCollection, so neither user can read it
+for user_id, user_client in [("developer1", developer_client), ("intern1", intern_client)]:
+    try:
+        user_client.collections.use("ProductionCollection").query.fetch_objects(limit=1)
+        print(f"{user_id} can read ProductionCollection")
+    except weaviate.exceptions.InsufficientPermissionsError:
+        print(f"{user_id} cannot read ProductionCollection")
+```
+
+```text title="Output"
+developer1 cannot read ProductionCollection
+intern1 cannot read ProductionCollection
+```
+
+```python
+# The intern role can read the data in devCollection
+result = intern_client.collections.use("devCollection").query.fetch_objects(limit=10)
+print(f"intern1 can read devCollection: {len(result.objects)} objects")
+```
+
+```text title="Output"
+intern1 can read devCollection: 2 objects
+```
+
+## Clean up
+
+Close the user clients, then delete the users, roles and collections this recipe created, so it can run again on the same instance.
+
+```python
+developer_client.close()
+intern_client.close()
+
+for user_id in ["developer1", "intern1"]:
+    client.users.db.delete(user_id=user_id)
+for role_name in ["developer", "intern"]:
+    client.roles.delete(role_name=role_name)
+client.collections.delete(["ProductionCollection", "devCollection"])
+
+client.close()
+print("Done.")
+```
+
+```text title="Output"
+Done.
+```

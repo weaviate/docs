@@ -1,0 +1,379 @@
+---
+title: "RAG with citations using Claude"
+description: "Retrieve passages from Weaviate and have Claude answer with citations that point back to them."
+sidebar_label: "RAG with citations using Claude"
+displayed_sidebar: othersSidebar
+custom_edit_url: "https://github.com/weaviate/recipes/blob/main/weaviate-features/model-providers/anthropic/rag_with_citations_anthropic_claude-3-5-sonnet.ipynb"
+keywords: ["RAG", "Anthropic", "Citations"]
+---
+
+{/* Generated from weaviate/recipes@d7ef3fb33532f32336bd6c35108f016f0d6184c7 weaviate-features/model-providers/anthropic/rag_with_citations_anthropic_claude-3-5-sonnet.ipynb. Do not edit here: edit the notebook. */}
+
+import RecipeHeader from '@site/src/components/RecipeHeader';
+
+<RecipeHeader slug="rag-with-citations-claude" section="weaviate" />
+
+Notebook author: Danny Williams @ Weaviate
+
+
+## Overview
+
+[Anthropic's Citations API](https://www.anthropic.com/news/introducing-citations-api) is an integration from Anthropic which cites relevant parts of documents in the response from the LLM.
+
+It will output the text of the relevant parts of the document, as well as the positions of the response from the LLM that the citation is from.
+
+This notebook shows how to use the Citations API with Weaviate's vector database retriever and Anthropic's LLM.
+
+## Data (ML Wikipedia articles)
+
+To run this section you will need to 
+```
+pip install wikipedia
+```
+
+This section searches for a term with Wikipedia, takes the most relevant first page and then scrapes the page and all the links on the page. So a search for "machine learning" will return also every embedded link on the page for 'machine learning' and all the associated pages. This will create a large number of documents that will serve as our knowledge base for the RAG pipeline.
+
+```python
+import wikipedia
+from wikipedia import WikipediaPage
+
+def get_page(title):
+    try:
+        return WikipediaPage(title)
+    except wikipedia.exceptions.DisambiguationError as e:
+        return None
+    except wikipedia.exceptions.PageError as e:
+        return None
+    
+def get_page_contents(page):
+    words = page.content.split()
+    content = ' '.join(words[:4000]) # limit to 4000 words so we don't hit the vectorizer token limit
+    return {
+        "title": page.title.replace('/', '_'),
+        "content": content,
+        "categories": page.categories
+    }
+
+def scrape_wikipedia_page(page_title):
+    search_results = wikipedia.search(page_title, results=1)
+    page = get_page(search_results[0])
+    data = [get_page_contents(page)]
+
+    for link in page.links:
+        page = get_page(link)
+        if page is not None:
+            data.append(get_page_contents(page))
+    return data
+```
+
+Now we need to add the data to Weaviate. We use the `text2vec-openai` vectorizer to embed the data. The choice of vectorizer does not matter for the Citations API. It only provides the embeddings for the hybrid search that retrieves the documents.
+
+```python
+import weaviate
+from weaviate.classes.init import Auth
+from weaviate.classes.config import Property, DataType, Configure
+
+import os
+client = weaviate.connect_to_weaviate_cloud(
+    cluster_url=os.getenv("WCD_URL"),
+    auth_credentials=Auth.api_key(os.environ.get("WCD_API_KEY")),
+    headers = {"X-OpenAI-Api-Key": os.getenv("OPENAI_API_KEY")} # use an openai vectorizer - just for the embeddings (not the generative/LLM part)
+)
+
+# Delete the collection if an earlier run left it behind
+if client.collections.exists("wikipedia"):
+    client.collections.delete("wikipedia")
+
+# Create a new collection
+collection = client.collections.create(
+    "wikipedia",
+    properties=[
+        Property(name="title", data_type=DataType.TEXT, description="The title of the Wikipedia page"),
+        Property(name="content", data_type=DataType.TEXT, description="The content of the Wikipedia page"),
+        Property(name="categories", data_type=DataType.TEXT_ARRAY, description="The categories of the Wikipedia page")
+    ],
+    vector_config=Configure.Vectors.text2vec_openai(
+        model="text-embedding-3-large",
+        dimensions=256
+    )
+)
+data = scrape_wikipedia_page("machine learning")
+
+count = 0
+for i, item in enumerate(data):
+    try:
+        collection.data.insert(
+            properties=item,
+        )
+    except Exception as e:
+        count += 1
+        print(f"Error inserting item {i}. Total missing items: {count}/{len(data)}")
+```
+
+```text title="Output"
+Error inserting item 182. Total missing items: 1/882
+```
+
+## RAG with Weaviate and Anthropic
+
+These functions are used for the stages of the RAG pipeline. 
+
+```python
+# Get the Weaviate collection we just made
+collection = client.collections.get("wikipedia")
+
+# Use Weaviate's hybrid search to get the most relevant documents according to the query
+def query_wikipedia(query):
+    response = collection.query.hybrid(query, limit=5)
+    return [object.properties for object in response.objects]
+
+# Format the message for Anthropic's api to format the documents correctly, for the Citations API to work
+def create_message_with_documents(prompt, objects):
+    message = [{
+        "role": "user",
+        "content": []
+    }]
+    for object in objects:
+        message[0]["content"].append({
+            "type": "document",
+            "source": {
+                "type": "text",
+                "media_type": "text/plain",
+                "data": object["content"]
+            },
+            "title": object["title"],
+            "context": str(object["categories"]),
+            "citations": {"enabled": True}
+        })
+
+    message[0]["content"].append({
+        "type": "text",
+        "text": prompt
+    })
+
+    return message
+
+# Run the query, and generate the response from Anthropic's LLM
+def generate_response(anthropic_client, prompt):
+    objects = query_wikipedia(prompt)
+    response = anthropic_client.messages.create(
+        model="claude-sonnet-4-6",
+        max_tokens=4096,
+        messages=create_message_with_documents(prompt, objects)
+    )
+    return response
+```
+
+## Run the RAG pipeline
+
+For this section we will use the `anthropic` library to interact with Anthropic's LLM.
+I.e.
+```
+pip install anthropic
+```
+
+```python
+import anthropic
+anthropic_client = anthropic.Anthropic()
+
+response = generate_response(anthropic_client, "Explain all the different types of machine learning models: regression, classification, clustering, language models and image modelling")
+```
+
+## Format the response
+
+We will use the `textwrap3` library to format the response and the citations.
+```
+pip install textwrap3
+```
+This is just used to colour code the citations in the response, so the relevant parts of the LLM's response are highlighted, and underneath, the references are listed in the same colour.
+
+```python
+import textwrap3
+
+def wrap_text_preserve_breaks(text, width):
+    lines = text.split('\n')
+    wrapped_lines = [textwrap3.fill(line, width=width) for line in lines]
+    return '\n'.join(wrapped_lines)
+
+
+citations = []
+printed_text = ""
+# from rich import print
+citation_colours = [ '\033[93m', '\033[91m', '\033[92m', '\033[93m', '\033[94m']
+for i, text in enumerate(response.content):
+    if text.citations is not None:
+
+        for citation in text.citations:
+            citations.append({
+                "text": citation.cited_text,
+                "title": citation.document_title,
+                "colour": citation_colours[citation.document_index % len(citation_colours)]
+            })
+
+        printed_text += f"{citation_colours[citation.document_index % len(citation_colours)]}{text.text}"
+    else:
+        printed_text += f"\033[0m{text.text} "
+
+cited_text = "REFERENCES\n__________\n\n"
+for i, citation in enumerate(citations):
+    cited_text += f"\033[0m(Source {i+1}) {citation['colour']}{citation['title']}:\n"
+    cited_text += citation['text'] + "\n\n"
+
+
+print(wrap_text_preserve_breaks(printed_text, width=90), end="\n\n")
+print(wrap_text_preserve_breaks(cited_text, width=90))
+```
+
+```text title="Output"
+Based on the provided documents, I'll explain the different types of machine learning
+models:
+
+1. Classification Models:
+ Classification is performed by computers using statistical methods. Individual
+observations are analyzed using a set of quantifiable properties called explanatory
+variables or features.
+
+Key aspects of classification:
+-  Probabilistic classification is a common subclass that:
+- Uses statistical inference to find the best class
+- Outputs probabilities for each possible class
+- Usually selects the class with highest probability
+- Can output confidence values
+- Can abstain when confidence is too low
+
+2. Types of Classification:
+ Classification can be:
+- Binary classification: involves only two classes
+- Multiclass classification: involves assigning an object to one of several classes
+- Many classification methods are specifically designed for binary classification and
+require combination for multiclass problems
+
+3. Clustering Models:
+ Two main methods in unsupervised learning are principal component and cluster
+analysis. Clustering:
+- Groups datasets with shared attributes
+- Works with unlabeled, unclassified, and uncategorized data
+- Identifies commonalities in data
+- Reacts based on presence/absence of commonalities
+- Helps detect anomalous data points
+
+4. Unsupervised Learning Models:
+ Unsupervised learning is where algorithms learn patterns exclusively from unlabeled
+data, unlike supervised learning. There are also weak- or semi-supervision approaches
+where a small portion of data is tagged.
+
+5. Predictive Models:
+ Predictive modeling:
+- Uses statistics to predict outcomes
+- Can be applied to future events or any unknown event
+- Often used to detect crimes and identify suspects
+- Often tries to guess probability of outcomes given input data
+
+6. Deep Learning Models:
+ Deep generative models (DGMs) combine generative models with deep neural networks.
+They require:
+- Increased scale of neural networks
+- Increased scale of training data
+Popular types include:
+- Variational autoencoders (VAEs)
+- Generative adversarial networks (GANs)
+- Auto-regressive models
+
+7. Language and Text Models:
+ Recent trends show very large deep generative models:
+- GPT-3 and GPT-2 are auto-regressive neural language models with billions of parameters
+- BigGAN and VQ-VAE are used for image generation with hundreds of millions of parameters
+- Jukebox is a large generative model for musical audio with billions of parameters
+
+8. Model Categories Based on Statistical Approach:
+ There are three broad categories:
+1. Parametric models: Make specific assumptions about population parameters and underlying
+distributions
+2. Non-parametric models: Involve fewer structural assumptions but usually have strong
+independence assumptions
+3. Semi-parametric models: Include features of both parametric and non-parametric models
+
+REFERENCES
+__________
+
+(Source 1) Statistical classification:
+When classification is performed by a computer, statistical methods are normally used to
+develop the algorithm. Often, the individual observations are analyzed into a set of
+quantifiable properties, known variously as explanatory variables or features.
+
+(Source 2) Statistical classification:
+A common subclass of classification is probabilistic classification. Algorithms of this
+nature use statistical inference to find the best class for a given instance. Unlike other
+algorithms, which simply output a "best" class, probabilistic algorithms output a
+probability of the instance being a member of each of the possible classes. The best class
+is normally then selected as the one with the highest probability. However, such an
+algorithm has numerous advantages over non-probabilistic classifiers: It can output a
+confidence value associated with its choice (in general, a classifier that can do this is
+known as a confidence-weighted classifier). Correspondingly, it can abstain when its
+confidence of choosing any particular output is too low.
+
+(Source 3) Statistical classification:
+== Binary and multiclass classification == Classification can be thought of as two
+separate problems – binary classification and multiclass classification. In binary
+classification, a better understood task, only two classes are involved, whereas
+multiclass classification involves assigning an object to one of several classes. Since
+many classification methods have been developed specifically for binary classification,
+multiclass classification often requires the combined use of multiple binary classifiers.
+
+(Source 4) Unsupervised learning:
+== Probabilistic methods == Two of the main methods used in unsupervised learning are
+principal component and cluster analysis. Cluster analysis is used in unsupervised
+learning to group, or segment, datasets with shared attributes in order to extrapolate
+algorithmic relationships. Cluster analysis is a branch of machine learning that groups
+the data that has not been labelled, classified or categorized. Instead of responding to
+feedback, cluster analysis identifies commonalities in the data and reacts based on the
+presence or absence of such commonalities in each new piece of data. This approach helps
+detect anomalous data points that do not fit into either group.
+
+(Source 5) Unsupervised learning:
+Unsupervised learning is a framework in machine learning where, in contrast to supervised
+learning, algorithms learn patterns exclusively from unlabeled data. Other frameworks in
+the spectrum of supervisions include weak- or semi-supervision, where a small portion of
+the data is tagged, and self-supervision.
+
+(Source 6) Predictive modelling:
+Predictive modelling uses statistics to predict outcomes. Most often the event one wants
+to predict is in the future, but predictive modelling can be applied to any type of
+unknown event, regardless of when it occurred. For example, predictive models are often
+used to detect crimes and identify suspects, after the crime has taken place. In many
+cases, the model is chosen on the basis of detection theory to try to guess the
+probability of an outcome given a set amount of input data, for example given an email
+determining how likely that it is spam.
+
+(Source 7) Generative model:
+== Deep generative models == With the rise of deep learning, a new family of methods,
+called deep generative models (DGMs), is formed through the combination of generative
+models and deep neural networks. An increase in the scale of the neural networks is
+typically accompanied by an increase in the scale of the training data, both of which are
+required for good performance. Popular DGMs include variational autoencoders (VAEs),
+generative adversarial networks (GANs), and auto-regressive models.
+
+(Source 8) Generative model:
+Recently, there has been a trend to build very large deep generative models. For example,
+GPT-3, and its precursor GPT-2, are auto-regressive neural language models that contain
+billions of parameters, BigGAN and VQ-VAE which are used for image generation that can
+have hundreds of millions of parameters, and Jukebox is a very large generative model for
+musical audio that contains billions of parameters.
+
+(Source 9) Predictive modelling:
+Broadly speaking, there are two classes of predictive models: parametric and non-
+parametric. A third class, semi-parametric models, includes features of both. Parametric
+models make "specific assumptions with regard to one or more of the population parameters
+that characterize the underlying distribution(s)". Non-parametric models "typically
+involve fewer assumptions of structure and distributional form [than parametric models]
+but usually contain strong assumptions about independencies".
+```
+
+## Clean up
+
+Delete the collection and close the client.
+
+```python
+client.collections.delete("wikipedia")
+client.close()
+```
