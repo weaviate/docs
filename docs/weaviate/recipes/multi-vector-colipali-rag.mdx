@@ -7,7 +7,7 @@ custom_edit_url: "https://github.com/weaviate/recipes/blob/main/weaviate-feature
 keywords: ["Multi-vector", "ColPali", "RAG"]
 ---
 
-{/* Generated from weaviate/recipes@5864466cc7de1606a74c32431fa31c804448b125 weaviate-features/multi-vector/multi-vector-colipali-rag.ipynb. Do not edit here: edit the notebook. */}
+{/* Generated from weaviate/recipes@d7ef3fb33532f32336bd6c35108f016f0d6184c7 weaviate-features/multi-vector/multi-vector-colipali-rag.ipynb. Do not edit here: edit the notebook. */}
 
 import RecipeHeader from '@site/src/components/RecipeHeader';
 
@@ -26,7 +26,7 @@ embeddings. This tutorial uses the publicly available model
 
 Below, you can see the multimodal RAG system overview:
 
-<img src="/img/recipes/weaviate/multi-vector-colipali-rag/multimodal-rag-diagram.png" width="700px" />
+<img src="/img/recipes/weaviate/multi-vector-colipali-rag/multimodal-rag-diagram.png" alt="Multimodal RAG overview: ColQwen2 embeds the PDF page images and the query, Weaviate retrieves the matching pages, and Qwen2.5-VL generates the response" width="700px" />
 
 First, the ingestion pipeline processes the PDF documents as images with the multimodal late-interaction model. The multi-vector embeddings are stored in a vector database.
 Then at query time, the text query is processed by the same multimodal late-interaction model to retrieve the relevant documents.
@@ -53,7 +53,7 @@ Note that you'll need Python `3.13`.
 
 ```python
 %%capture
-%pip install colpali_engine weaviate-client qwen_vl_utils
+%pip install colpali_engine "weaviate-client>=4.16,<5" qwen_vl_utils
 %pip install -q -U "colpali-engine[interpretability]>=0.3.2,<0.4.0"
 ```
 
@@ -62,7 +62,10 @@ import os
 import torch
 import numpy as np
 
-from google.colab import userdata
+try:
+    from google.colab import userdata  # only exists in Colab
+except ImportError:
+    userdata = None  # outside Colab, set WEAVIATE_URL and WEAVIATE_API_KEY as environment variables
 from datasets import load_dataset
 
 from transformers.utils.import_utils import is_flash_attn_2_available
@@ -129,7 +132,7 @@ The approach to generate embeddings for this tutorial is outlined in the paper [
 
 Traditional PDF processing in RAG systems involves using OCR (Optical Character Recognition) and layout detection software, and separate processing of text, tables, figures, and charts. Additionally, after text extraction, text processing also requires a chunking step. Instead, the ColPali method feeds images (screenshots) of entire PDF pages to a Vision Language Model that produces a ColBERT-style multi-vector embedding.
 
-<img src="/img/recipes/weaviate/multi-vector-colipali-rag/colipali_pipeline.jpeg" width="700px" />
+<img src="/img/recipes/weaviate/multi-vector-colipali-rag/colipali_pipeline.jpeg" alt="Standard retrieval with OCR, layout detection and chunking, compared with the ColPali pipeline, which embeds page images with a vision language model" width="700px" />
 
 There are different ColVision models, such as ColPali or ColQwen2, available, which mainly differ in the used encoders (Contextualized Late Interaction over Qwen2 vs. PaliGemma-3B). You can read more about the differences between ColPali and ColQwen2 in our [overview of late-interaction models](https://weaviate.io/blog/late-interaction-overview).
 
@@ -347,7 +350,7 @@ Now, you will need to connect to a running Weaviate vector database cluster.
 
 You can choose one of the following options:
 
-1. **Option 1:** You can create a 14-day free sandbox on the managed service [Weaviate Cloud (WCD)](https://console.weaviate.cloud/)
+1. **Option 1:** A database on [Weaviate Cloud](https://console.weaviate.cloud/). Use a Shared Cloud database: this recipe creates an HNSW index, and [free databases enforce the HFresh index type](https://docs.weaviate.io/cloud/manage-clusters/create#optimization-profile).
 2. **Option 2:** [Embedded Weaviate](https://docs.weaviate.io/deploy/installation-guides/embedded)
 3. **Option 3:** [Local deployment](https://docs.weaviate.io/deploy/installation-guides/docker-installation)
 4. [Other options](https://docs.weaviate.io/deploy)
@@ -406,11 +409,10 @@ collection_name = "PDFDocuments"
 ```
 
 ```python
-# Delete the collection if it already exists
-# Note: in practice, you shouldn't rerun this cell, as it deletes your data
-# in "PDFDocuments", and then you need to re-import it again.
-#if client.collections.exists(collection_name):
-#  client.collections.delete(collection_name)
+# Delete the collection if it already exists, so the cell can run again.
+# This deletes the data in "PDFDocuments", so you need to import it again.
+if client.collections.exists(collection_name):
+    client.collections.delete(collection_name)
 
 # Create a collection
 collection = client.collections.create(
@@ -437,12 +439,12 @@ collection = client.collections.create(
 
 In this step, we're indexing the vectors into our Weaviate Collection in batches.
 
-For each batch, the images are processed and encoded using the ColPali model, turning them into multi-vector embeddings.
+For each page, the image is processed and encoded with the ColQwen2 model, which turns it into a multi-vector embedding.
 These embeddings are then converted from tensors into lists of vectors, capturing key details from each image and creating a multi-vector representation for each document.
 This setup works well with Weaviate's multivector capabilities.
 
 After processing, the vectors and any metadata are uploaded to Weaviate, gradually building up the index.
-You can lower or increase the `batch_size` depending on your available GPU resources.
+The import uses `batch.dynamic()`, which picks the batch size for you. The model embeds one page image at a time.
 
 ```python
 # Map of page ids to images to support displaying the image corresponding to a
@@ -499,7 +501,7 @@ len(collection)
 399
 ```
 
-## Step 7: Multimodal Retrieval Query
+## Step 7: Multimodal retrieval query
 
 As an example of what we are going to build, consider the following actual demo query and resulting PDF page from our collection (nearest neighbor):
 
@@ -510,13 +512,9 @@ As an example of what we are going to build, consider the following actual demo 
 query = "How does DeepSeek-V2 compare against the LLaMA family of LLMs?"
 ```
 
-```text title="Output"
-:
-```
-
 By inspecting the first page of the [DeepSeek-V2 paper](https://arxiv.org/abs/2405.04434), we see that it does indeed contain a figure that is relevant for answering our query:
 
-<img src="/img/recipes/weaviate/multi-vector-colipali-rag/deepseek_efficiency.jpeg" width="700px" />
+<img src="/img/recipes/weaviate/multi-vector-colipali-rag/deepseek_efficiency.jpeg" alt="Chart from the DeepSeek-V2 paper: MMLU performance against activated parameters for DeepSeek-V2, the LLaMA families and other open models" width="700px" />
 
 Note: To avoid `OutOfMemoryError` on freely available resources like Google Colab, we will only retrieve a single document. If you have resources with more memory available, you can set the `limit`parameter to a higher value, like e.g., `limit=3` to increase the number of retrieved PDF pages.
 
@@ -631,14 +629,14 @@ plt.show()
 del batched_similarity_maps, similarity_maps, n_patches, query_content, query_tokens, token_idx
 ```
 
-## Step 8: Extension to Multimodal RAG using Qwen2.5
+## Step 8: Extension to multimodal RAG using Qwen2.5
 
 The above example gives us the most relevant pages to begin looking at to answer our query. Let's extend this multimodal document retrieval pipeline to a multimodal RAG pipeline.
 
 Vision language models (VLMs) are Large Language Models with vision capabilities. They are now powerful enough that we can give the query and relevant pages to such a model and have it produce an answer to our query in plain text.
 
 To accomplish this we are going to feed the top results into the
-state-of-the-art VLM [Qwen/Qwen2.5-VL-3B-Instruct](https://huggingface.co/Qwen/Qwen2.5-VL-3B-Instruct).
+VLM [Qwen/Qwen2.5-VL-3B-Instruct](https://huggingface.co/Qwen/Qwen2.5-VL-3B-Instruct).
 
 ```python
 # Setting up Qwen2.5-VL-3B-Instruct for generating answers from a query string
@@ -713,6 +711,15 @@ qwenvl.query_images(query, result_images)
 
 As you can see, the multimodal RAG pipeline was able to answer the original query: "How does DeepSeek-V2 compare against the LLaMA family of LLMs?". For this, the ColQwen2 retrieval model retrieved the correct PDF page from the 
 "DeepSeek-V2: A Strong Economical and Efficient Mixture-of-Experts Language Model" paper and used both the text and visual from the retrieved PDF page to answer the question.
+
+## Clean up
+
+Delete the collection and close the client.
+
+```python
+client.collections.delete(collection_name)
+client.close()
+```
 
 ## Summary
 

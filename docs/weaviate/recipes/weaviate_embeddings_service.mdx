@@ -7,7 +7,7 @@ custom_edit_url: "https://github.com/weaviate/recipes/blob/main/weaviate-feature
 keywords: ["Weaviate Embeddings", "Weaviate Cloud", "Hybrid search"]
 ---
 
-{/* Generated from weaviate/recipes@b3a96841fdc622a2db7badebfd2467c2bfc2d212 weaviate-features/model-providers/weaviate/weaviate_embeddings_service.ipynb. Do not edit here: edit the notebook. */}
+{/* Generated from weaviate/recipes@d7ef3fb33532f32336bd6c35108f016f0d6184c7 weaviate-features/model-providers/weaviate/weaviate_embeddings_service.ipynb. Do not edit here: edit the notebook. */}
 
 import RecipeHeader from '@site/src/components/RecipeHeader';
 
@@ -15,7 +15,7 @@ import RecipeHeader from '@site/src/components/RecipeHeader';
 
 [Weaviate Embeddings](https://docs.weaviate.io/cloud/embeddings) enables you to generate embeddings directly from a [Weaviate Cloud](https://console.weaviate.cloud/) database instance. 
 
-*Please note this service is part of Weaviate Cloud and cannot be accessed through open-source. Additionally, this service is currently under technical preview, and you can request access [here](https://events.weaviate.io/embeddings-preview).*
+Weaviate Embeddings is a paid service that is only available on Weaviate Cloud. It is enabled by default for all databases, and you can try it for free on a free database.
 
 This notebook will show you how to:
 1. Define a Weaviate Collection
@@ -27,18 +27,18 @@ This notebook will show you how to:
 ## Requirements
 
 1. Weaviate Cloud (WCD) account: You can register [here](https://console.weaviate.cloud/)
-1. Create a cluster on WCD: A sandbox or serverless cluster is fine. You will need to grab the cluster URL and admin API key
+1. Create a database in Weaviate Cloud. A free database or a Shared Cloud database works. Note its REST endpoint URL and an admin API key
 1. OpenAI key to access `GPT-4o mini`
 
 ```python
-!pip install --q weaviate-client
+!pip install -q "weaviate-client>=4.16,<5"
 ```
 
 ```python
-!pip show weaviate-client # you need to have the Python client version 4.9.5 or higher
+!pip show weaviate-client # you need the Python client version 4.16.0 or higher
 ```
 
-## Import Libraries and Keys
+## Import libraries and keys
 
 ```python
 import weaviate
@@ -77,11 +77,11 @@ print(client.is_ready())
 True
 ```
 
-## Define Collection
+## Define collection
 
 ```python
-# Note: This will delete your data stored in "JeopardyQuestion".and
-# It will require you to re-import again.
+# Note: this deletes the data stored in "JeopardyQuestion".
+# You need to import it again afterwards.
 
 # Delete the collection if it already exists
 if (client.collections.exists("JeopardyQuestion")):
@@ -95,7 +95,7 @@ client.collections.create(
     ),
 
     generative_config=wc.Configure.Generative.openai( 
-        model="gpt-4o-mini" # select model, default is gpt-3.5-turbo 
+        model="gpt-4o-mini" # the generative model to use
     ),
 
     properties=[ # defining properties (data schema) is optional
@@ -113,7 +113,7 @@ print("Successfully created collection: JeopardyQuestion.")
 Successfully created collection: JeopardyQuestion.
 ```
 
-## Import Data
+## Import data
 
 We will use the small jeopardy dataset as an example. It has 1,000 objects.
 
@@ -163,9 +163,9 @@ print(response.total_count)
 1000
 ```
 
-## Query Time
+## Query time
 
-### Vector Search
+### Vector search
 
 ```python
 collection = client.collections.use("JeopardyQuestion")
@@ -195,9 +195,9 @@ Data: {
 }
 ```
 
-### Hybrid Search
+### Hybrid search
 
-The goal of this notebook is to show you how to use the embedding service. For more information on hybrid search, check out [this folder](https://github.com/weaviate/recipes/tree/b3a96841fdc622a2db7badebfd2467c2bfc2d212/weaviate-features/model-providers) and/or the [documentation](https://docs.weaviate.io/weaviate/search/hybrid).
+The goal of this notebook is to show you how to use the embedding service. For more information on hybrid search, check out [this folder](https://github.com/weaviate/recipes/tree/d7ef3fb33532f32336bd6c35108f016f0d6184c7/weaviate-features/model-providers) and/or the [documentation](https://docs.weaviate.io/weaviate/search/hybrid).
 
 The `alpha` parameter determines the weight given to the sparse and dense search methods. `alpha = 0` is pure sparse (bm25) search, whereas `alpha = 1` is pure dense (vector) search. 
 
@@ -232,7 +232,7 @@ Data: {
 }
 ```
 
-### Fetch Objects with Metadata Filters
+### Fetch objects with metadata filters
 
 Learn more about the different filter operators [here](https://docs.weaviate.io/weaviate/search/filters).
 
@@ -264,7 +264,7 @@ Data: {
 }
 ```
 
-### Generative Search (RAG)
+### Generative search (RAG)
 
 ```python
 collection = client.collections.use("JeopardyQuestion")
@@ -287,4 +287,13 @@ Generated output: People thought these animals were unicorn-like for a few reaso
 2. **Walrus**: While the walrus does not have a direct connection to unicorns like the narwhal, its large tusks and unique appearance may have contributed to some fantastical interpretations. The walrus's tusks, which can be quite prominent, might have sparked the imagination of those who were already inclined to believe in mythical creatures. Additionally, the walrus's size and distinctive features could have led to comparisons with other legendary animals, including unicorns, in folklore and storytelling.
 
 Overall, the combination of physical characteristics and the cultural context of the time contributed to the perception of these animals as unicorn-like.
+```
+
+## Clean up
+
+Delete the collection and close the client.
+
+```python
+client.collections.delete("JeopardyQuestion")
+client.close()
 ```

@@ -21,6 +21,7 @@ const GROUPS = [
 
 // Hand-written recipe pages that the sync does not own (their notebooks were
 // removed from weaviate/recipes). Listed after the generated entries.
+// Titles and order follow the pages and sidebars.js.
 const HAND_WRITTEN = [
   {
     section: "query-agent",
@@ -43,20 +44,20 @@ const HAND_WRITTEN = [
   {
     section: "query-agent",
     group: "agents",
-    title: "Use the Query Agent as a tool",
-    description:
-      "Expose the Weaviate Query Agent as a callable tool inside your own agent framework.",
-    link: "/query-agent/recipes/query-agent-as-a-tool",
-    tags: ["Query Agent", "Integration", "Function Calling"],
-  },
-  {
-    section: "query-agent",
-    group: "agents",
     title: "Query Agent vs. doing it yourself",
     description:
       "Compare the Weaviate Query Agent against a hand-rolled retrieval and generation pipeline.",
     link: "/query-agent/recipes/query-agent-vs-diy",
     tags: ["Query Agent", "Comparison"],
+  },
+  {
+    section: "query-agent",
+    group: "agents",
+    title: "Using the Query Agent as a tool",
+    description:
+      "Expose the Weaviate Query Agent as a callable tool inside your own agent framework.",
+    link: "/query-agent/recipes/query-agent-as-a-tool",
+    tags: ["Query Agent", "Integration", "Function Calling"],
   },
 ];
 
@@ -72,7 +73,7 @@ function toCard(recipe) {
 export default function RecipesCards({ section = "weaviate" }) {
   const entries = [
     ...recipes
-      .filter((r) => r.section === section && (!r.docs || r.docs === "page"))
+      .filter((r) => r.section === section)
       .map((r) => ({ group: r.group, card: toCard(r) })),
     ...HAND_WRITTEN.filter((r) => r.section === section).map((r) => ({
       group: r.group,

@@ -7,11 +7,25 @@ custom_edit_url: "https://github.com/weaviate/recipes/blob/main/weaviate-feature
 keywords: ["Multi-tenancy"]
 ---
 
-{/* Generated from weaviate/recipes@b3a96841fdc622a2db7badebfd2467c2bfc2d212 weaviate-features/multi-tenancy/multi-tenancy-automatic-tenant-creation.ipynb. Do not edit here: edit the notebook. */}
+{/* Generated from weaviate/recipes@d7ef3fb33532f32336bd6c35108f016f0d6184c7 weaviate-features/multi-tenancy/multi-tenancy-automatic-tenant-creation.ipynb. Do not edit here: edit the notebook. */}
 
 import RecipeHeader from '@site/src/components/RecipeHeader';
 
 <RecipeHeader slug="automatic-tenant-creation" section="weaviate" />
+
+**What you will build:** a multi-tenant collection with automatic tenant creation turned on. You import objects for tenants that do not exist yet, and Weaviate creates each tenant on the fly, both in a batch import and in a single insert.
+
+**Time:** about 2 minutes.
+
+**Prerequisites:**
+
+- Python 3.10 or newer
+- No Docker and no API keys. The recipe starts [Embedded Weaviate](https://docs.weaviate.io/deploy/installation-guides/embedded) from the notebook.
+
+**Docs this recipe uses:**
+
+- [Automatically add new tenants](https://docs.weaviate.io/weaviate/manage-collections/multi-tenancy#automatically-add-new-tenants)
+- [Multi-tenancy operations](https://docs.weaviate.io/weaviate/manage-collections/multi-tenancy)
 
 ```python
 %pip install -q "weaviate-client>=4.18,<5"
@@ -43,7 +57,7 @@ multi_collection = client.collections.create(
 ```
 
 ```python
-# lets import data in batch to newly created tenants
+# Import data in a batch for two tenants that do not exist yet
 
 data = [
     {"tenant": "tenant1", "text": "Text from batch for tenant1"},
@@ -72,8 +86,8 @@ tenant1.query.fetch_objects().objects[0].properties
 ```
 
 ```python
-tenant1 = client.collections.get("CollectionWithAutoMTEnabled").with_tenant("tenant2")
-tenant1.query.fetch_objects().objects[0].properties
+tenant2 = client.collections.get("CollectionWithAutoMTEnabled").with_tenant("tenant2")
+tenant2.query.fetch_objects().objects[0].properties
 ```
 
 ```text title="Output"
@@ -89,16 +103,14 @@ client.collections.get("CollectionWithAutoMTEnabled").tenants.get()
  'tenant2': TenantOutput(name='tenant2', activityStatusInternal=<TenantActivityStatus.ACTIVE: 'ACTIVE'>, activityStatus=<_TenantActivistatusServerValues.HOT: 'HOT'>)}
 ```
 
-**Note:** introduced only in 1.25.2
-
 ```python
-# create tenant also from single inserts
+# A single insert also creates a missing tenant
 tenant3 = client.collections.get("CollectionWithAutoMTEnabled").with_tenant("tenant3")
 tenant3.data.insert({"text": "This a single insert for tenant 3"})
 ```
 
 ```text title="Output"
-UUID('75f0290d-cd7f-46eb-a504-e6caa1bd85e8')
+UUID('4798fce1-f0c4-496b-8c23-f334e13a8ca3')
 ```
 
 ```python
@@ -109,4 +121,13 @@ client.collections.get("CollectionWithAutoMTEnabled").tenants.get()
 {'tenant1': TenantOutput(name='tenant1', activityStatusInternal=<TenantActivityStatus.ACTIVE: 'ACTIVE'>, activityStatus=<_TenantActivistatusServerValues.HOT: 'HOT'>),
  'tenant2': TenantOutput(name='tenant2', activityStatusInternal=<TenantActivityStatus.ACTIVE: 'ACTIVE'>, activityStatus=<_TenantActivistatusServerValues.HOT: 'HOT'>),
  'tenant3': TenantOutput(name='tenant3', activityStatusInternal=<TenantActivityStatus.ACTIVE: 'ACTIVE'>, activityStatus=<_TenantActivistatusServerValues.HOT: 'HOT'>)}
+```
+
+## Clean up
+
+Delete the collection and stop Embedded Weaviate by closing the client.
+
+```python
+client.collections.delete("CollectionWithAutoMTEnabled")
+client.close()
 ```

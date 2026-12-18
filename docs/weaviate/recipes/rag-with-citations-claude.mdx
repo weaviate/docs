@@ -7,7 +7,7 @@ custom_edit_url: "https://github.com/weaviate/recipes/blob/main/weaviate-feature
 keywords: ["RAG", "Anthropic", "Citations"]
 ---
 
-{/* Generated from weaviate/recipes@519c9de1b18300a20a3c079bbd3daa42a1011b6f weaviate-features/model-providers/anthropic/rag_with_citations_anthropic_claude-3-5-sonnet.ipynb. Do not edit here: edit the notebook. */}
+{/* Generated from weaviate/recipes@d7ef3fb33532f32336bd6c35108f016f0d6184c7 weaviate-features/model-providers/anthropic/rag_with_citations_anthropic_claude-3-5-sonnet.ipynb. Do not edit here: edit the notebook. */}
 
 import RecipeHeader from '@site/src/components/RecipeHeader';
 
@@ -24,7 +24,7 @@ It will output the text of the relevant parts of the document, as well as the po
 
 This notebook shows how to use the Citations API with Weaviate's vector database retriever and Anthropic's LLM.
 
-## Data (ML Wikipedia Articles)
+## Data (ML Wikipedia articles)
 
 To run this section you will need to 
 ```
@@ -66,7 +66,7 @@ def scrape_wikipedia_page(page_title):
     return data
 ```
 
-Now we need to add the data to Weaviate. We will use the `text2vec-openai` vectorizer to embed the data, but the actual vectorizer is not important for the Citations API, this is just for the embeddings to search with via the vector database retriever.
+Now we need to add the data to Weaviate. We use the `text2vec-openai` vectorizer to embed the data. The choice of vectorizer does not matter for the Citations API. It only provides the embeddings for the hybrid search that retrieves the documents.
 
 ```python
 import weaviate

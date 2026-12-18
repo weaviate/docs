@@ -26,10 +26,6 @@
   border-left-color: var(--ifm-color-success);
 }
 
-.manual {
-  border-left-color: var(--ifm-color-primary);
-}
-
 .untested {
   border-left-color: var(--ifm-color-warning);
 }

@@ -7,7 +7,7 @@ custom_edit_url: "https://github.com/weaviate/recipes/blob/main/weaviate-feature
 keywords: ["Time-to-live", "Data lifecycle"]
 ---
 
-{/* Generated from weaviate/recipes@b3a96841fdc622a2db7badebfd2467c2bfc2d212 weaviate-features/ttl/time-to-live.ipynb. Do not edit here: edit the notebook. */}
+{/* Generated from weaviate/recipes@d7ef3fb33532f32336bd6c35108f016f0d6184c7 weaviate-features/ttl/time-to-live.ipynb. Do not edit here: edit the notebook. */}
 
 import RecipeHeader from '@site/src/components/RecipeHeader';
 
@@ -26,27 +26,29 @@ There are **three TTL modes**, and this recipe demonstrates all of them with the
 | Update time | `Configure.ObjectTTL.delete_by_update_time` | `last_updated + time_to_live` | **Keep-alive / inactivity-based retention** |
 | Date property | `Configure.ObjectTTL.delete_by_date_property` | `value_of(property) + ttl_offset` | **News freshness window** |
 
-### Requirements & notes
+## Requirements and notes
 
 - **Weaviate v1.36+**.
 - The background sweeper runs on a cron schedule defined by the **`OBJECTS_TTL_DELETE_SCHEDULE`**
   environment variable. Without it, Weaviate refuses to create a collection with TTL. For this demo we use
   `"* * * * *"` (every minute) so we can watch objects disappear quickly.
 - **Minimum TTL is 60 seconds.**
-- `filter_expired_objects=True` excludes expired-but-not-yet-swept objects from query results,
-  so reads stay correct in the gap between expiry and the next background sweep.
+- `filter_expired_objects=True` leaves expired objects out of search results (fetch, keyword and
+  vector queries) in the gap between expiry and the next background sweep. It does not change
+  aggregate counts. The `count()` helper in this recipe uses an aggregate query, so its counts
+  still include expired objects until the sweep deletes them.
 
 > Because the minimum TTL is 60s and the sweeper runs once per minute, **each section below
-> includes a real wait of ~1–3 minutes** while objects expire. The full notebook takes a
+> includes a real wait of 1 to 3 minutes** while objects expire. The full notebook takes a
 > few minutes to run end-to-end.
 
 ```python
-!pip install -Uq weaviate-client datasets
+!pip install -Uq "weaviate-client>=4.19,<5" datasets
 ```
 
 ## 1. Connect to a local Weaviate
 
-The TTL background sweeper only runs when Weaviate starts with `OBJECTS_TTL_DELETE_SCHEDULE` set to a cron expression. The [`docker-compose.yml`](https://github.com/weaviate/recipes/blob/b3a96841fdc622a2db7badebfd2467c2bfc2d212/weaviate-features/ttl/docker-compose.yml) file next to this notebook sets it to `"* * * * *"` (every minute). Start it with `docker compose up -d` in this folder before you connect.
+The TTL background sweeper only runs when Weaviate starts with `OBJECTS_TTL_DELETE_SCHEDULE` set to a cron expression. The [`docker-compose.yml`](https://github.com/weaviate/recipes/blob/d7ef3fb33532f32336bd6c35108f016f0d6184c7/weaviate-features/ttl/docker-compose.yml) file next to this notebook sets it to `"* * * * *"` (every minute). Start it with `docker compose up -d` in this folder before you connect.
 
 ```python
 import weaviate
@@ -62,7 +64,7 @@ Connected: True, Weaviate 1.41.3
 
 ## 2. Load a public dataset
 
-We stream a small sample of the HuffPost News Category dataset (no auth token required). We only need the text fields — the real `date` field is not used directly (Section C assigns its own dates so the expiry window is observable in a short demo).
+We stream a small sample of the HuffPost News Category dataset (no auth token required). We only need the text fields. The real `date` field is not used, because Section C assigns its own dates so the expiry window is observable in a short demo.
 
 ```python
 from itertools import islice
@@ -113,7 +115,7 @@ def watch(collection, timeout=180, interval=15, groups=None, done=None):
     """Poll the collection count every `interval`s until `done` or `timeout`.
 
     `groups` is an optional dict of {label: Filter} to also print per-group counts.
-    `done` is an optional predicate `done(collection) -> bool`; polling stops as soon as
+    `done` is an optional predicate `done(collection) -> bool`. Polling stops as soon as
     it returns True (default: stop when the collection is empty). This lets the cell
     finish automatically once expiry is complete, instead of always waiting the full
     timeout (no need to interrupt the kernel manually).
@@ -136,14 +138,16 @@ def watch(collection, timeout=180, interval=15, groups=None, done=None):
         time.sleep(interval)
 ```
 
-## 4. Section A — Creation-time TTL (ephemeral cache / session store)
+## 4. Section A: creation-time TTL (ephemeral cache or session store)
 
 `delete_by_creation_time` expires every object a fixed duration after it was inserted.
 This is ideal for **ephemeral data**: session context for an AI agent, cached results,
-one-time tokens — anything that should simply disappear after a short window.
+one-time tokens, or anything else that should disappear after a short window.
 
-We set a 60-second TTL (the minimum) and `filter_expired_objects=True` so queries never
-return stale objects, even before the background sweep runs.
+We set a 60-second TTL (the minimum) and `filter_expired_objects=True`, so search results
+leave out expired objects even before the background sweep runs. The counts below come from
+aggregate queries, which the filter does not apply to, so they drop only when the sweep
+deletes the objects.
 
 ```python
 from weaviate.classes.config import Configure
@@ -183,7 +187,7 @@ for o in res.objects:
 Now we wait. Every object was created at roughly the same moment, so they all expire ~60s later and the next sweep removes them. The count should fall to **0**.
 
 ```python
-# objects expire 60s after creation; sweeper runs every minute.
+# objects expire 60s after creation, and the sweeper runs every minute.
 # watch() stops automatically once the collection is empty (default `done`).
 watch(ephemeral, timeout=180, interval=15)
 print("\nFinal count:", count(ephemeral))
@@ -202,12 +206,12 @@ assert count(ephemeral) == 0, "objects did not expire in time: the sweep ran slo
 Final count: 0
 ```
 
-## 5. Section B — Update-time TTL (keep-alive / inactivity-based retention)
+## 5. Section B: update-time TTL (keep-alive or inactivity-based retention)
 
 `delete_by_update_time` resets the expiry clock every time an object is **updated**.
-Objects that keep being touched survive; objects that go untouched expire. This models
-**inactivity-based retention** — e.g. keep active user/session records, automatically purge
-stale ones (a common data-retention / "right to be forgotten by inactivity" pattern).
+Objects that keep being touched survive, and objects that go untouched expire. This models
+**inactivity-based retention**. For example, keep active user or session records and purge
+stale ones automatically (a common data-retention pattern).
 
 We tag half the objects with `kept_alive=True`. During the wait we periodically *update* only
 those, refreshing their clock, while the untouched half expires.
@@ -255,7 +259,7 @@ start = time.time()
 while time.time() - start < 180:
     n += 1
     # refresh only the kept-alive objects -> resets their update-time TTL clock.
-    # NOTE: we must change a value (the `refreshes` counter); a no-op update would
+    # NOTE: we must change a value (the `refreshes` counter). A no-op update would
     # NOT reset the clock, and the object would expire anyway.
     for u in kept_uuids:
         try:
@@ -289,11 +293,11 @@ assert count(keepalive, stale) == 0 and count(keepalive, kept) == len(kept_uuids
 Final -> kept: 75 | untouched: 0
 ```
 
-## 6. Section C — Date-property TTL (news freshness window)
+## 6. Section C: date-property TTL (news freshness window)
 
 `delete_by_date_property` expires an object based on one of its own **DATE properties**:
 the object expires at `value_of(property) + ttl_offset` (the offset may even be negative).
-This is perfect for a **freshness window** — keep recent news searchable and let old news
+This fits a **freshness window**: keep recent news searchable and let old news
 age out automatically.
 
 The real articles are from 2022, so we assign each one a synthetic `publishedDate` purely so
@@ -342,7 +346,7 @@ print("total:", count(freshness), "| fresh:", count(freshness, fresh), "| old:",
 total: 150 | fresh: 75 | old: 75
 ```
 
-The "old" articles (publishedDate + 5min is already in the past) get swept on the next run; the "fresh" ones remain. Watch `old` drop to **0** while `fresh` stays.
+The "old" articles (publishedDate + 5min is already in the past) get swept on the next run. The "fresh" ones remain. Watch `old` drop to **0** while `fresh` stays.
 
 ```python
 # stop as soon as the "old" articles are gone (the "fresh" ones persist)
@@ -362,7 +366,7 @@ assert count(freshness, old) == 0 and count(freshness, fresh) > 0
 Final -> fresh: 75 | old: 0
 ```
 
-## 7. Cleanup
+## 7. Clean up
 
 ```python
 client.collections.delete(["NewsEphemeral", "NewsKeepAlive", "NewsFreshness"])

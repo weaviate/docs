@@ -7,7 +7,7 @@ custom_edit_url: "https://github.com/weaviate/recipes/blob/main/weaviate-feature
 keywords: ["Named vectors", "Migration", "Ollama"]
 ---
 
-{/* Generated from weaviate/recipes@931dbe657a8c328ea664541b1d5c60f1b95e78b5 weaviate-features/add-named-vector/add-named-vector.ipynb. Do not edit here: edit the notebook. */}
+{/* Generated from weaviate/recipes@d7ef3fb33532f32336bd6c35108f016f0d6184c7 weaviate-features/add-named-vector/add-named-vector.ipynb. Do not edit here: edit the notebook. */}
 
 import RecipeHeader from '@site/src/components/RecipeHeader';
 
@@ -23,10 +23,10 @@ You want to try a new embedding model. Re-creating the collection is the blunt w
 
 The step people trip on is 3: *adding a named vector does not vectorize existing objects*, and re-saving an unchanged object does not either, unless you switch off Weaviate's re-vectorization check (`REVECTORIZE_CHECK_DISABLED`) for the duration of the backfill.
 
-**Requirements:** Weaviate `v1.40+` in Docker (the `docker-compose.yml` next to this notebook), `weaviate-client>=4.24.0`, and [Ollama](https://ollama.com) on the same machine with two embedding models pulled:
+**Requirements:** Weaviate `v1.40+` in Docker, started with this recipe's [`docker-compose.yml`](https://github.com/weaviate/recipes/blob/d7ef3fb33532f32336bd6c35108f016f0d6184c7/weaviate-features/add-named-vector/docker-compose.yml), which mounts the [`overrides`](https://github.com/weaviate/recipes/tree/d7ef3fb33532f32336bd6c35108f016f0d6184c7/weaviate-features/add-named-vector/overrides) folder, `weaviate-client>=4.24.0`, and [Ollama](https://ollama.com) on the same machine with two embedding models pulled:
 
 ```bash
-docker compose up -d
+docker compose up -d   # in this recipe's folder
 ollama pull all-minilm          # the "current" model, 384 dimensions
 ollama pull nomic-embed-text    # the candidate, 768 dimensions
 ```
@@ -34,7 +34,7 @@ ollama pull nomic-embed-text    # the candidate, 768 dimensions
 No API keys are needed. Because it talks to a local Docker and Ollama, run it on your machine rather than in Colab.
 
 ```python
-%pip install -q "weaviate-client>=4.24.0" pandas pyarrow huggingface_hub numpy
+%pip install -q "weaviate-client>=4.24.0,<5" pandas pyarrow huggingface_hub numpy
 ```
 
 ```python
@@ -355,16 +355,16 @@ MRR@10      0.738  0.777  0.039
 Recall@10 per question: 'nomic' wins 20, 'minilm' wins 6, ties 274
 ```
 
-These numbers come from your data and your questions, on the collection you already run, which is the point of keeping both vectors side by side. (Absolute values are flattered by the reduced corpus; the comparison between the two models is what matters.)
+These numbers come from your data and your questions, on the collection you already run, which is the point of keeping both vectors side by side. (The reduced corpus flatters the absolute values. The comparison between the two models is what matters.)
 
 ## 5. Drop the first vector
 
-Once the candidate has won, point your queries at it (`target_vector=NEW_NAME`) and drop the old vector's index. The drop is asynchronous and irreversible: it removes the index and the stored embeddings of that vector from every object, and frees their disk space. See the [Drop a Vector Index](https://github.com/weaviate/recipes/tree/931dbe657a8c328ea664541b1d5c60f1b95e78b5/weaviate-features/drop-vector-index) recipe for the disk numbers.
+Once the candidate has won, point your queries at it (`target_vector=NEW_NAME`) and drop the old vector's index. The drop is asynchronous and irreversible: it removes the index and the stored embeddings of that vector from every object, and frees their disk space. See the [Drop a Vector Index](https://github.com/weaviate/recipes/tree/d7ef3fb33532f32336bd6c35108f016f0d6184c7/weaviate-features/drop-vector-index) recipe for the disk numbers.
 
 ```python
 collection.config.delete_vector_index(OLD_NAME)
 
-# The drop runs as a background task; wait until no object holds the old vector.
+# The drop runs as a background task. Wait until no object holds the old vector.
 start = time.time()
 while coverage().get(OLD_NAME, 0) > 0:
     time.sleep(2)
@@ -454,6 +454,10 @@ if pending:
 An object is absent between its delete and its insert, and it comes back with a new creation time. Check `errors` on every insert, and take a backup first on data you cannot re-create.
 
 Once the new vector exists, new objects and objects whose source properties change get it automatically, so writes that arrive during a backfill are covered.
+
+## Clean up
+
+Delete the collection and close the client.
 
 ```python
 client.collections.delete(COLLECTION)

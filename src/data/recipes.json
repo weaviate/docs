@@ -11,9 +11,10 @@
     ],
     "verify": "manual",
     "notebook": "query-agent/query-agent-get-started.ipynb",
-    "github_url": "https://github.com/weaviate/recipes/blob/519c9de1b18300a20a3c079bbd3daa42a1011b6f/query-agent/query-agent-get-started.ipynb",
-    "colab_url": "https://colab.research.google.com/github/weaviate/recipes/blob/519c9de1b18300a20a3c079bbd3daa42a1011b6f/query-agent/query-agent-get-started.ipynb",
-    "source_sha": "519c9de1b18300a20a3c079bbd3daa42a1011b6f",
+    "colab": true,
+    "github_url": "https://github.com/weaviate/recipes/blob/d7ef3fb33532f32336bd6c35108f016f0d6184c7/query-agent/query-agent-get-started.ipynb",
+    "colab_url": "https://colab.research.google.com/github/weaviate/recipes/blob/d7ef3fb33532f32336bd6c35108f016f0d6184c7/query-agent/query-agent-get-started.ipynb",
+    "source_sha": "d7ef3fb33532f32336bd6c35108f016f0d6184c7",
     "tested": null
   },
   {
@@ -27,9 +28,10 @@
     ],
     "verify": "ci",
     "notebook": "weaviate-features/multi-tenancy/multi-tenancy-automatic-tenant-creation.ipynb",
-    "github_url": "https://github.com/weaviate/recipes/blob/b3a96841fdc622a2db7badebfd2467c2bfc2d212/weaviate-features/multi-tenancy/multi-tenancy-automatic-tenant-creation.ipynb",
-    "colab_url": "https://colab.research.google.com/github/weaviate/recipes/blob/b3a96841fdc622a2db7badebfd2467c2bfc2d212/weaviate-features/multi-tenancy/multi-tenancy-automatic-tenant-creation.ipynb",
-    "source_sha": "b3a96841fdc622a2db7badebfd2467c2bfc2d212",
+    "colab": true,
+    "github_url": "https://github.com/weaviate/recipes/blob/d7ef3fb33532f32336bd6c35108f016f0d6184c7/weaviate-features/multi-tenancy/multi-tenancy-automatic-tenant-creation.ipynb",
+    "colab_url": "https://colab.research.google.com/github/weaviate/recipes/blob/d7ef3fb33532f32336bd6c35108f016f0d6184c7/weaviate-features/multi-tenancy/multi-tenancy-automatic-tenant-creation.ipynb",
+    "source_sha": "d7ef3fb33532f32336bd6c35108f016f0d6184c7",
     "tested": null
   },
   {
@@ -45,9 +47,10 @@
     ],
     "verify": "ci",
     "notebook": "weaviate-features/filter-strategies/filter-strategies.ipynb",
-    "github_url": "https://github.com/weaviate/recipes/blob/b3a96841fdc622a2db7badebfd2467c2bfc2d212/weaviate-features/filter-strategies/filter-strategies.ipynb",
-    "colab_url": "https://colab.research.google.com/github/weaviate/recipes/blob/b3a96841fdc622a2db7badebfd2467c2bfc2d212/weaviate-features/filter-strategies/filter-strategies.ipynb",
-    "source_sha": "b3a96841fdc622a2db7badebfd2467c2bfc2d212",
+    "colab": true,
+    "github_url": "https://github.com/weaviate/recipes/blob/d7ef3fb33532f32336bd6c35108f016f0d6184c7/weaviate-features/filter-strategies/filter-strategies.ipynb",
+    "colab_url": "https://colab.research.google.com/github/weaviate/recipes/blob/d7ef3fb33532f32336bd6c35108f016f0d6184c7/weaviate-features/filter-strategies/filter-strategies.ipynb",
+    "source_sha": "d7ef3fb33532f32336bd6c35108f016f0d6184c7",
     "tested": null
   },
   {
@@ -63,9 +66,10 @@
     ],
     "verify": "manual",
     "notebook": "weaviate-features/model-providers/transformers/hybrid_search_transformers.ipynb",
-    "github_url": "https://github.com/weaviate/recipes/blob/b3a96841fdc622a2db7badebfd2467c2bfc2d212/weaviate-features/model-providers/transformers/hybrid_search_transformers.ipynb",
-    "colab_url": "https://colab.research.google.com/github/weaviate/recipes/blob/b3a96841fdc622a2db7badebfd2467c2bfc2d212/weaviate-features/model-providers/transformers/hybrid_search_transformers.ipynb",
-    "source_sha": "b3a96841fdc622a2db7badebfd2467c2bfc2d212",
+    "colab": false,
+    "github_url": "https://github.com/weaviate/recipes/blob/d7ef3fb33532f32336bd6c35108f016f0d6184c7/weaviate-features/model-providers/transformers/hybrid_search_transformers.ipynb",
+    "colab_url": "https://colab.research.google.com/github/weaviate/recipes/blob/d7ef3fb33532f32336bd6c35108f016f0d6184c7/weaviate-features/model-providers/transformers/hybrid_search_transformers.ipynb",
+    "source_sha": "d7ef3fb33532f32336bd6c35108f016f0d6184c7",
     "tested": null
   },
   {
@@ -81,9 +85,10 @@
     ],
     "verify": "manual",
     "notebook": "weaviate-features/multi-vector/multi-vector-colipali-rag.ipynb",
-    "github_url": "https://github.com/weaviate/recipes/blob/5864466cc7de1606a74c32431fa31c804448b125/weaviate-features/multi-vector/multi-vector-colipali-rag.ipynb",
-    "colab_url": "https://colab.research.google.com/github/weaviate/recipes/blob/5864466cc7de1606a74c32431fa31c804448b125/weaviate-features/multi-vector/multi-vector-colipali-rag.ipynb",
-    "source_sha": "5864466cc7de1606a74c32431fa31c804448b125",
+    "colab": true,
+    "github_url": "https://github.com/weaviate/recipes/blob/d7ef3fb33532f32336bd6c35108f016f0d6184c7/weaviate-features/multi-vector/multi-vector-colipali-rag.ipynb",
+    "colab_url": "https://colab.research.google.com/github/weaviate/recipes/blob/d7ef3fb33532f32336bd6c35108f016f0d6184c7/weaviate-features/multi-vector/multi-vector-colipali-rag.ipynb",
+    "source_sha": "d7ef3fb33532f32336bd6c35108f016f0d6184c7",
     "tested": null
   },
   {
@@ -99,9 +104,10 @@
     ],
     "verify": "manual",
     "notebook": "weaviate-features/model-providers/anthropic/rag_with_citations_anthropic_claude-3-5-sonnet.ipynb",
-    "github_url": "https://github.com/weaviate/recipes/blob/519c9de1b18300a20a3c079bbd3daa42a1011b6f/weaviate-features/model-providers/anthropic/rag_with_citations_anthropic_claude-3-5-sonnet.ipynb",
-    "colab_url": "https://colab.research.google.com/github/weaviate/recipes/blob/519c9de1b18300a20a3c079bbd3daa42a1011b6f/weaviate-features/model-providers/anthropic/rag_with_citations_anthropic_claude-3-5-sonnet.ipynb",
-    "source_sha": "519c9de1b18300a20a3c079bbd3daa42a1011b6f",
+    "colab": true,
+    "github_url": "https://github.com/weaviate/recipes/blob/d7ef3fb33532f32336bd6c35108f016f0d6184c7/weaviate-features/model-providers/anthropic/rag_with_citations_anthropic_claude-3-5-sonnet.ipynb",
+    "colab_url": "https://colab.research.google.com/github/weaviate/recipes/blob/d7ef3fb33532f32336bd6c35108f016f0d6184c7/weaviate-features/model-providers/anthropic/rag_with_citations_anthropic_claude-3-5-sonnet.ipynb",
+    "source_sha": "d7ef3fb33532f32336bd6c35108f016f0d6184c7",
     "tested": null
   },
   {
@@ -116,9 +122,10 @@
     ],
     "verify": "ci",
     "notebook": "weaviate-features/rbac/simple-rbac.ipynb",
-    "github_url": "https://github.com/weaviate/recipes/blob/b3a96841fdc622a2db7badebfd2467c2bfc2d212/weaviate-features/rbac/simple-rbac.ipynb",
-    "colab_url": "https://colab.research.google.com/github/weaviate/recipes/blob/b3a96841fdc622a2db7badebfd2467c2bfc2d212/weaviate-features/rbac/simple-rbac.ipynb",
-    "source_sha": "b3a96841fdc622a2db7badebfd2467c2bfc2d212",
+    "colab": false,
+    "github_url": "https://github.com/weaviate/recipes/blob/d7ef3fb33532f32336bd6c35108f016f0d6184c7/weaviate-features/rbac/simple-rbac.ipynb",
+    "colab_url": "https://colab.research.google.com/github/weaviate/recipes/blob/d7ef3fb33532f32336bd6c35108f016f0d6184c7/weaviate-features/rbac/simple-rbac.ipynb",
+    "source_sha": "d7ef3fb33532f32336bd6c35108f016f0d6184c7",
     "tested": null
   },
   {
@@ -134,9 +141,10 @@
     ],
     "verify": "ci",
     "notebook": "weaviate-features/quantization/rotational-quantization-rq4.ipynb",
-    "github_url": "https://github.com/weaviate/recipes/blob/b3a96841fdc622a2db7badebfd2467c2bfc2d212/weaviate-features/quantization/rotational-quantization-rq4.ipynb",
-    "colab_url": "https://colab.research.google.com/github/weaviate/recipes/blob/b3a96841fdc622a2db7badebfd2467c2bfc2d212/weaviate-features/quantization/rotational-quantization-rq4.ipynb",
-    "source_sha": "b3a96841fdc622a2db7badebfd2467c2bfc2d212",
+    "colab": true,
+    "github_url": "https://github.com/weaviate/recipes/blob/d7ef3fb33532f32336bd6c35108f016f0d6184c7/weaviate-features/quantization/rotational-quantization-rq4.ipynb",
+    "colab_url": "https://colab.research.google.com/github/weaviate/recipes/blob/d7ef3fb33532f32336bd6c35108f016f0d6184c7/weaviate-features/quantization/rotational-quantization-rq4.ipynb",
+    "source_sha": "d7ef3fb33532f32336bd6c35108f016f0d6184c7",
     "tested": null
   },
   {
@@ -151,9 +159,10 @@
     ],
     "verify": "ci",
     "notebook": "weaviate-features/batch/server-side-batching/server_side_batching.ipynb",
-    "github_url": "https://github.com/weaviate/recipes/blob/b3a96841fdc622a2db7badebfd2467c2bfc2d212/weaviate-features/batch/server-side-batching/server_side_batching.ipynb",
-    "colab_url": "https://colab.research.google.com/github/weaviate/recipes/blob/b3a96841fdc622a2db7badebfd2467c2bfc2d212/weaviate-features/batch/server-side-batching/server_side_batching.ipynb",
-    "source_sha": "b3a96841fdc622a2db7badebfd2467c2bfc2d212",
+    "colab": false,
+    "github_url": "https://github.com/weaviate/recipes/blob/d7ef3fb33532f32336bd6c35108f016f0d6184c7/weaviate-features/batch/server-side-batching/server_side_batching.ipynb",
+    "colab_url": "https://colab.research.google.com/github/weaviate/recipes/blob/d7ef3fb33532f32336bd6c35108f016f0d6184c7/weaviate-features/batch/server-side-batching/server_side_batching.ipynb",
+    "source_sha": "d7ef3fb33532f32336bd6c35108f016f0d6184c7",
     "tested": null
   },
   {
@@ -169,9 +178,10 @@
     ],
     "verify": "manual",
     "notebook": "weaviate-features/add-named-vector/add-named-vector.ipynb",
-    "github_url": "https://github.com/weaviate/recipes/blob/931dbe657a8c328ea664541b1d5c60f1b95e78b5/weaviate-features/add-named-vector/add-named-vector.ipynb",
-    "colab_url": "https://colab.research.google.com/github/weaviate/recipes/blob/931dbe657a8c328ea664541b1d5c60f1b95e78b5/weaviate-features/add-named-vector/add-named-vector.ipynb",
-    "source_sha": "931dbe657a8c328ea664541b1d5c60f1b95e78b5",
+    "colab": false,
+    "github_url": "https://github.com/weaviate/recipes/blob/d7ef3fb33532f32336bd6c35108f016f0d6184c7/weaviate-features/add-named-vector/add-named-vector.ipynb",
+    "colab_url": "https://colab.research.google.com/github/weaviate/recipes/blob/d7ef3fb33532f32336bd6c35108f016f0d6184c7/weaviate-features/add-named-vector/add-named-vector.ipynb",
+    "source_sha": "d7ef3fb33532f32336bd6c35108f016f0d6184c7",
     "tested": null
   },
   {
@@ -186,9 +196,10 @@
     ],
     "verify": "ci",
     "notebook": "weaviate-features/ttl/time-to-live.ipynb",
-    "github_url": "https://github.com/weaviate/recipes/blob/b3a96841fdc622a2db7badebfd2467c2bfc2d212/weaviate-features/ttl/time-to-live.ipynb",
-    "colab_url": "https://colab.research.google.com/github/weaviate/recipes/blob/b3a96841fdc622a2db7badebfd2467c2bfc2d212/weaviate-features/ttl/time-to-live.ipynb",
-    "source_sha": "b3a96841fdc622a2db7badebfd2467c2bfc2d212",
+    "colab": false,
+    "github_url": "https://github.com/weaviate/recipes/blob/d7ef3fb33532f32336bd6c35108f016f0d6184c7/weaviate-features/ttl/time-to-live.ipynb",
+    "colab_url": "https://colab.research.google.com/github/weaviate/recipes/blob/d7ef3fb33532f32336bd6c35108f016f0d6184c7/weaviate-features/ttl/time-to-live.ipynb",
+    "source_sha": "d7ef3fb33532f32336bd6c35108f016f0d6184c7",
     "tested": null
   },
   {
@@ -204,9 +215,10 @@
     ],
     "verify": "manual",
     "notebook": "weaviate-features/model-providers/weaviate/weaviate_embeddings_service.ipynb",
-    "github_url": "https://github.com/weaviate/recipes/blob/b3a96841fdc622a2db7badebfd2467c2bfc2d212/weaviate-features/model-providers/weaviate/weaviate_embeddings_service.ipynb",
-    "colab_url": "https://colab.research.google.com/github/weaviate/recipes/blob/b3a96841fdc622a2db7badebfd2467c2bfc2d212/weaviate-features/model-providers/weaviate/weaviate_embeddings_service.ipynb",
-    "source_sha": "b3a96841fdc622a2db7badebfd2467c2bfc2d212",
+    "colab": true,
+    "github_url": "https://github.com/weaviate/recipes/blob/d7ef3fb33532f32336bd6c35108f016f0d6184c7/weaviate-features/model-providers/weaviate/weaviate_embeddings_service.ipynb",
+    "colab_url": "https://colab.research.google.com/github/weaviate/recipes/blob/d7ef3fb33532f32336bd6c35108f016f0d6184c7/weaviate-features/model-providers/weaviate/weaviate_embeddings_service.ipynb",
+    "source_sha": "d7ef3fb33532f32336bd6c35108f016f0d6184c7",
     "tested": null
   }
 ]

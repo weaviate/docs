@@ -29,10 +29,10 @@ function testedDate(date) {
   ) : null;
 }
 
-// ci + tested:     "Tested in CI with Weaviate X and the Python client Y on DATE"
-// manual + tested: "Checked by hand with Weaviate X on DATE"
-// tested null:     "Not tested yet"
+// Only recipes that run in CI get a tested value, from a later sync. Other
+// recipes show no banner. A CI recipe with no value yet shows "Not tested yet".
 function testedState(recipe) {
+  if (recipe.verify !== "ci") return null;
   const tested = recipe.tested;
   if (!tested) {
     return { kind: "untested", text: "Not tested yet" };
@@ -41,25 +41,14 @@ function testedState(recipe) {
   const client = known(tested.client);
   const date = known(tested.date);
 
-  if (recipe.verify === "ci") {
-    const parts = [];
-    if (weaviate) parts.push(`Weaviate ${weaviate}`);
-    if (client) parts.push(`the Python client ${client}`);
-    return {
-      kind: "ci",
-      text: (
-        <>
-          Tested in CI{parts.length ? ` with ${parts.join(" and ")}` : ""}
-          {testedDate(date)}
-        </>
-      ),
-    };
-  }
+  const parts = [];
+  if (weaviate) parts.push(`Weaviate ${weaviate}`);
+  if (client) parts.push(`the Python client ${client}`);
   return {
-    kind: "manual",
+    kind: "ci",
     text: (
       <>
-        Checked by hand{weaviate ? ` with Weaviate ${weaviate}` : ""}
+        Tested in CI{parts.length ? ` with ${parts.join(" and ")}` : ""}
         {testedDate(date)}
       </>
     ),
@@ -84,38 +73,48 @@ export default function RecipeHeader({ slug, section = "weaviate" }) {
 
   const state = testedState(recipe);
   const landing = LANDINGS[recipe.section] || LANDINGS.weaviate;
+  // Recipes that need a local Docker Compose stack have `colab: false`.
+  // A missing field means the recipe runs in Colab.
+  const showColab = recipe.colab !== false && Boolean(recipe.colab_url);
+  const githubClass = showColab
+    ? "button button--secondary button--outline button--sm"
+    : "button button--primary button--sm";
 
   return (
     <div className={styles.header}>
       <div className={styles.buttons}>
-        {recipe.colab_url && (
+        {showColab && (
           <a
             className="button button--primary button--sm"
             href={recipe.colab_url}
             target="_blank"
             rel="noopener noreferrer"
+            aria-label="Open in Colab (opens in new tab)"
           >
             Open in Colab
           </a>
         )}
         {recipe.github_url && (
           <a
-            className="button button--secondary button--outline button--sm"
+            className={githubClass}
             href={recipe.github_url}
             target="_blank"
             rel="noopener noreferrer"
+            aria-label="View on GitHub (opens in new tab)"
           >
             View on GitHub
           </a>
         )}
       </div>
-      {/* A div, not a p: the site rule `.docs-doc-page p` resets padding-left. */}
-      <div
-        className={`${styles.banner} ${styles[state.kind]}`}
-        data-verify-state={state.kind}
-      >
-        {state.text}
-      </div>
+      {state && (
+        // A div, not a p: the site rule `.docs-doc-page p` resets padding-left.
+        <div
+          className={`${styles.banner} ${styles[state.kind]}`}
+          data-verify-state={state.kind}
+        >
+          {state.text}
+        </div>
+      )}
       <p className={styles.landing}>
         See all <Link to={landing.to}>{landing.label}</Link>.
       </p>

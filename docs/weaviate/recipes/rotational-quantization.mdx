@@ -7,13 +7,13 @@ custom_edit_url: "https://github.com/weaviate/recipes/blob/main/weaviate-feature
 keywords: ["Quantization", "RQ", "Compression"]
 ---
 
-{/* Generated from weaviate/recipes@b3a96841fdc622a2db7badebfd2467c2bfc2d212 weaviate-features/quantization/rotational-quantization-rq4.ipynb. Do not edit here: edit the notebook. */}
+{/* Generated from weaviate/recipes@d7ef3fb33532f32336bd6c35108f016f0d6184c7 weaviate-features/quantization/rotational-quantization-rq4.ipynb. Do not edit here: edit the notebook. */}
 
 import RecipeHeader from '@site/src/components/RecipeHeader';
 
 <RecipeHeader slug="rotational-quantization" section="weaviate" />
 
-*Weaviate version `1.41` or later · Weaviate Python client `4.25.0` · Cohere `embed-multilingual-v3.0` vectors — by Duda Nogueira ([Weaviate](https://weaviate.io))*
+*Weaviate version `1.41` or later · Weaviate Python client `4.25.0` · Cohere `embed-multilingual-v3.0` vectors · By Duda Nogueira ([Weaviate](https://weaviate.io))*
 
 [Rotational Quantization (RQ)](https://docs.weaviate.io/weaviate/configuration/compression/rq-compression) compresses each vector so the vector index needs far less memory. Plain RQ needs no training step and works with any embedding model.
 
@@ -24,12 +24,12 @@ import RecipeHeader from '@site/src/components/RecipeHeader';
 | RQ, 4 bits | 528 | ~7.8× |
 | RQ, 4 bits, **centered** (new in v1.40) | 528 | ~7.8× |
 
-**Centering** improves 4-bit RQ at no extra space: Weaviate fits the mean of your vectors, encodes each vector relative to that mean, and stores the two largest coordinates of each vector exactly. This helps most when embeddings all point in roughly the same direction, which is common for text embedding models.
+**Centering** improves 4-bit RQ at no extra space: Weaviate fits the mean of your vectors and encodes each vector relative to that mean. It also takes the two largest coordinates of each rotated vector out of the 4-bit codes and stores their positions with an 8-bit correction each, so the other coordinates get a narrower range and finer resolution. This helps most when embeddings all point in roughly the same direction, which is common for text embedding models.
 
 In this recipe we compress 49,500 real Cohere embeddings four ways and measure recall against exact search. Then we look at two additions from **v1.41**: `rescore_factor`, which controls how many candidates are rescored, and centering for 1-bit RQ.
 
 ```python
-!pip install -Uq "weaviate-client>=4.25.0" huggingface_hub pyarrow matplotlib
+!pip install -Uq "weaviate-client>=4.25.0,<5" huggingface_hub pyarrow matplotlib
 ```
 
 ## 1. Load pre-vectorized data
@@ -333,6 +333,10 @@ RQ4Centered             528        0.9616             0.9958
 - **Not for multi-vector indexes.**
 
 Learn more about [RQ in the Weaviate docs](https://docs.weaviate.io/weaviate/configuration/compression/rq-compression).
+
+## Clean up
+
+Close the client, which also stops Embedded Weaviate.
 
 ```python
 client.close()

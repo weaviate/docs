@@ -7,21 +7,21 @@ custom_edit_url: "https://github.com/weaviate/recipes/blob/main/weaviate-feature
 keywords: ["Batch import", "Ingestion"]
 ---
 
-{/* Generated from weaviate/recipes@b3a96841fdc622a2db7badebfd2467c2bfc2d212 weaviate-features/batch/server-side-batching/server_side_batching.ipynb. Do not edit here: edit the notebook. */}
+{/* Generated from weaviate/recipes@d7ef3fb33532f32336bd6c35108f016f0d6184c7 weaviate-features/batch/server-side-batching/server_side_batching.ipynb. Do not edit here: edit the notebook. */}
 
 import RecipeHeader from '@site/src/components/RecipeHeader';
 
 <RecipeHeader slug="server-side-batching" section="weaviate" />
 
-Bulk imports into Weaviate have always been a balancing act. Send batches that are too small and you waste round trips; send batches that are too large and you risk timeouts, memory pressure, or overwhelming a vectorizer. Historically you tuned `batch_size` by hand, per dataset, per cluster.
+Bulk imports into Weaviate have always been a balancing act. Send batches that are too small and you waste round trips. Send batches that are too large and you risk timeouts, memory pressure, or overwhelming a vectorizer. Historically you tuned `batch_size` by hand, per dataset, per cluster.
 
 **Server-side batching (SSB)** moves that decision to where the information actually lives: the server. The client streams objects, and Weaviate tells it how fast to send them, adjusting continuously based on real load. There is no batch size to tune.
 
 This recipe covers:
 
-1. `collection.data.ingest()` with an in-memory list — the one-liner
-2. `collection.data.ingest()` with a generator — streaming a large file without loading it into memory
-3. `collection.batch.stream()` — the context manager, for per-object control and error monitoring
+1. `collection.data.ingest()` with an in-memory list, in one line
+2. `collection.data.ingest()` with a generator, to stream a large file without loading it into memory
+3. `collection.batch.stream()`, the context manager, for per-object control and error monitoring
 4. How errors surface in each style
 5. An honest comparison against client-side batching, and when each one is the right call
 
@@ -29,12 +29,12 @@ This recipe covers:
 
 | | Minimum |
 |---|---|
-| Weaviate | `v1.36` (this recipe's outputs were captured on `v1.39.4`) |
+| Weaviate | `v1.36` (this recipe's outputs were captured on `v1.41.3`) |
 | `weaviate-client` (Python) | `v4.20.0` |
 
-Server-side batching rides on the gRPC API, which current clients enable automatically — there is nothing extra to configure.
+Server-side batching rides on the gRPC API, which current clients enable automatically. There is nothing extra to configure.
 
-> Server-side batching is also available in the TypeScript, Java and C# clients. The Go client does not support it; use manual batching there.
+> Server-side batching is also available in the TypeScript, Go (v6), Java and C# clients. The Go v5 client does not support it, so use manual batching there.
 
 ## Setup
 
@@ -44,10 +44,10 @@ This recipe talks to a **local Weaviate** and supplies its own vectors, so it ne
 docker run -p 8080:8080 -p 50051:50051 cr.weaviate.io/semitechnologies/weaviate:1.41.3
 ```
 
-Everything below works unchanged against Weaviate Cloud or any other `1.36+` deployment — swap the `connect_to_local()` call for `connect_to_weaviate_cloud()`.
+Everything below works unchanged against Weaviate Cloud or any other `1.36+` deployment. Swap the `connect_to_local()` call for `connect_to_weaviate_cloud()`.
 
 ```python
-%pip install -q -U "weaviate-client>=4.20.0"
+%pip install -q -U "weaviate-client>=4.20.0,<5"
 ```
 
 ```python
@@ -73,7 +73,7 @@ Server-side batching is available.
 
 ## The data
 
-We use the 1,000-product sample dataset from this repo. To keep the recipe dependency-free and focused on *batching* rather than on any particular embedding provider, we compute vectors ourselves with a tiny hashing embedder — roughly a bag-of-words projected into a fixed-size vector.
+We use the 1,000-product sample dataset from this repo. To keep the recipe dependency-free and focused on *batching* rather than on any particular embedding provider, we compute vectors ourselves with a tiny hashing embedder. It is roughly a bag-of-words projected into a fixed-size vector.
 
 It is not a semantic model, but it is deterministic, instant, and good enough that search results at the end are recognisably relevant. In a real import you would configure a vectorizer on the collection and skip this entirely.
 
@@ -132,7 +132,7 @@ norm             : 1.000
 
 ## Create the collection
 
-`Configure.Vectors.self_provided()` tells Weaviate that we will supply vectors with each object. Swap in `Configure.Vectors.text2vec_weaviate()` (or any other provider) and every import below works identically — you simply stop passing `vector=`.
+`Configure.Vectors.self_provided()` tells Weaviate that we will supply vectors with each object. Swap in `Configure.Vectors.text2vec_weaviate()` (or any other provider) and every import below works the same way. You only stop passing `vector=`.
 
 ```python
 from weaviate.classes.config import Configure, DataType, Property
@@ -256,14 +256,14 @@ errors   : 0
 in Weaviate: 20,000
 ```
 
-## 3. `batch.stream()` — the context manager
+## 3. `batch.stream()`, the context manager
 
 If you're coming from `batch.fixed_size()` or `batch.dynamic()`, this will look familiar. `batch.stream()` is the same context-manager shape, but the send rate is dictated by the server rather than by a `batch_size` you picked.
 
 It gives you two things `ingest()` doesn't:
 
-- **`batch.number_errors`** — a running error count you can inspect mid-import, so a broken dataset doesn't have to run to completion before you find out.
-- **`concurrency`** — how many batch requests are in flight at once (default `1`). Worth raising when the client is waiting on network latency rather than on the server.
+- **`batch.number_errors`**: a running error count you can inspect mid-import, so a broken dataset doesn't have to run to completion before you find out.
+- **`concurrency`**: how many batch requests are in flight at once (default `1`). Worth raising when the client is waiting on network latency rather than on the server.
 
 The final batch is flushed automatically when the block exits.
 
@@ -295,7 +295,7 @@ in Weaviate: 20,000
 
 ## Errors
 
-Server-side batching never raises on a bad object — a single malformed row shouldn't abort a ten-hour import. Failures are collected and handed back instead, and where you read them depends on the entry point:
+Server-side batching never raises on a bad object, because a single malformed row shouldn't abort a ten-hour import. Failures are collected and handed back instead, and where you read them depends on the entry point:
 
 - `data.ingest()` → the returned `BatchObjectReturn.errors`, a dict keyed by the object's index in your input
 - `batch.stream()` → `collection.batch.failed_objects` after the block exits
@@ -388,13 +388,13 @@ data.ingest(list)            3.18s   20,000 objects
 
 ### Reading those numbers honestly
 
-Against an idle local instance with pre-computed vectors, all six land in roughly the same band — and a hand-picked `fixed_size` may well come out on top. That is the expected result, and it's worth being clear about why: on localhost there is no network latency to hide and no vectorizer applying backpressure, so there is very little for the server to adapt *to*. A fixed batch size tuned for exactly these conditions is hard to beat in exactly these conditions.
+Against an idle local instance with pre-computed vectors, all six land in roughly the same band, and a hand-picked `fixed_size` may well come out on top. That is the expected result, and it's worth being clear about why: on localhost there is no network latency to hide and no vectorizer applying backpressure, so there is very little for the server to adapt *to*. A fixed batch size tuned for exactly these conditions is hard to beat in exactly these conditions.
 
 The case for server-side batching is what happens when conditions stop being ideal:
 
 - **The server sets the rate.** When a vectorizer is inline, or the node is compacting, or another tenant is hammering the same cluster, the server throttles the stream instead of accepting work it can't keep up with. A fixed batch size doesn't know any of that happened.
 - **Nothing to tune.** `batch_size=1000` being the winner here says nothing about the next dataset, object shape, or cluster. That tuning pass just stops existing.
-- **Load-shedding beats timeouts.** Backpressure degrades gracefully; oversized batches against a busy server fail hard.
+- **Load-shedding beats timeouts.** Backpressure degrades gracefully. Oversized batches against a busy server fail hard.
 - **No payload ceiling.** Unlike `insert_many()`, `ingest()` splits the work for you, so a large input can't blow the maximum request size.
 
 Put bluntly: you adopt SSB to stop thinking about batch sizes and to stay well-behaved under real load, not to win a benchmark on an idle laptop.
@@ -430,9 +430,9 @@ Women's Vasque Talus Trek Waterproof Hiking Boots
 | A large file, stream or cursor | `collection.data.ingest(generator)` |
 | You need mid-import error checks, references, or tuned concurrency | `with collection.batch.stream() as batch:` |
 | A handful of objects, one request, and you want it to fail loudly | `collection.data.insert_many(objects)` |
-| Weaviate `< 1.36`, or the Go client | `collection.batch.fixed_size(...)` |
+| Weaviate `< 1.36`, or the Go v5 client | `collection.batch.fixed_size(...)` |
 
-## Cleanup
+## Clean up
 
 ```python
 for name in ["SsbProducts", "SsbStream", "SsbContext", "SsbErrors", "SsbBenchmark"]:
