@@ -7,7 +7,7 @@ custom_edit_url: "https://github.com/weaviate/recipes/blob/main/weaviate-feature
 keywords: ["Multi-vector", "ColPali", "RAG"]
 ---
 
-{/* Generated from weaviate/recipes@479ba01ef918402d4ac2c3f1d6b47fbf9aa890c3 weaviate-features/multi-vector/multi-vector-colipali-rag.ipynb. Do not edit here: edit the notebook. */}
+{/* Generated from weaviate/recipes@9e5e39bdff479f2b9644598bbd6e5d5b33f61015 weaviate-features/multi-vector/multi-vector-colipali-rag.ipynb. Do not edit here: edit the notebook. */}
 
 import RecipeHeader from '@site/src/components/RecipeHeader';
 
@@ -208,16 +208,12 @@ The page becomes 755 vectors and the first query 20 vectors, each with 128 dimen
 
 ## Connect to Weaviate
 
-Connect to your Weaviate Cloud database. This step reads the credentials from environment variables. In Colab, uncomment the two `userdata` lines to read them from Colab secrets instead. To use Embedded Weaviate or a local Docker instance, comment out the Weaviate Cloud lines and uncomment the option you want.
+Connect to your Weaviate Cloud database. This step reads the credentials from Colab secrets in Colab and from environment variables elsewhere. To use Embedded Weaviate or a local Docker instance, comment out the Weaviate Cloud lines and uncomment the option you want.
 
 ```python
-# Option 1: Weaviate Cloud
-WCD_URL = os.environ["WEAVIATE_URL"]
-WCD_AUTH_KEY = os.environ["WEAVIATE_API_KEY"]
-
-# Uncomment if you are working in a Google Colab environment
-#WCD_URL = userdata.get("WEAVIATE_URL")
-#WCD_AUTH_KEY = userdata.get("WEAVIATE_API_KEY")
+# Option 1: Weaviate Cloud. Reads Colab secrets in Colab, environment variables elsewhere
+WCD_URL = userdata.get("WEAVIATE_URL") if userdata else os.environ["WEAVIATE_URL"]
+WCD_AUTH_KEY = userdata.get("WEAVIATE_API_KEY") if userdata else os.environ["WEAVIATE_API_KEY"]
 
 # Weaviate Cloud Deployment
 client = weaviate.connect_to_weaviate_cloud(

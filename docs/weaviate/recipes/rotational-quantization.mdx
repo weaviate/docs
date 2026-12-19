@@ -7,7 +7,7 @@ custom_edit_url: "https://github.com/weaviate/recipes/blob/main/weaviate-feature
 keywords: ["Quantization", "RQ", "Compression"]
 ---
 
-{/* Generated from weaviate/recipes@479ba01ef918402d4ac2c3f1d6b47fbf9aa890c3 weaviate-features/quantization/rotational-quantization-rq4.ipynb. Do not edit here: edit the notebook. */}
+{/* Generated from weaviate/recipes@9e5e39bdff479f2b9644598bbd6e5d5b33f61015 weaviate-features/quantization/rotational-quantization-rq4.ipynb. Do not edit here: edit the notebook. */}
 
 import RecipeHeader from '@site/src/components/RecipeHeader';
 
@@ -343,7 +343,7 @@ With rescoring on, which is the default, every 8-bit and 4-bit setting stays wit
 - **Rescoring is tunable.** `rescore_limit` and `rescore_factor` (v1.41) work for PQ, SQ, BQ and RQ, and you can change both on an existing collection.
 - **Immutable.** You can't turn centering on or off on an existing index.
 - **No downgrade.** Weaviate versions before 1.39.3 do not support a centered 4-bit index, and versions before 1.41 do not support a centered 1-bit one.
-- **Not for multi-vector indexes** without MUVERA.
+- **Multi-vector indexes need MUVERA for centering.** RQ without centering works on them with or without MUVERA.
 
 ## Clean up
 
