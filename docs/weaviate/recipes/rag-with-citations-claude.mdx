@@ -7,7 +7,7 @@ custom_edit_url: "https://github.com/weaviate/recipes/blob/main/weaviate-feature
 keywords: ["RAG", "Anthropic", "Citations"]
 ---
 
-{/* Generated from weaviate/recipes@89c50b24240bfa2e0673546eb51a85314bc40815 weaviate-features/model-providers/anthropic/rag_with_citations_anthropic_claude-3-5-sonnet.ipynb. Do not edit here: edit the notebook. */}
+{/* Generated from weaviate/recipes@479ba01ef918402d4ac2c3f1d6b47fbf9aa890c3 weaviate-features/model-providers/anthropic/rag_with_citations_anthropic_claude-3-5-sonnet.ipynb. Do not edit here: edit the notebook. */}
 
 import RecipeHeader from '@site/src/components/RecipeHeader';
 
@@ -18,361 +18,299 @@ RAG with citations combines Weaviate retrieval with Anthropic's [Citations API](
 ## Prerequisites
 
 - **A Weaviate Cloud database.** Create one in the [Weaviate Cloud console](https://console.weaviate.cloud/), and note its REST endpoint URL and an admin API key.
-- **Python 3.10 or later** with the `weaviate-client` package, version 4.16 or later, plus `wikipedia`, `anthropic` and `textwrap3` (the install step below takes care of them).
+- **Python 3.10 or later** with the `weaviate-client` package, version 4.16 or later, plus `wikipedia` and `anthropic` (the install step below takes care of them).
 - **An OpenAI API key** for the `text-embedding-3-large` embeddings that Weaviate creates on import and for each search query. OpenAI bills those calls.
 - **An Anthropic API key** for the call to `claude-sonnet-4-6`. Anthropic bills that call.
-- **Four environment variables**, which the recipe reads: `WCD_URL` (the REST endpoint URL), `WCD_API_KEY` (the admin API key), `OPENAI_API_KEY` and `ANTHROPIC_API_KEY`. The Anthropic client reads `ANTHROPIC_API_KEY` by itself.
+- **Four environment variables**, which the recipe reads: `WEAVIATE_URL` (the REST endpoint URL), `WEAVIATE_API_KEY` (the admin API key), `OPENAI_API_KEY` and `ANTHROPIC_API_KEY`. In Colab, store them as Colab secrets with the same names. The Anthropic client reads `ANTHROPIC_API_KEY` by itself.
 - **A local machine or Colab.**
 
 ## Set up
 
-Install the Weaviate Python client, the `wikipedia` library that fetches the pages, the Anthropic SDK and `textwrap3`, which wraps the printed answer.
+Install the Weaviate Python client, the `wikipedia` library that fetches the pages, and the Anthropic SDK.
 
 ```python
-%pip install -q "weaviate-client>=4.16,<5" wikipedia anthropic textwrap3
+%pip install -q "weaviate-client>=4.16,<5" wikipedia anthropic
+```
+
+Import the libraries. `textwrap` from the Python standard library wraps the printed answer.
+
+```python
+import os
+import textwrap
+
+import anthropic
+import weaviate
+import wikipedia
+from weaviate.classes.config import Configure, DataType, Property
+from weaviate.classes.init import Auth
+from wikipedia import WikipediaPage
+```
+
+Connect to your Weaviate Cloud database. The connection passes your OpenAI key in a header, because Weaviate calls OpenAI to create the embeddings on import and for each search query. In Colab, the cell reads the four keys from Colab secrets.
+
+```python
+try:  # Colab secrets, when running in Colab
+    from google.colab import userdata
+
+    for name in ("WEAVIATE_URL", "WEAVIATE_API_KEY", "OPENAI_API_KEY", "ANTHROPIC_API_KEY"):
+        try:
+            os.environ.setdefault(name, userdata.get(name))
+        except Exception:
+            pass
+except ImportError:
+    pass
+
+# OpenAI creates the embeddings only, Claude does the generation
+headers = {"X-OpenAI-Api-Key": os.environ["OPENAI_API_KEY"]}
+
+client = weaviate.connect_to_weaviate_cloud(
+    cluster_url=os.environ["WEAVIATE_URL"],
+    auth_credentials=Auth.api_key(os.environ["WEAVIATE_API_KEY"]),
+    headers=headers,
+)
+
+print(f"Connected: {client.is_ready()}, Weaviate {client.get_meta()['version']}")
+```
+
+```text title="Output"
+Connected: True, Weaviate 1.40.13
+```
+
+## Create the collection
+
+Create a `wikipedia` collection for the pages, with their title, content and categories. The collection uses the [OpenAI vectorizer](https://docs.weaviate.io/weaviate/model-providers/openai/embeddings) with `text-embedding-3-large` at 256 dimensions. The vectorizer only provides the embeddings for the hybrid search, so its choice does not matter for citations. The cell deletes the collection first, so you can run the recipe again.
+
+```python
+COLLECTION = "wikipedia"
+
+client.collections.delete(COLLECTION)  # no error if it does not exist
+collection = client.collections.create(
+    COLLECTION,
+    properties=[
+        Property(name="title", data_type=DataType.TEXT, description="The title of the Wikipedia page"),
+        Property(name="content", data_type=DataType.TEXT, description="The content of the Wikipedia page"),
+        Property(name="categories", data_type=DataType.TEXT_ARRAY, description="The categories of the Wikipedia page"),
+    ],
+    vector_config=Configure.Vectors.text2vec_openai(
+        model="text-embedding-3-large",
+        dimensions=256,
+    ),
+)
 ```
 
 ## Prepare the data
 
-The knowledge base is a set of Wikipedia pages. These helpers search Wikipedia for a term, take the top page, and then fetch every page it links to, so a search for "machine learning" returns that page and all the pages linked from it. Each page keeps its title, categories and its first 4,000 words, which stays under the vectorizer's token limit.
+The knowledge base is a small set of Wikipedia pages about machine learning. These helpers search Wikipedia for a term and take the top page. From the pages it links to, they keep the titles that contain the word "learning", sort them alphabetically and fetch the first `MAX_LINKED_PAGES` of them, so the dataset is the top page plus at most 40 linked pages. A link that leads to a disambiguation page or a missing page is skipped, and Wikipedia's links change over time, so the exact set of pages can differ between runs. Each page keeps its title, categories and its first 4,000 words, which stays under the vectorizer's token limit. The helpers identify the recipe to Wikipedia, as its [policy for scripts](https://foundation.wikimedia.org/wiki/Policy:Wikimedia_Foundation_User-Agent_Policy) asks, and pause between pages, so the scrape takes about two minutes. If Wikipedia still throttles a request, they retry it a few times before they stop with an error.
 
 ```python
-import wikipedia
-from wikipedia import WikipediaPage
+import time
+
+import requests
+
+MAX_LINKED_PAGES = 40  # keeps the scrape and the embedding calls small
+MAX_WORDS = 4000  # stays under the vectorizer's token limit
+PAUSE = 1  # seconds between Wikipedia pages
+ATTEMPTS = 3
+
+# Wikipedia asks scripts to name themselves and give a contact URL
+wikipedia.set_user_agent("weaviate-recipes/1.0 (https://github.com/weaviate/recipes)")
+
+
+def polite(fetch, *args):
+    # Pauses before each call and retries a throttled one, which comes back as non-JSON or a timeout
+    for attempt in range(1, ATTEMPTS + 1):
+        time.sleep(PAUSE * attempt**2)
+        try:
+            return fetch(*args)
+        except (requests.exceptions.RequestException, wikipedia.exceptions.HTTPTimeoutError) as error:
+            last_error = error
+    raise RuntimeError("Wikipedia refused or throttled the requests. Wait a minute, then run this cell again.") from last_error
+
 
 def get_page(title):
     try:
-        return WikipediaPage(title)
-    except wikipedia.exceptions.DisambiguationError as e:
-        return None
-    except wikipedia.exceptions.PageError as e:
-        return None
-    
-def get_page_contents(page):
-    words = page.content.split()
-    content = ' '.join(words[:4000]) # Stay under the vectorizer's token limit
-    return {
-        "title": page.title.replace('/', '_'),
-        "content": content,
-        "categories": page.categories
-    }
+        page = WikipediaPage(title)
+        words = page.content.split()
+        return page, {
+            "title": page.title.replace("/", "_"),
+            "content": " ".join(words[:MAX_WORDS]),
+            "categories": page.categories,
+        }
+    except (wikipedia.exceptions.DisambiguationError, wikipedia.exceptions.PageError):
+        return None, None
 
-def scrape_wikipedia_page(page_title):
-    search_results = wikipedia.search(page_title, results=1)
-    page = get_page(search_results[0])
-    data = [get_page_contents(page)]
 
-    for link in page.links:
-        page = get_page(link)
-        if page is not None:
-            data.append(get_page_contents(page))
+def scrape_wikipedia_page(search_term, keyword="learning"):
+    top_title = polite(wikipedia.search, search_term, 1)[0]
+    top_page, top_contents = polite(get_page, top_title)
+    data = [top_contents]
+
+    # Sorted and capped, so every run fetches the same links
+    links = sorted(link for link in polite(lambda: top_page.links) if keyword in link.lower())
+    for link in links[:MAX_LINKED_PAGES]:
+        _, contents = polite(get_page, link)
+        if contents is not None:
+            data.append(contents)
     return data
 ```
 
-Connect to Weaviate Cloud, create a `wikipedia` collection, then scrape the pages and insert them one by one. The collection uses the [OpenAI vectorizer](https://docs.weaviate.io/weaviate/model-providers/openai/embeddings) with `text-embedding-3-large` at 256 dimensions. The vectorizer only provides the embeddings for the hybrid search, so its choice does not matter for citations.
+Scrape the pages and add them with a [batch import](https://docs.weaviate.io/weaviate/manage-objects/import), which sends the objects in groups instead of one request per page. After the batch closes, `collection.batch.failed_objects` holds the objects that failed, and the cell prints one summary line.
 
 ```python
-import weaviate
-from weaviate.classes.init import Auth
-from weaviate.classes.config import Property, DataType, Configure
-
-import os
-client = weaviate.connect_to_weaviate_cloud(
-    cluster_url=os.getenv("WCD_URL"),
-    auth_credentials=Auth.api_key(os.environ.get("WCD_API_KEY")),
-    headers = {"X-OpenAI-Api-Key": os.getenv("OPENAI_API_KEY")} # OpenAI creates the embeddings only, Claude does the generation
-)
-
-# Delete the collection if an earlier run left it behind
-if client.collections.exists("wikipedia"):
-    client.collections.delete("wikipedia")
-
-# Create a new collection
-collection = client.collections.create(
-    "wikipedia",
-    properties=[
-        Property(name="title", data_type=DataType.TEXT, description="The title of the Wikipedia page"),
-        Property(name="content", data_type=DataType.TEXT, description="The content of the Wikipedia page"),
-        Property(name="categories", data_type=DataType.TEXT_ARRAY, description="The categories of the Wikipedia page")
-    ],
-    vector_config=Configure.Vectors.text2vec_openai(
-        model="text-embedding-3-large",
-        dimensions=256
-    )
-)
 data = scrape_wikipedia_page("machine learning")
 
-count = 0
-for i, item in enumerate(data):
-    try:
-        collection.data.insert(
-            properties=item,
-        )
-    except Exception as e:
-        count += 1
-        print(f"Error inserting item {i}. Total missing items: {count}/{len(data)}")
+with collection.batch.fixed_size(batch_size=20) as batch:
+    for item in data:
+        batch.add_object(properties=item)
+
+failed = collection.batch.failed_objects
+print(f"Imported {len(data) - len(failed)} of {len(data)} pages, {len(failed)} failed")
 ```
 
 ```text title="Output"
-Error inserting item 182. Total missing items: 1/882
+Imported 41 of 41 pages, 0 failed
 ```
 
-The scrape returned 882 pages, and one of them failed to import.
+The summary line shows how many pages reached the collection. The search in the next step runs over those pages only.
 
 ## Build the RAG pipeline
 
-These functions make up the RAG pipeline. `query_wikipedia` runs a hybrid search and returns the five best pages. `create_message_with_documents` turns each page into a `document` content block with `"citations": {"enabled": True}`, followed by the question, and `generate_response` sends that message to Claude.
+These functions make up the RAG pipeline. `query_wikipedia` runs a hybrid search and returns the five best pages. `create_message_with_documents` turns each page into a `document` content block with `"citations": {"enabled": True}`, followed by the question, and `generate_response` sends that message to Claude with a small `max_tokens` cap, which keeps the answer short.
 
 ```python
-# The collection created above
-collection = client.collections.get("wikipedia")
+MODEL = "claude-sonnet-4-6"
+
 
 # Hybrid search returns the most relevant pages for the query
 def query_wikipedia(query):
     response = collection.query.hybrid(query, limit=5)
-    return [object.properties for object in response.objects]
+    return [obj.properties for obj in response.objects]
+
 
 # Each page becomes a document block with citations turned on
 def create_message_with_documents(prompt, objects):
-    message = [{
-        "role": "user",
-        "content": []
-    }]
-    for object in objects:
-        message[0]["content"].append({
+    content = []
+    for obj in objects:
+        content.append({
             "type": "document",
             "source": {
                 "type": "text",
                 "media_type": "text/plain",
-                "data": object["content"]
+                "data": obj["content"],
             },
-            "title": object["title"],
-            "context": str(object["categories"]),
-            "citations": {"enabled": True}
+            "title": obj["title"],
+            "context": str(obj["categories"]),
+            "citations": {"enabled": True},
         })
+    content.append({"type": "text", "text": prompt})
+    return [{"role": "user", "content": content}]
 
-    message[0]["content"].append({
-        "type": "text",
-        "text": prompt
-    })
-
-    return message
 
 # Retrieve the pages, then ask Claude to answer from them
 def generate_response(anthropic_client, prompt):
     objects = query_wikipedia(prompt)
-    response = anthropic_client.messages.create(
-        model="claude-sonnet-4-6",
-        max_tokens=4096,
-        messages=create_message_with_documents(prompt, objects)
+    return anthropic_client.messages.create(
+        model=MODEL,
+        max_tokens=512,
+        messages=create_message_with_documents(prompt, objects),
     )
-    return response
 ```
 
 ## Generate an answer with citations
 
-Create the Anthropic client and ask a question that spans several pages of the knowledge base.
+Create the Anthropic client and ask a question that the retrieved pages answer. The question asks for a short answer, so the printed result stays readable.
 
 ```python
-import anthropic
 anthropic_client = anthropic.Anthropic()
 
-response = generate_response(anthropic_client, "Explain all the different types of machine learning models: regression, classification, clustering, language models and image modelling")
+question = "In three or four sentences, what are the main types of machine learning and how do they differ?"
+response = generate_response(anthropic_client, question)
 ```
 
 ## Show the answer and its sources
 
-Claude returns its answer as a list of text blocks. A block that draws on a document carries `citations`, and each citation holds the cited text, the document's title and its index in the request. This step prints the answer with each cited block colored by its document, then lists the cited passages as references in the same colors.
+Claude returns its answer as a list of text blocks. A block that draws on a document carries `citations`, and each citation holds the cited text, the document's title and its index in the request. This step adds a numbered marker such as `[1]` after each cited block, then lists each marker with the title of its Wikipedia page and the start of the cited passage. The function caps the answer lines and the listed sources, so the output stays short whatever the answer holds.
 
 ```python
-import textwrap3
-
-def wrap_text_preserve_breaks(text, width):
-    lines = text.split('\n')
-    wrapped_lines = [textwrap3.fill(line, width=width) for line in lines]
-    return '\n'.join(wrapped_lines)
+MAX_ANSWER_LINES = 20
+MAX_SOURCES = 10
+WIDTH = 90
 
 
-citations = []
-printed_text = ""
-citation_colours = [ '\033[93m', '\033[91m', '\033[92m', '\033[93m', '\033[94m']
-for i, text in enumerate(response.content):
-    if text.citations is not None:
-
-        for citation in text.citations:
-            citations.append({
-                "text": citation.cited_text,
-                "title": citation.document_title,
-                "colour": citation_colours[citation.document_index % len(citation_colours)]
-            })
-
-        printed_text += f"{citation_colours[citation.document_index % len(citation_colours)]}{text.text}"
-    else:
-        printed_text += f"\033[0m{text.text} "
-
-cited_text = "REFERENCES\n__________\n\n"
-for i, citation in enumerate(citations):
-    cited_text += f"\033[0m(Source {i+1}) {citation['colour']}{citation['title']}:\n"
-    cited_text += citation['text'] + "\n\n"
+def printable(text):
+    # Drop control characters, such as terminal color codes
+    return "".join(ch for ch in text if ch.isspace() or ch.isprintable())
 
 
-print(wrap_text_preserve_breaks(printed_text, width=90), end="\n\n")
-print(wrap_text_preserve_breaks(cited_text, width=90))
+def format_answer(response, width=WIDTH, max_answer_lines=MAX_ANSWER_LINES, max_sources=MAX_SOURCES):
+    answer = ""
+    sources = []  # (title, cited text), numbered from 1
+    numbers = {}  # the same passage cited twice keeps one number
+    for block in response.content:
+        if block.type != "text":
+            continue
+        text = block.text.rstrip()
+        markers = ""
+        for citation in block.citations or []:
+            key = (citation.document_index, citation.cited_text)
+            if key not in numbers:
+                sources.append((citation.document_title or "Untitled", citation.cited_text.strip()))
+                numbers[key] = len(sources)
+            markers += f"[{numbers[key]}]"
+        answer += text + markers + block.text[len(text):]
+
+    lines = []
+    for paragraph in printable(answer).strip().split("\n"):
+        lines.extend(textwrap.wrap(paragraph, width) or [""])
+    if len(lines) > max_answer_lines:
+        lines = lines[: max_answer_lines - 1] + ["..."]
+
+    lines += ["", "Sources:"]
+    for number, (title, quote) in enumerate(sources[:max_sources], start=1):
+        line = f'[{number}] {title[:40]}: "{quote}"'
+        lines.append(textwrap.shorten(printable(line), width, placeholder=' ..."'))
+    if len(sources) > max_sources:
+        lines.append(f"... and {len(sources) - max_sources} more")
+    if not sources:
+        lines.append("(no citations)")
+    return "\n".join(lines)
+
+
+print(format_answer(response))
 ```
 
 ```text title="Output"
-Based on the provided documents, I'll explain the different types of machine learning
-models:
+Based on the documents, here is a summary of the main types of machine learning and how
+they differ:
 
-1. Classification Models:
- Classification is performed by computers using statistical methods. Individual
-observations are analyzed using a set of quantifiable properties called explanatory
-variables or features.
+Feature learning — a core part of machine learning — can be **supervised**,
+**unsupervised**, or **self-supervised**. In supervised learning, features are learned
+using labeled input data, where the model must produce a ground truth label as output. In
+unsupervised learning, features are learned from unlabeled data by analyzing relationships
+between points in the dataset. In self-supervised learning, features are also learned from
+unlabeled data, but input-label pairs are constructed from each data point, enabling
+learning through supervised methods such as gradient descent.[1][2][3]
 
-Key aspects of classification:
--  Probabilistic classification is a common subclass that:
-- Uses statistical inference to find the best class
-- Outputs probabilities for each possible class
-- Usually selects the class with highest probability
-- Can output confidence values
-- Can abstain when confidence is too low
+Beyond these, machine learning algorithms can broadly be used for **prediction**,
+**classification**, and **feature detection and selection**, where classification
+algorithms output a categorical class while prediction algorithms output a numerical
+valued feature.[4]
 
-2. Types of Classification:
- Classification can be:
-- Binary classification: involves only two classes
-- Multiclass classification: involves assigning an object to one of several classes
-- Many classification methods are specifically designed for binary classification and
-require combination for multiclass problems
-
-3. Clustering Models:
- Two main methods in unsupervised learning are principal component and cluster
-analysis. Clustering:
-- Groups datasets with shared attributes
-- Works with unlabeled, unclassified, and uncategorized data
-- Identifies commonalities in data
-- Reacts based on presence/absence of commonalities
-- Helps detect anomalous data points
-
-4. Unsupervised Learning Models:
- Unsupervised learning is where algorithms learn patterns exclusively from unlabeled
-data, unlike supervised learning. There are also weak- or semi-supervision approaches
-where a small portion of data is tagged.
-
-5. Predictive Models:
- Predictive modeling:
-- Uses statistics to predict outcomes
-- Can be applied to future events or any unknown event
-- Often used to detect crimes and identify suspects
-- Often tries to guess probability of outcomes given input data
-
-6. Deep Learning Models:
- Deep generative models (DGMs) combine generative models with deep neural networks.
-They require:
-- Increased scale of neural networks
-- Increased scale of training data
-Popular types include:
-- Variational autoencoders (VAEs)
-- Generative adversarial networks (GANs)
-- Auto-regressive models
-
-7. Language and Text Models:
- Recent trends show very large deep generative models:
-- GPT-3 and GPT-2 are auto-regressive neural language models with billions of parameters
-- BigGAN and VQ-VAE are used for image generation with hundreds of millions of parameters
-- Jukebox is a large generative model for musical audio with billions of parameters
-
-8. Model Categories Based on Statistical Approach:
- There are three broad categories:
-1. Parametric models: Make specific assumptions about population parameters and underlying
-distributions
-2. Non-parametric models: Involve fewer structural assumptions but usually have strong
-independence assumptions
-3. Semi-parametric models: Include features of both parametric and non-parametric models
-
-REFERENCES
-__________
-
-(Source 1) Statistical classification:
-When classification is performed by a computer, statistical methods are normally used to
-develop the algorithm. Often, the individual observations are analyzed into a set of
-quantifiable properties, known variously as explanatory variables or features.
-
-(Source 2) Statistical classification:
-A common subclass of classification is probabilistic classification. Algorithms of this
-nature use statistical inference to find the best class for a given instance. Unlike other
-algorithms, which simply output a "best" class, probabilistic algorithms output a
-probability of the instance being a member of each of the possible classes. The best class
-is normally then selected as the one with the highest probability. However, such an
-algorithm has numerous advantages over non-probabilistic classifiers: It can output a
-confidence value associated with its choice (in general, a classifier that can do this is
-known as a confidence-weighted classifier). Correspondingly, it can abstain when its
-confidence of choosing any particular output is too low.
-
-(Source 3) Statistical classification:
-== Binary and multiclass classification == Classification can be thought of as two
-separate problems – binary classification and multiclass classification. In binary
-classification, a better understood task, only two classes are involved, whereas
-multiclass classification involves assigning an object to one of several classes. Since
-many classification methods have been developed specifically for binary classification,
-multiclass classification often requires the combined use of multiple binary classifiers.
-
-(Source 4) Unsupervised learning:
-== Probabilistic methods == Two of the main methods used in unsupervised learning are
-principal component and cluster analysis. Cluster analysis is used in unsupervised
-learning to group, or segment, datasets with shared attributes in order to extrapolate
-algorithmic relationships. Cluster analysis is a branch of machine learning that groups
-the data that has not been labelled, classified or categorized. Instead of responding to
-feedback, cluster analysis identifies commonalities in the data and reacts based on the
-presence or absence of such commonalities in each new piece of data. This approach helps
-detect anomalous data points that do not fit into either group.
-
-(Source 5) Unsupervised learning:
-Unsupervised learning is a framework in machine learning where, in contrast to supervised
-learning, algorithms learn patterns exclusively from unlabeled data. Other frameworks in
-the spectrum of supervisions include weak- or semi-supervision, where a small portion of
-the data is tagged, and self-supervision.
-
-(Source 6) Predictive modelling:
-Predictive modelling uses statistics to predict outcomes. Most often the event one wants
-to predict is in the future, but predictive modelling can be applied to any type of
-unknown event, regardless of when it occurred. For example, predictive models are often
-used to detect crimes and identify suspects, after the crime has taken place. In many
-cases, the model is chosen on the basis of detection theory to try to guess the
-probability of an outcome given a set amount of input data, for example given an email
-determining how likely that it is spam.
-
-(Source 7) Generative model:
-== Deep generative models == With the rise of deep learning, a new family of methods,
-called deep generative models (DGMs), is formed through the combination of generative
-models and deep neural networks. An increase in the scale of the neural networks is
-typically accompanied by an increase in the scale of the training data, both of which are
-required for good performance. Popular DGMs include variational autoencoders (VAEs),
-generative adversarial networks (GANs), and auto-regressive models.
-
-(Source 8) Generative model:
-Recently, there has been a trend to build very large deep generative models. For example,
-GPT-3, and its precursor GPT-2, are auto-regressive neural language models that contain
-billions of parameters, BigGAN and VQ-VAE which are used for image generation that can
-have hundreds of millions of parameters, and Jukebox is a very large generative model for
-musical audio that contains billions of parameters.
-
-(Source 9) Predictive modelling:
-Broadly speaking, there are two classes of predictive models: parametric and non-
-parametric. A third class, semi-parametric models, includes features of both. Parametric
-models make "specific assumptions with regard to one or more of the population parameters
-that characterize the underlying distribution(s)". Non-parametric models "typically
-involve fewer assumptions of structure and distributional form [than parametric models]
-but usually contain strong assumptions about independencies".
+Sources:
+[1] Representation learning: "Feature learning can be either supervised, ..."
+[2] Representation learning: "In unsupervised feature learning, features are learned ..."
+[3] Representation learning: "In self-supervised feature learning, features are ..."
+[4] Machine learning in biology: "== Tasks == Machine learning algorithms in ..."
 ```
 
-Below the answer, the references list every passage that Claude cited, with the title of its Wikipedia page. In the notebook, each cited part of the answer and its references share a color.
+The answer carries numbered markers, and the list below it maps each marker to the Wikipedia page and the passage that the text before the marker came from. The API extracts the cited text from the documents you sent, so each quote is an exact passage of a retrieved page, shortened to fit one line.
 
 ## Clean up
 
 Delete the collection and close the client.
 
 ```python
-client.collections.delete("wikipedia")
+client.collections.delete(COLLECTION)
 client.close()
 ```
 

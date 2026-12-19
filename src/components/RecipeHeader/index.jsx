@@ -49,7 +49,6 @@ function testedState(recipe) {
   if (client) parts.push(`the Python client ${client}`);
   return {
     kind: "ci",
-    date: isoDate(date),
     text: (
       <>
         Tested in CI{parts.length ? ` with ${parts.join(" and ")}` : ""}
@@ -68,7 +67,6 @@ function dateState(recipe) {
   if (!updated) return null;
   return {
     kind: "updated",
-    date: updated,
     text: (
       <>
         Last updated <time dateTime={updated}>{updated}</time>
@@ -126,7 +124,8 @@ export default function RecipeHeader({ slug, section = "weaviate" }) {
 
   return (
     <div className={styles.header}>
-      <RecipeJsonLd recipe={recipe} date={state?.date || isoDate(recipe.updated)} />
+      {/* The page's own change date, never the CI run date, which moves weekly */}
+      <RecipeJsonLd recipe={recipe} date={isoDate(recipe.updated)} />
       <div className={styles.buttons}>
         {showColab && (
           <a

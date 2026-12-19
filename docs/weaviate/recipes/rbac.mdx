@@ -7,7 +7,7 @@ custom_edit_url: "https://github.com/weaviate/recipes/blob/main/weaviate-feature
 keywords: ["RBAC", "Security"]
 ---
 
-{/* Generated from weaviate/recipes@89c50b24240bfa2e0673546eb51a85314bc40815 weaviate-features/rbac/simple-rbac.ipynb. Do not edit here: edit the notebook. */}
+{/* Generated from weaviate/recipes@479ba01ef918402d4ac2c3f1d6b47fbf9aa890c3 weaviate-features/rbac/simple-rbac.ipynb. Do not edit here: edit the notebook. */}
 
 import RecipeHeader from '@site/src/components/RecipeHeader';
 
@@ -17,7 +17,7 @@ import RecipeHeader from '@site/src/components/RecipeHeader';
 
 ## Prerequisites
 
-- **Docker with Docker Compose.** The [`compose.yaml`](https://github.com/weaviate/recipes/blob/89c50b24240bfa2e0673546eb51a85314bc40815/weaviate-features/rbac/compose.yaml) file next to this notebook starts Weaviate 1.41.3 on ports 8080 and 50051 with API key authentication, RBAC and database users turned on.
+- **Docker with Docker Compose.** The [`compose.yaml`](https://github.com/weaviate/recipes/blob/479ba01ef918402d4ac2c3f1d6b47fbf9aa890c3/weaviate-features/rbac/compose.yaml) file next to this notebook starts Weaviate 1.41.3 on ports 8080 and 50051 with API key authentication, RBAC and database users turned on.
 - **Python 3.10 or later** with the `weaviate-client` package, version 4.18 or later (the install step below takes care of it).
 - **No model provider keys.** The recipe supplies its own vectors. The only key it uses is the root user's API key from the compose file.
 - **A local machine, not Colab.** The recipe connects to the Weaviate instance that Docker runs on your machine.
@@ -263,7 +263,7 @@ show_permissions("developer")
 ['manage_backups'] {'collection': 'Dev*'}
 ```
 
-Notice that Weaviate stores the collection filter as `Dev*`. Collection names start with an upper case letter, so Weaviate capitalizes the first letter of the filter, and later turns `devCollection` into `DevCollection` as well.
+Notice that Weaviate stores the collection filter as `Dev*`. Collection names start with an uppercase letter, so Weaviate capitalizes the first letter of the filter, and later turns `devCollection` into `DevCollection` as well.
 
 ### Create the intern role
 

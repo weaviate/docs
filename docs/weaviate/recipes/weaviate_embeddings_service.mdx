@@ -7,7 +7,7 @@ custom_edit_url: "https://github.com/weaviate/recipes/blob/main/weaviate-feature
 keywords: ["Weaviate Embeddings", "Weaviate Cloud", "Hybrid search"]
 ---
 
-{/* Generated from weaviate/recipes@89c50b24240bfa2e0673546eb51a85314bc40815 weaviate-features/model-providers/weaviate/weaviate_embeddings_service.ipynb. Do not edit here: edit the notebook. */}
+{/* Generated from weaviate/recipes@479ba01ef918402d4ac2c3f1d6b47fbf9aa890c3 weaviate-features/model-providers/weaviate/weaviate_embeddings_service.ipynb. Do not edit here: edit the notebook. */}
 
 import RecipeHeader from '@site/src/components/RecipeHeader';
 
@@ -17,7 +17,7 @@ import RecipeHeader from '@site/src/components/RecipeHeader';
 
 ## Prerequisites
 
-- **A Weaviate Cloud database.** Create one in the [Weaviate Cloud console](https://console.weaviate.cloud/), and note its REST endpoint URL and an admin API key. A free database works, because Weaviate Embeddings is enabled by default on every database and is free to try on a free database, within a daily request limit. On other databases it is [billed per token](https://docs.weaviate.io/cloud/embeddings/administration#pricing-and-billing), and only requests that succeed count.
+- **A Weaviate Cloud database.** Create one in the [Weaviate Cloud console](https://console.weaviate.cloud/), and note its REST endpoint URL and an admin API key. Weaviate Embeddings is enabled by default on every database. On a free database you can use it at no cost, within a daily request limit. On other databases it is [billed per token](https://docs.weaviate.io/cloud/embeddings/administration#pricing-and-billing), and only requests that succeed count.
 - **Python 3.10 or later** with the `weaviate-client` package, version 4.16 or later (the install step below takes care of it). The recipe also uses `requests` and `pandas`, which Colab provides. On a local machine, install them yourself.
 - **An OpenAI API key** for the RAG step, which calls `gpt-4o-mini`. OpenAI bills that call. The embeddings need no extra key: Weaviate Embeddings uses your Weaviate Cloud credentials.
 - **Three environment variables**, which the recipe reads: `WCD_CLUSTER_URL` (the REST endpoint URL), `WCD_CLUSTER_KEY` (the admin API key) and `OPENAI_API_KEY`.
@@ -149,8 +149,6 @@ Insert complete.
 Count the objects in the collection to check that every row arrived.
 
 ```python
-# count the number of objects
-
 collection = client.collections.use("JeopardyQuestion")
 response = collection.aggregate.over_all(total_count=True)
 

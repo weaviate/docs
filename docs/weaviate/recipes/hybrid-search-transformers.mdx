@@ -7,17 +7,17 @@ custom_edit_url: "https://github.com/weaviate/recipes/blob/main/weaviate-feature
 keywords: ["Hybrid search", "Transformers", "Local models"]
 ---
 
-{/* Generated from weaviate/recipes@89c50b24240bfa2e0673546eb51a85314bc40815 weaviate-features/model-providers/transformers/hybrid_search_transformers.ipynb. Do not edit here: edit the notebook. */}
+{/* Generated from weaviate/recipes@479ba01ef918402d4ac2c3f1d6b47fbf9aa890c3 weaviate-features/model-providers/transformers/hybrid_search_transformers.ipynb. Do not edit here: edit the notebook. */}
 
 import RecipeHeader from '@site/src/components/RecipeHeader';
 
 <RecipeHeader slug="hybrid-search-transformers" section="weaviate" />
 
-[**Hybrid search**](https://docs.weaviate.io/weaviate/concepts/search/hybrid-search) runs a keyword (BM25) search and a vector search in one query and fuses the two result lists, so a query finds objects that contain its words as well as objects that match its meaning. In this recipe you embed a small Jeopardy dataset with a Hugging Face model that runs in a local inference container next to Weaviate, through the [`text2vec-transformers`](https://docs.weaviate.io/weaviate/model-providers/transformers/embeddings) module. You then run hybrid queries that weight the two searches, limit the keyword search to one property, filter the results and pass your own query vector. Use a local model when your data must not leave your machines or you don't want to pay per embedding call, and use a model provider's API when you don't want to run the inference container yourself.
+[**Hybrid search**](https://docs.weaviate.io/weaviate/concepts/search/hybrid-search) in Weaviate runs a keyword (BM25) search and a vector search in one query and fuses the two result lists, so a query finds objects that contain its words as well as objects that match its meaning. In this recipe you embed a small Jeopardy dataset with a Hugging Face model that runs in a local inference container next to Weaviate, through the [`text2vec-transformers`](https://docs.weaviate.io/weaviate/model-providers/transformers/embeddings) module. You then run hybrid queries that weight the two searches, limit the keyword search to one property, filter the results and pass your own query vector. Use a local model when your data must not leave your machines or you don't want to pay per embedding call, and use a model provider's API when you don't want to run the inference container yourself.
 
 ## Prerequisites
 
-- **Docker with Docker Compose.** The [`docker-compose.yml`](https://github.com/weaviate/recipes/blob/89c50b24240bfa2e0673546eb51a85314bc40815/weaviate-features/model-providers/transformers/docker-compose.yml) file next to this notebook starts Weaviate 1.41.3 on ports 8080 and 50051 with the `text2vec-transformers` module, and an inference container that runs `sentence-transformers/multi-qa-MiniLM-L6-cos-v1`, a small model, on the CPU. The first start downloads the model image, which takes a few minutes. The module is only available in self-hosted Weaviate, not on Weaviate Cloud.
+- **Docker with Docker Compose.** The [`docker-compose.yml`](https://github.com/weaviate/recipes/blob/479ba01ef918402d4ac2c3f1d6b47fbf9aa890c3/weaviate-features/model-providers/transformers/docker-compose.yml) file next to this notebook starts Weaviate 1.41.3 on ports 8080 and 50051 with the `text2vec-transformers` module, and an inference container that runs `sentence-transformers/multi-qa-MiniLM-L6-cos-v1`, a small model, on the CPU. The first start downloads the model image, which takes a few minutes. The module is only available in self-hosted Weaviate, not on Weaviate Cloud.
 - **Python 3.10 or later** with the `weaviate-client` package, version 4.16 or later, plus `requests` (the install step below takes care of them).
 - **No API keys.** The model runs on your machine, so the embedding calls cost nothing.
 - **A local machine, not Colab.** The recipe connects to the containers that Docker runs on your machine.

@@ -2,7 +2,7 @@ import React from "react";
 import clsx from "clsx";
 import Head from "@docusaurus/Head";
 import { useWindowSize } from "@docusaurus/theme-common";
-import { useDoc } from "@docusaurus/plugin-content-docs/client";
+import { useDoc, useDocsSidebar } from "@docusaurus/plugin-content-docs/client";
 import DocItemPaginator from "@theme/DocItem/Paginator";
 import DocVersionBanner from "@theme/DocVersionBanner";
 import DocVersionBadge from "@theme/DocVersionBadge";
@@ -20,7 +20,7 @@ import PageRatingWidget from "@site/src/components/PageRatingWidget";
 import ContextualMenu from "@site/src/components/ContextualMenu";
 import ErrorSidePanel from "@site/src/components/ErrorSidePanel";
 import RecipeBackLink from "@site/src/components/RecipeHeader/BackLink";
-import { recipeLandingForPath } from "@site/src/components/RecipeHeader/landings";
+import { unlistedRecipeLanding } from "@site/src/components/RecipeHeader/landings";
 import { markdownPathForRoute } from "@site/src/plugins/markdown-export/markdown-path.mjs";
 /* ---- END: Customizations ---- */
 
@@ -95,7 +95,9 @@ export default function DocItemLayout({ children }) {
   const docTOC = useDocTOC();
   const { frontMatter, metadata } = useDoc();
   const windowSize = useWindowSize();
-  const recipeLanding = recipeLandingForPath(metadata.permalink);
+  const sidebar = useDocsSidebar();
+  // Same rule as the DocSidebar wrapper, which highlights this landing
+  const recipeLanding = unlistedRecipeLanding(metadata.permalink, sidebar?.items);
 
   // Check if feedback widget should be shown
   // Default to true if not specified, false if explicitly set to false
@@ -134,8 +136,8 @@ export default function DocItemLayout({ children }) {
                 )}
               >
                 <div className={styles.docHeaderLeft}>
-                  {/* Recipe pages swap the breadcrumbs for a back button to their landing */}
-                  {recipeLanding ? <RecipeBackLink /> : <DocBreadcrumbs />}
+                  {/* A recipe page the sidebar does not list has no breadcrumbs, so it gets a back button */}
+                  {recipeLanding ? <RecipeBackLink landing={recipeLanding} /> : <DocBreadcrumbs />}
                 </div>
                 <div className={styles.docHeaderRight}>
                   <ContextualMenu />

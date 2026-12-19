@@ -7,13 +7,13 @@ custom_edit_url: "https://github.com/weaviate/recipes/blob/main/weaviate-feature
 keywords: ["Multi-vector", "ColPali", "RAG"]
 ---
 
-{/* Generated from weaviate/recipes@89c50b24240bfa2e0673546eb51a85314bc40815 weaviate-features/multi-vector/multi-vector-colipali-rag.ipynb. Do not edit here: edit the notebook. */}
+{/* Generated from weaviate/recipes@479ba01ef918402d4ac2c3f1d6b47fbf9aa890c3 weaviate-features/multi-vector/multi-vector-colipali-rag.ipynb. Do not edit here: edit the notebook. */}
 
 import RecipeHeader from '@site/src/components/RecipeHeader';
 
 <RecipeHeader slug="multi-vector-colipali-rag" section="weaviate" />
 
-ColPali-style models embed a screenshot of a whole PDF page as a [**multi-vector embedding**](https://docs.weaviate.io/weaviate/tutorials/multi-vector-embeddings), a set of vectors instead of one, so Weaviate can search the pages, including their figures and tables, without OCR, layout detection or chunking. In this recipe you embed 399 pages of AI papers with [ColQwen2](https://huggingface.co/vidore/colqwen2-v1.0), a ColPali-style late-interaction model, store them in a Weaviate multi-vector collection, retrieve the page that answers a question, and pass it to the vision language model [Qwen2.5-VL-3B-Instruct](https://huggingface.co/Qwen/Qwen2.5-VL-3B-Instruct), which writes the answer. Use this approach when your documents carry information in charts, tables and layout, and keep text extraction with chunking for documents that are mostly plain text, because multi-vector embeddings take [more memory and compute](https://docs.weaviate.io/weaviate/tutorials/multi-vector-embeddings#when-to-use-multi-vector-embeddings).
+ColPali-style models embed a screenshot of a whole PDF page as a [**multi-vector embedding**](https://docs.weaviate.io/weaviate/tutorials/multi-vector-embeddings), a set of vectors instead of one, so Weaviate can search the pages, including their figures and tables, without OCR, layout detection or chunking. In this recipe you embed 399 pages of AI papers with [ColQwen2](https://huggingface.co/vidore/colqwen2-v1.0), a ColPali-style late-interaction model, and store them in a Weaviate multi-vector collection. You then retrieve the page that answers a question and pass it to the vision language model [Qwen2.5-VL-3B-Instruct](https://huggingface.co/Qwen/Qwen2.5-VL-3B-Instruct), which writes the answer. Use this approach for documents that carry information in charts, tables and layout, and keep text extraction with chunking for mostly plain text, because multi-vector embeddings take [more memory and compute](https://docs.weaviate.io/weaviate/tutorials/multi-vector-embeddings#when-to-use-multi-vector-embeddings).
 
 <img src="/img/recipes/weaviate/multi-vector-colipali-rag/multimodal-rag-diagram.png" alt="Multimodal RAG overview: ColQwen2 embeds the PDF page images and the query, Weaviate retrieves the matching pages, and Qwen2.5-VL generates the response" width="700px" />
 
@@ -163,8 +163,6 @@ class ColVision:
         self.model = model
         self.processor = processor
 
-    # Reducing the image resolution speeds up the vectorizer and produces
-    # fewer multi-vectors.
     def multi_vectorize_image(self, img):
         """Return the multi-vector image of the supplied PIL image."""
         image_batch = self.processor.process_images([img]).to(self.model.device)
@@ -283,7 +281,7 @@ collection = client.collections.create(
 
 ## Import the page embeddings
 
-Embed each page image with ColQwen2 and import it with its properties. This step converts each embedding from a tensor to a list of vectors, which is the format the client expects for a multi-vector. `batch.dynamic()` picks the batch size, and the model embeds one page at a time. It also keeps each page image in memory, keyed by page ID, to display and pass on the retrieved pages later.
+Embed each page image with ColQwen2 and import it with its properties. This step converts each embedding from a tensor to a list of vectors, which is the format the client expects for a multi-vector. `batch.dynamic()` picks the batch size, and the model embeds one page at a time. This step also keeps each page image in memory, keyed by page ID, to display and pass on the retrieved pages later.
 
 ```python
 # Map of page ids to images to support displaying the image corresponding to a
@@ -337,7 +335,7 @@ Store the question in `query`, which both the search and the vision language mod
 query = "How does DeepSeek-V2 compare against the LLaMA family of LLMs?"
 ```
 
-Embed the query with ColQwen2 and run a vector search on the `colqwen` vector. Weaviate compares the two sets of vectors with late interaction: for each query vector it takes the closest page vector and sums the results, and this step prints the negative of that distance as the MaxSim score. The search returns one page, `limit=1`, to avoid an `OutOfMemoryError` on Colab's free resources. With more memory, raise `limit` to pass more pages to the vision language model.
+Embed the query with ColQwen2 and run a vector search on the `colqwen` vector. Weaviate compares the two sets of vectors with late interaction: for each query vector it takes the highest dot product with any page vector, and the sum of these is the MaxSim score. Weaviate returns the negative MaxSim score as the distance, so this step prints `-distance`. The search returns one page, `limit=1`, to avoid an `OutOfMemoryError` on Colab's free resources. With more memory, raise `limit` to pass more pages to the vision language model.
 
 ```python
 response = collection.query.near_vector(

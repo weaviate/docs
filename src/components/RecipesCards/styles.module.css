@@ -17,8 +17,13 @@
 }
 
 .search:focus {
-  outline: none;
   border-color: var(--site-primary);
+}
+
+.search:focus-visible,
+.tagButton:focus-visible {
+  outline: 2px solid var(--site-primary);
+  outline-offset: 2px;
 }
 
 .tagContainer {

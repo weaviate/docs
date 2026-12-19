@@ -1802,6 +1802,28 @@ from = "/e/*"
 to   = "/errors"
 status = 302
 
+# Recipe pages renamed in 2025 (b48c1340) or never on main (browser_playground)
+# without a redirect. They still had visits, so they go to the landing.
+[[redirects]]
+from = "/weaviate/recipes/similarity_search_cohere"
+to   = "/weaviate/recipes"
+status = 301
+
+[[redirects]]
+from = "/weaviate/recipes/generative_search_nvidia"
+to   = "/weaviate/recipes"
+status = 301
+
+[[redirects]]
+from = "/weaviate/recipes/generative_search_aws_bedrock"
+to   = "/weaviate/recipes"
+status = 301
+
+[[redirects]]
+from = "/weaviate/recipes/browser_playground"
+to   = "/weaviate/recipes"
+status = 301
+
 ## Recipe pages that moved or left the docs (the recipes sync appends here)
 
 [[redirects]]
@@ -1827,26 +1849,4 @@ status = 301
 [[redirects]]
 from = "/weaviate/recipes/similarity_search_embed_multilingual_v2.0"
 to   = "https://github.com/weaviate/recipes/blob/2bcada16da1730949e0b47b112a2c9b664c10c69/weaviate-features/model-providers/cohere/similarity_search_embed_multilingual_v2.0.ipynb"
-status = 301
-
-# Recipe pages renamed in 2025 (b48c1340) or never on main (browser_playground)
-# without a redirect. They still had visits, so they go to the landing.
-[[redirects]]
-from = "/weaviate/recipes/similarity_search_cohere"
-to   = "/weaviate/recipes"
-status = 301
-
-[[redirects]]
-from = "/weaviate/recipes/generative_search_nvidia"
-to   = "/weaviate/recipes"
-status = 301
-
-[[redirects]]
-from = "/weaviate/recipes/generative_search_aws_bedrock"
-to   = "/weaviate/recipes"
-status = 301
-
-[[redirects]]
-from = "/weaviate/recipes/browser_playground"
-to   = "/weaviate/recipes"
 status = 301

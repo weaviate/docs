@@ -40,7 +40,8 @@
   font-weight: 500;
   /* Fixed so the height matches the Copy page button, whose text renders in Arial */
   line-height: 16px;
-  white-space: nowrap;
+  /* Never wider than the column. A label that does not fit on its own row wraps */
+  max-width: 100%;
   transition: all 0.2s ease;
 }
 

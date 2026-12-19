@@ -57,7 +57,7 @@ const CardsSection = ({
 
         return (
           <Link
-            key={key}
+            key={item.link || key}
             to={cardLink(item)}
             className={`${styles.card} ${isActive ? styles.activeCard : ""}${
               item.tag ? ` ${styles.cardTagged}` : ""
