@@ -1,61 +1,40 @@
 ---
-title: "Answer questions about PDFs with ColPali multi-vectors"
-description: "Search a collection of PDF pages with ColPali multi-vector embeddings and answer questions about them."
-sidebar_label: "Answer questions about PDFs with ColPali multi-vectors"
+title: "Run multimodal RAG on PDFs with ColPali"
+description: "Answer questions about PDF pages with multimodal RAG in Weaviate. Embed page images as ColPali-style multi-vectors with ColQwen2, with no OCR or chunking."
+sidebar_label: "Run multimodal RAG on PDFs with ColPali"
 displayed_sidebar: othersSidebar
 custom_edit_url: "https://github.com/weaviate/recipes/blob/main/weaviate-features/multi-vector/multi-vector-colipali-rag.ipynb"
 keywords: ["Multi-vector", "ColPali", "RAG"]
 ---
 
-{/* Generated from weaviate/recipes@d7ef3fb33532f32336bd6c35108f016f0d6184c7 weaviate-features/multi-vector/multi-vector-colipali-rag.ipynb. Do not edit here: edit the notebook. */}
+{/* Generated from weaviate/recipes@89c50b24240bfa2e0673546eb51a85314bc40815 weaviate-features/multi-vector/multi-vector-colipali-rag.ipynb. Do not edit here: edit the notebook. */}
 
 import RecipeHeader from '@site/src/components/RecipeHeader';
 
 <RecipeHeader slug="multi-vector-colipali-rag" section="weaviate" />
 
-This notebook demonstrates [Multimodal Retrieval-Augmented Generation (RAG)](https://weaviate.io/blog/multimodal-rag) over PDF documents.
-We will be performing retrieval against a collection of PDF documents by embedding both the individual pages of the documents and our queries into the same multi-vector space, reducing the problem to approximate nearest-neighbor search on ColBERT-style multi-vector embeddings under the MaxSim similarity measure.
-
-For this purpose, we will use
-
-- **A multimodal [late-interaction model](https://weaviate.io/blog/late-interaction-overview)**, like ColPali and ColQwen2, to generate
-embeddings. This tutorial uses the publicly available model
-[ColQwen2-v1.0](https://huggingface.co/vidore/colqwen2-v1.0) with a permissive Apache 2.0 license.
-- **A Weaviate [vector database](https://weaviate.io/blog/what-is-a-vector-database)**, which  has a [multi-vector feature](https://docs.weaviate.io/weaviate/tutorials/multi-vector-embeddings) to effectively index a collection of PDF documents and support textual queries against the contents of the documents, including both text and figures.
-- **A vision language model (VLM)**, specifically [Qwen/Qwen2.5-VL-3B-Instruct](https://huggingface.co/Qwen/Qwen2.5-VL-3B-Instruct), to support multimodal Retrieval-Augmented Generation (RAG).
-
-Below, you can see the multimodal RAG system overview:
+ColPali-style models embed a screenshot of a whole PDF page as a [**multi-vector embedding**](https://docs.weaviate.io/weaviate/tutorials/multi-vector-embeddings), a set of vectors instead of one, so Weaviate can search the pages, including their figures and tables, without OCR, layout detection or chunking. In this recipe you embed 399 pages of AI papers with [ColQwen2](https://huggingface.co/vidore/colqwen2-v1.0), a ColPali-style late-interaction model, store them in a Weaviate multi-vector collection, retrieve the page that answers a question, and pass it to the vision language model [Qwen2.5-VL-3B-Instruct](https://huggingface.co/Qwen/Qwen2.5-VL-3B-Instruct), which writes the answer. Use this approach when your documents carry information in charts, tables and layout, and keep text extraction with chunking for documents that are mostly plain text, because multi-vector embeddings take [more memory and compute](https://docs.weaviate.io/weaviate/tutorials/multi-vector-embeddings#when-to-use-multi-vector-embeddings).
 
 <img src="/img/recipes/weaviate/multi-vector-colipali-rag/multimodal-rag-diagram.png" alt="Multimodal RAG overview: ColQwen2 embeds the PDF page images and the query, Weaviate retrieves the matching pages, and Qwen2.5-VL generates the response" width="700px" />
 
-First, the ingestion pipeline processes the PDF documents as images with the multimodal late-interaction model. The multi-vector embeddings are stored in a vector database.
-Then at query time, the text query is processed by the same multimodal late-interaction model to retrieve the relevant documents.
-The retrieved PDF files are then passed as visual context together with the original user query to the vision language model, which generates a response based on this information.
-
 ## Prerequisites
 
-To run this notebook, you will need a machine capable of running neural networks using 5-10 GB of memory.
-The demonstration uses two different vision language models that both require several gigabytes of memory.
-See the documentation for each individual model and the general PyTorch docs to figure out how to best run the models on your hardware.
+- **Weaviate 1.29 or later**, the first version with multi-vector embeddings. The code connects to a [Weaviate Cloud](https://console.weaviate.cloud/) database with the `WEAVIATE_URL` and `WEAVIATE_API_KEY` environment variables. Use a Shared Cloud database: the recipe creates an HNSW index, and [free databases enforce the HFresh index type](https://docs.weaviate.io/cloud/manage-clusters/create#optimization-profile). The connect step also shows how to use [Embedded Weaviate](https://docs.weaviate.io/deploy/installation-guides/embedded) or a [local Docker instance](https://docs.weaviate.io/deploy/installation-guides/docker-installation) instead.
+- **Python 3.10 or later** with the `weaviate-client` package, version 4.16 or later, `colpali-engine` and `qwen_vl_utils` (the install step below takes care of them).
+- **No API keys for the models.** Both models come from Hugging Face and run on your machine.
+- **A machine that can run two vision language models**, with 5 to 10 GB of memory for them, for example Colab with the free T4 GPU, or a local GPU or Apple Silicon Mac. The two models download about 16 GB of files on the first run.
 
-For example, you can run it on:
+## Set up
 
-- Google Colab (using the free-tier T4 GPU)
-- or locally (tested on an M2 Pro Mac).
-
-Furthermore, you will need an instance of Weaviate version >= `1.29.0`.
-
-## Step 1: Install required libraries
-
-Let's begin by installing and importing the required libraries.
-
-Note that you'll need Python `3.13`.
+Install the Weaviate Python client, the `colpali-engine` library that loads ColQwen2 and draws similarity maps, and `qwen_vl_utils` for the vision language model. `%%capture` hides the install log. The recipe connects to Weaviate later, in its own step, because loading and checking the model needs no database.
 
 ```python
 %%capture
 %pip install colpali_engine "weaviate-client>=4.16,<5" qwen_vl_utils
 %pip install -q -U "colpali-engine[interpretability]>=0.3.2,<0.4.0"
 ```
+
+Import the libraries. In Colab, the import also loads `userdata`, which can read the Weaviate credentials from Colab secrets.
 
 ```python
 import os
@@ -72,7 +51,6 @@ from transformers.utils.import_utils import is_flash_attn_2_available
 from transformers import Qwen2_5_VLForConditionalGeneration, AutoTokenizer, AutoProcessor
 
 from colpali_engine.models import ColQwen2, ColQwen2Processor
-#from colpali_engine.models import ColPali, ColPaliProcessor # uncomment if you prefer to use ColPali models instead of ColQwen2 models
 
 import weaviate
 from weaviate.classes.init import Auth
@@ -93,15 +71,15 @@ from colpali_engine.interpretability import (
 )
 ```
 
-## Step 2: Load the PDF dataset
+## Prepare the data
 
-Let's start with the data.
-We're going to first load a PDF document dataset of the [top-40 most
-cited AI papers on arXiv](https://arxiv.org/abs/2412.12121) from Hugging Face from the period 2023-01-01 to 2024-09-30.
+The dataset holds 399 PDF pages of the [40 most cited AI papers on arXiv](https://arxiv.org/abs/2412.12121) from 2023-01-01 to 2024-09-30, as page images with the paper title, arXiv ID and page number. Load it from Hugging Face.
 
 ```python
 dataset = load_dataset("weaviate/arXiv-AI-papers-multi-vector", split="train")
 ```
+
+Print the dataset to see its columns and size.
 
 ```python
 dataset
@@ -114,34 +92,24 @@ Dataset({
 })
 ```
 
-```python
-dataset[398]
-```
+Each row is one page. The recipe embeds the `page_image` column itself, so it does not use the `colqwen_embedding` column.
 
-Let's take a look at a sample document page from the loaded PDF dataset.
+## Load the ColQwen2 model
 
-```python
-display(dataset[289]["page_image"])
-```
-
-![Retrieved page](/img/recipes/weaviate/multi-vector-colipali-rag/retrieved_page.png)
-
-## Step 3: Load the ColVision (ColPali or ColQwen2) model
-
-The approach to generate embeddings for this tutorial is outlined in the paper [ColPali: Efficient Document Retrieval with Vision Language Models](https://arxiv.org/abs/2407.01449). The paper demonstrates that it is possible to simplify traditional approaches to preprocessing PDF documents for retrieval:
-
-Traditional PDF processing in RAG systems involves using OCR (Optical Character Recognition) and layout detection software, and separate processing of text, tables, figures, and charts. Additionally, after text extraction, text processing also requires a chunking step. Instead, the ColPali method feeds images (screenshots) of entire PDF pages to a Vision Language Model that produces a ColBERT-style multi-vector embedding.
+The approach comes from the paper [ColPali: Efficient Document Retrieval with Vision Language Models](https://arxiv.org/abs/2407.01449). A traditional PDF pipeline for RAG runs OCR and layout detection, processes text, tables, figures and charts separately, and chunks the extracted text. The ColPali method instead feeds screenshots of whole pages to a vision language model that produces a ColBERT-style multi-vector embedding.
 
 <img src="/img/recipes/weaviate/multi-vector-colipali-rag/colipali_pipeline.jpeg" alt="Standard retrieval with OCR, layout detection and chunking, compared with the ColPali pipeline, which embeds page images with a vision language model" width="700px" />
 
-There are different ColVision models, such as ColPali or ColQwen2, available, which mainly differ in the used encoders (Contextualized Late Interaction over Qwen2 vs. PaliGemma-3B). You can read more about the differences between ColPali and ColQwen2 in our [overview of late-interaction models](https://weaviate.io/blog/late-interaction-overview).
+ColVision models such as ColPali and ColQwen2 differ mainly in their encoder: PaliGemma-3B for ColPali and Qwen2 for ColQwen2. The [overview of late-interaction models](https://weaviate.io/blog/late-interaction-overview) compares them.
 
-Let's load the [ColQwen2-v1.0](https://huggingface.co/vidore/colqwen2-v1.0) model for this tutorial.
+Turn off tokenizer parallelism, which avoids warnings about process forking.
 
 ```python
 # Get rid of process forking deadlock warnings.
 os.environ["TOKENIZERS_PARALLELISM"] = "false"
 ```
+
+Pick the device the models run on, a CUDA GPU, an Apple Silicon GPU or the CPU, and use FlashAttention 2 when it is installed.
 
 ```python
 if torch.cuda.is_available(): # If GPU available
@@ -165,10 +133,12 @@ Using device: cuda:0
 Using attention implementation: eager
 ```
 
+Load [ColQwen2-v1.0](https://huggingface.co/vidore/colqwen2-v1.0) and its processor, which turns page images and queries into model inputs.
+
 ```python
 model_name = "vidore/colqwen2-v1.0"
 
-# About a 5 GB download and similar memory usage.
+# Downloads about 9 GB of model files on the first run.
 model = ColQwen2.from_pretrained(
     model_name,
     torch_dtype=torch.bfloat16,
@@ -180,116 +150,9 @@ model = ColQwen2.from_pretrained(
 processor = ColQwen2Processor.from_pretrained(model_name)
 ```
 
-This notebook uses the ColQwen2 model because it has a permissive Apache 2.0 license.
-Alternatively, you can also use [ColPali](https://huggingface.co/vidore/colpali-v1.2), which has a Gemma license, or check out other available [ColVision models](https://github.com/illuin-tech/colpali). For a detailed comparison, you can also refer to [ViDoRe: The Visual Document Retrieval Benchmark](https://huggingface.co/spaces/vidore/vidore-leaderboard)
+This recipe uses ColQwen2 because it has a permissive Apache 2.0 license. [ColPali](https://huggingface.co/vidore/colpali-v1.2) has a Gemma license, and the [colpali repository](https://github.com/illuin-tech/colpali) lists other ColVision models. The [ViDoRe leaderboard](https://huggingface.co/spaces/vidore/vidore-leaderboard) compares them. To use ColPali instead, import `ColPali` and `ColPaliProcessor` from `colpali_engine.models`, load `vidore/colpali-v1.2` with them the same way, and pass the model and processor to the wrapper class below.
 
-If you want to use ColPali instead of ColQwen2, you can comment out the above code cell and uncomment the code cell below.
-
-```python
-#model_name = "vidore/colpali-v1.2"
-
-# Load model
-#colpali_model = ColPali.from_pretrained(
-#    model_name,
-#    torch_dtype=torch.bfloat16,
-#    device_map=device,
-#    attn_implementation=attn_implementation,
-#).eval()
-
-# Load processor
-#colpali_processor = ColPaliProcessor.from_pretrained(model_name)
-```
-
-Before we go further, let's familiarize ourselves with the ColQwen2 model. It can create multi-vector embeddings from both images and text queries. Below you can see examples of each.
-
-```python
-# Sample image inputs
-images = [
-    dataset[0]["page_image"],
-    dataset[1]["page_image"],
-]
-
-# Process the inputs
-batch_images = processor.process_images(images).to(model.device)
-
-# Forward pass
-with torch.no_grad():
-    query_embedding = model(**batch_images)
-
-print(query_embedding)
-print(query_embedding.shape)
-```
-
-```text title="Output"
-tensor([[[ 2.0630e-02, -8.6426e-02, -7.1289e-02,  ...,  5.1758e-02,
-          -3.0365e-03,  1.1084e-01],
-         [ 1.9409e-02, -1.0840e-01, -2.6245e-02,  ...,  7.6172e-02,
-          -4.4922e-02, -1.3965e-01],
-         [-1.7242e-03, -9.8145e-02, -1.9653e-02,  ...,  7.5684e-02,
-          -3.3936e-02, -1.2891e-01],
-         ...,
-         [ 5.0537e-02, -1.0205e-01, -8.6426e-02,  ...,  4.9561e-02,
-           3.1982e-02,  8.0078e-02],
-         [ 3.9795e-02, -1.3477e-01, -5.0537e-02,  ...,  3.8330e-02,
-          -6.1523e-02, -1.2012e-01],
-         [ 9.3384e-03, -2.2168e-01, -1.4746e-01,  ..., -8.1177e-03,
-          -5.2246e-02, -3.1128e-02]],
-
-        [[ 2.0630e-02, -8.6426e-02, -7.1289e-02,  ...,  5.1758e-02,
-          -3.0365e-03,  1.1084e-01],
-         [ 1.9409e-02, -1.0840e-01, -2.6245e-02,  ...,  7.6172e-02,
-          -4.4922e-02, -1.3965e-01],
-         [-1.7242e-03, -9.8145e-02, -1.9653e-02,  ...,  7.5684e-02,
-          -3.3936e-02, -1.2891e-01],
-         ...,
-         [ 7.2266e-02, -9.3750e-02, -7.9102e-02,  ...,  5.7373e-02,
-           1.0803e-02,  7.1777e-02],
-         [ 5.2490e-02, -1.2207e-01, -4.9072e-02,  ...,  3.2471e-02,
-          -6.4453e-02, -1.1084e-01],
-         [ 1.7480e-01, -1.8457e-01, -7.2937e-03,  ...,  6.4392e-03,
-          -1.3828e-04, -5.7617e-02]]], device='cuda:0', dtype=torch.bfloat16)
-torch.Size([2, 755, 128])
-```
-
-```python
-# Sample query inputs
-queries = [
-    "A table with LLM benchmark results.",
-    "A figure detailing the architecture of a neural network.",
-]
-
-# Process the inputs
-batch_queries = processor.process_queries(queries).to(model.device)
-
-# Forward pass
-with torch.no_grad():
-    query_embedding = model(**batch_queries)
-
-print(query_embedding)
-print(query_embedding.shape)
-```
-
-```text title="Output"
-tensor([[[ 0.0000, -0.0000, -0.0000,  ..., -0.0000,  0.0000,  0.0000],
-         [ 0.0000, -0.0000, -0.0000,  ..., -0.0000,  0.0000,  0.0000],
-         [ 0.0238, -0.0835, -0.0752,  ...,  0.0549,  0.0076,  0.0903],
-         ...,
-         [ 0.0559, -0.0457, -0.1118,  ..., -0.1621,  0.1758,  0.1011],
-         [ 0.0525, -0.0376, -0.1172,  ..., -0.1572,  0.1787,  0.0938],
-         [ 0.0486, -0.0294, -0.1250,  ..., -0.1494,  0.1797,  0.0918]],
-
-        [[ 0.0238, -0.0835, -0.0752,  ...,  0.0549,  0.0076,  0.0903],
-         [-0.0086, -0.1021, -0.0198,  ...,  0.0708, -0.0310, -0.1367],
-         [-0.0864, -0.1230, -0.0222,  ...,  0.0776,  0.1040, -0.0128],
-         ...,
-         [-0.0544,  0.0310, -0.1318,  ..., -0.2236, -0.1445,  0.0381],
-         [-0.0679,  0.0292, -0.1484,  ..., -0.2178, -0.1387,  0.0439],
-         [-0.0742,  0.0291, -0.1553,  ..., -0.2109, -0.1289,  0.0452]]],
-       device='cuda:0', dtype=torch.bfloat16)
-torch.Size([2, 22, 128])
-```
-
-Let's write a class to wrap the multimodal late-interaction model and its embedding functionalities for convenience.
+Wrap the model and processor in a small class with one method that embeds a page image and one that embeds a query. Both return a multi-vector embedding: a set of 128-dimensional vectors, about one per image patch or query token.
 
 ```python
 # A convenience class to wrap the embedding functionality 
@@ -300,8 +163,7 @@ class ColVision:
         self.model = model
         self.processor = processor
 
-    # A batch size of one appears to be most performant when running on an M4.
-    # Note: Reducing the image resolution speeds up the vectorizer and produces
+    # Reducing the image resolution speeds up the vectorizer and produces
     # fewer multi-vectors.
     def multi_vectorize_image(self, img):
         """Return the multi-vector image of the supplied PIL image."""
@@ -318,10 +180,10 @@ class ColVision:
         return query_embedding[0]
 
 # Instantiate the model to be used below.
-colvision_embedder = ColVision(model, processor) # This will be instantiated after loading the model and processor
+colvision_embedder = ColVision(model, processor)
 ```
 
-Let's verify that the embedding of images and queries works as intended.
+Embed one page and two queries to check the output.
 
 ```python
 # Sample image inputs
@@ -344,21 +206,16 @@ torch.Size([755, 128])
 torch.Size([20, 128])
 ```
 
-## Step 4: Connect to a Weaviate vector database instance
+The page becomes 755 vectors and the first query 20 vectors, each with 128 dimensions. The number of vectors depends on the input, and Weaviate stores the whole set for each object.
 
-Now, you will need to connect to a running Weaviate vector database cluster.
+## Connect to Weaviate
 
-You can choose one of the following options:
-
-1. **Option 1:** A database on [Weaviate Cloud](https://console.weaviate.cloud/). Use a Shared Cloud database: this recipe creates an HNSW index, and [free databases enforce the HFresh index type](https://docs.weaviate.io/cloud/manage-clusters/create#optimization-profile).
-2. **Option 2:** [Embedded Weaviate](https://docs.weaviate.io/deploy/installation-guides/embedded)
-3. **Option 3:** [Local deployment](https://docs.weaviate.io/deploy/installation-guides/docker-installation)
-4. [Other options](https://docs.weaviate.io/deploy)
+Connect to your Weaviate Cloud database. This step reads the credentials from environment variables. In Colab, uncomment the two `userdata` lines to read them from Colab secrets instead. To use Embedded Weaviate or a local Docker instance, comment out the Weaviate Cloud lines and uncomment the option you want.
 
 ```python
 # Option 1: Weaviate Cloud
-WCD_URL = os.environ["WEAVIATE_URL"] # Replace with your Weaviate cluster URL
-WCD_AUTH_KEY = os.environ["WEAVIATE_API_KEY"] # Replace with your cluster auth key
+WCD_URL = os.environ["WEAVIATE_URL"]
+WCD_AUTH_KEY = os.environ["WEAVIATE_API_KEY"]
 
 # Uncomment if you are working in a Google Colab environment
 #WCD_URL = userdata.get("WEAVIATE_URL")
@@ -385,31 +242,20 @@ print(client.is_ready())
 True
 ```
 
-For this tutorial, you will need the Weaviate `v1.29.0` or higher.
-Let's make sure we have the required version:
+## Create the collection
 
-```python
-client.get_meta()['version']
-```
+The collection holds one object per page, with the paper metadata as properties and the page embedding as a multi-vector. It has no vectorizer: you [bring your own vectors](https://docs.weaviate.io/weaviate/starter-guides/custom-vectors) and embed the pages and the queries yourself with ColQwen2.
 
-```text title="Output"
-'1.32.4'
-```
-
-## Step 5: Create a collection
-
-Next, we will create a collection that will hold the embeddings of the images of the PDF document pages.
-
-We will not define a built-in vectorizer but use the [Bring Your Own Vectors (BYOV) approach](https://docs.weaviate.io/weaviate/starter-guides/custom-vectors), where we manually embed queries and PDF documents at ingestions and query stage.
-
-Additionally, if you are interested in using the [MUVERA encoding algorithm](https://weaviate.io/blog/muvera) for multi-vector embeddings, you can uncomment it in the code below.
+Set the collection name, which the later steps use to create, fill and delete the collection.
 
 ```python
 collection_name = "PDFDocuments"
 ```
 
+Create the collection with one self-provided multi-vector named `colqwen` on an HNSW index. To shrink the index with the [MUVERA encoding](https://docs.weaviate.io/weaviate/configuration/compression/multi-vectors), uncomment the `encoding` line.
+
 ```python
-# Delete the collection if it already exists, so the cell can run again.
+# Delete the collection if it already exists, so the recipe can run again.
 # This deletes the data in "PDFDocuments", so you need to import it again.
 if client.collections.exists(collection_name):
     client.collections.delete(collection_name)
@@ -435,16 +281,9 @@ collection = client.collections.create(
 )
 ```
 
-## Step 6: Uploading the vectors to Weaviate
+## Import the page embeddings
 
-In this step, we're indexing the vectors into our Weaviate Collection in batches.
-
-For each page, the image is processed and encoded with the ColQwen2 model, which turns it into a multi-vector embedding.
-These embeddings are then converted from tensors into lists of vectors, capturing key details from each image and creating a multi-vector representation for each document.
-This setup works well with Weaviate's multivector capabilities.
-
-After processing, the vectors and any metadata are uploaded to Weaviate, gradually building up the index.
-The import uses `batch.dynamic()`, which picks the batch size for you. The model embeds one page image at a time.
+Embed each page image with ColQwen2 and import it with its properties. This step converts each embedding from a tensor to a list of vectors, which is the format the client expects for a multi-vector. `batch.dynamic()` picks the batch size, and the model embeds one page at a time. It also keeps each page image in memory, keyed by page ID, to display and pass on the retrieved pages later.
 
 ```python
 # Map of page ids to images to support displaying the image corresponding to a
@@ -474,24 +313,7 @@ with collection.batch.dynamic() as batch:
 del dataset
 ```
 
-```text title="Output"
-Added 1/399 Page objects to Weaviate.
-Added 26/399 Page objects to Weaviate.
-Added 51/399 Page objects to Weaviate.
-Added 76/399 Page objects to Weaviate.
-Added 101/399 Page objects to Weaviate.
-Added 126/399 Page objects to Weaviate.
-Added 151/399 Page objects to Weaviate.
-Added 176/399 Page objects to Weaviate.
-Added 201/399 Page objects to Weaviate.
-Added 226/399 Page objects to Weaviate.
-Added 251/399 Page objects to Weaviate.
-Added 276/399 Page objects to Weaviate.
-Added 301/399 Page objects to Weaviate.
-Added 326/399 Page objects to Weaviate.
-Added 351/399 Page objects to Weaviate.
-Added 376/399 Page objects to Weaviate.
-```
+Count the objects in the collection.
 
 ```python
 len(collection)
@@ -501,22 +323,21 @@ len(collection)
 399
 ```
 
-## Step 7: Multimodal retrieval query
+All 399 pages are in the collection.
 
-As an example of what we are going to build, consider the following actual demo query and resulting PDF page from our collection (nearest neighbor):
+## Retrieve pages for a question
 
-- Query: "How does DeepSeek-V2 compare against the LLaMA family of LLMs?"
-- Nearest neighbor:  "DeepSeek-V2: A Strong Economical and Efficient Mixture-of-Experts Language Model" (arXiv: 2405.04434), Page: 1.
+Ask how DeepSeek-V2 compares with the LLaMA family of models. The first page of the [DeepSeek-V2 paper](https://arxiv.org/abs/2405.04434) has a figure that answers it:
+
+<img src="/img/recipes/weaviate/multi-vector-colipali-rag/deepseek_efficiency.jpeg" alt="Chart from the DeepSeek-V2 paper: MMLU performance against activated parameters for DeepSeek-V2, the LLaMA families and other open models" width="700px" />
+
+Store the question in `query`, which both the search and the vision language model use.
 
 ```python
 query = "How does DeepSeek-V2 compare against the LLaMA family of LLMs?"
 ```
 
-By inspecting the first page of the [DeepSeek-V2 paper](https://arxiv.org/abs/2405.04434), we see that it does indeed contain a figure that is relevant for answering our query:
-
-<img src="/img/recipes/weaviate/multi-vector-colipali-rag/deepseek_efficiency.jpeg" alt="Chart from the DeepSeek-V2 paper: MMLU performance against activated parameters for DeepSeek-V2, the LLaMA families and other open models" width="700px" />
-
-Note: To avoid `OutOfMemoryError` on freely available resources like Google Colab, we will only retrieve a single document. If you have resources with more memory available, you can set the `limit`parameter to a higher value, like e.g., `limit=3` to increase the number of retrieved PDF pages.
+Embed the query with ColQwen2 and run a vector search on the `colqwen` vector. Weaviate compares the two sets of vectors with late interaction: for each query vector it takes the closest page vector and sums the results, and this step prints the negative of that distance as the MaxSim score. The search returns one page, `limit=1`, to avoid an `OutOfMemoryError` on Colab's free resources. With more memory, raise `limit` to pass more pages to the vision language model.
 
 ```python
 response = collection.query.near_vector(
@@ -545,7 +366,7 @@ The most relevant documents for the query "How does DeepSeek-V2 compare against 
 1) MaxSim: 23.12, Title: "DeepSeek-V2: A Strong Economical and Efficient Mixture-of-Experts Language Model" (arXiv: 2405.04434), Page: 1
 ```
 
-The retrieved page with the highest MaxSim score is indeed the page with the figure we mentioned earlier.
+The page with the highest MaxSim score, 23.12, is page 1 of the DeepSeek-V2 paper, the page with the figure. Display it.
 
 ```python
 closest_page_id = response.objects[0].properties['page_id']
@@ -555,7 +376,9 @@ display(image)
 
 ![Retrieved page](/img/recipes/weaviate/multi-vector-colipali-rag/retrieved_page.png)
 
-Let's visualize the similarity maps for the retrieved PDF document page to see the semantic similarity between each token in the user query and the image patches. This is an optional step.
+### Visualize the similarity maps
+
+This step is optional. A similarity map shows how similar each image patch of the page is to one query token, which shows where on the page the match comes from. Compute the maps for the retrieved page and the query.
 
 ```python
 # Preprocess inputs
@@ -584,11 +407,13 @@ batched_similarity_maps = get_similarity_maps_from_embeddings(
     image_mask=image_mask,
 )
 
-# Get the similarity map for our (only) input image
+# The similarity maps of the only input image
 similarity_maps = batched_similarity_maps[0]  # (query_length, n_patches_x, n_patches_y)
 
 print(f"Similarity map shape: (query_length, n_patches_x, n_patches_y) = {tuple(similarity_maps.shape)}")
 ```
+
+List the query tokens with their indexes, so you can pick a token to plot.
 
 ```python
 # Remove the padding tokens and the query augmentation tokens
@@ -599,12 +424,12 @@ query_content = query_content.replace(processor.query_augmentation_token, "").st
 # Retokenize the cleaned query
 query_tokens = processor.tokenizer.tokenize(query_content)
 
-# Use this cell output to choose a token using its index
+# Print each token with its index, to choose one to plot
 for idex, val in enumerate(query_tokens):
     print(f"{idex}: {val}")
 ```
 
-Let's check the similarity plot for the token "MA" in "LLaMA". (Note that similarity maps are created for each token separately.)
+Plot the map for token 13, which is `MA` from "LLaMA", as the title of the figure below shows. The model builds a separate map for each query token.
 
 ```python
 token_idx = 13
@@ -624,19 +449,20 @@ plt.show()
 
 ![Similarity map](/img/recipes/weaviate/multi-vector-colipali-rag/similarity_map.png)
 
+Some of the brightest patches sit on the LLaMA labels of the chart.
+
+Delete the visualization variables to free memory before you load the second model.
+
 ```python
 # Delete variables used for visualization
 del batched_similarity_maps, similarity_maps, n_patches, query_content, query_tokens, token_idx
 ```
 
-## Step 8: Extension to multimodal RAG using Qwen2.5
+## Generate an answer with Qwen2.5-VL
 
-The above example gives us the most relevant pages to begin looking at to answer our query. Let's extend this multimodal document retrieval pipeline to a multimodal RAG pipeline.
+Retrieval returns the pages most likely to answer the question. To turn it into multimodal RAG, pass the question and the retrieved page images to a vision language model, a large language model that also reads images, and let it write the answer.
 
-Vision language models (VLMs) are Large Language Models with vision capabilities. They are now powerful enough that we can give the query and relevant pages to such a model and have it produce an answer to our query in plain text.
-
-To accomplish this we are going to feed the top results into the
-VLM [Qwen/Qwen2.5-VL-3B-Instruct](https://huggingface.co/Qwen/Qwen2.5-VL-3B-Instruct).
+Load [Qwen2.5-VL-3B-Instruct](https://huggingface.co/Qwen/Qwen2.5-VL-3B-Instruct) in a small class whose `query_images` method sends the images and the question to the model and returns its text answer, at most 128 new tokens long.
 
 ```python
 # Setting up Qwen2.5-VL-3B-Instruct for generating answers from a query string
@@ -699,7 +525,7 @@ class QwenVL:
 qwenvl = QwenVL()
 ```
 
-The response from `Qwen2.5-VL-3B-Instruct` based on the retrieved PDF pages:
+Ask the question with the retrieved page as context.
 
 ```python
 qwenvl.query_images(query, result_images)
@@ -709,8 +535,7 @@ qwenvl.query_images(query, result_images)
 'DeepSeek-V2 achieves significantly stronger performance than the LLaMA family of LLMs, while also saving 42.5% of training costs and boosting the maximum generation throughput to 5.76 times.'
 ```
 
-As you can see, the multimodal RAG pipeline was able to answer the original query: "How does DeepSeek-V2 compare against the LLaMA family of LLMs?". For this, the ColQwen2 retrieval model retrieved the correct PDF page from the 
-"DeepSeek-V2: A Strong Economical and Efficient Mixture-of-Experts Language Model" paper and used both the text and visual from the retrieved PDF page to answer the question.
+The model answers from the retrieved page of the DeepSeek-V2 paper, using both its text and its figure.
 
 ## Clean up
 
@@ -721,12 +546,9 @@ client.collections.delete(collection_name)
 client.close()
 ```
 
-## Summary
+## Next steps
 
-This notebook demonstrates a multimodal RAG pipeline over PDF documents using ColQwen2 for multi-vector embeddings, a Weaviate vector database for storage and retrieval, and Qwen2.5-VL-3B-Instruct for generating answers.
-
-## References
-
-- Faysse, M., Sibille, H., Wu, T., Omrani, B., Viaud, G., Hudelot, C., Colombo, P. (2024). ColPali: Efficient Document Retrieval with Vision Language Models. arXiv. https://doi.org/10.48550/arXiv.2407.01449
-- [ColPali GitHub repository](https://github.com/illuin-tech/colpali)
-- [ColPali Cookbook](https://github.com/tonywu71/colpali-cookbooks)
+- [Multi-vector embeddings](https://docs.weaviate.io/weaviate/tutorials/multi-vector-embeddings): store and search multi-vector embeddings, with a model integration or with your own vectors.
+- [Define multi-vector embeddings](https://docs.weaviate.io/weaviate/manage-collections/vector-config#define-multi-vector-embeddings-eg-colbert-colpali): configure a multi-vector in a collection definition in every client library.
+- [Multi-vector encodings](https://docs.weaviate.io/weaviate/configuration/compression/multi-vectors): reduce the memory of a multi-vector index with MUVERA.
+- [Embed and search with Weaviate Embeddings](https://docs.weaviate.io/weaviate/recipes/weaviate_embeddings_service): a recipe for text search and RAG with single-vector embeddings.

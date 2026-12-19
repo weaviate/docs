@@ -1,41 +1,46 @@
 ---
 title: "Swap an embedding model with named vectors"
-description: "Add a named vector for a new embedding model to an existing collection and switch queries over without downtime."
+description: "Add a named vector for a new embedding model to a live collection, backfill it without downtime, compare both models on recall and switch queries over."
 sidebar_label: "Swap an embedding model with named vectors"
 displayed_sidebar: othersSidebar
 custom_edit_url: "https://github.com/weaviate/recipes/blob/main/weaviate-features/add-named-vector/add-named-vector.ipynb"
 keywords: ["Named vectors", "Migration", "Ollama"]
 ---
 
-{/* Generated from weaviate/recipes@d7ef3fb33532f32336bd6c35108f016f0d6184c7 weaviate-features/add-named-vector/add-named-vector.ipynb. Do not edit here: edit the notebook. */}
+{/* Generated from weaviate/recipes@89c50b24240bfa2e0673546eb51a85314bc40815 weaviate-features/add-named-vector/add-named-vector.ipynb. Do not edit here: edit the notebook. */}
 
 import RecipeHeader from '@site/src/components/RecipeHeader';
 
 <RecipeHeader slug="swap-embedding-model-named-vectors" section="weaviate" />
 
-You want to try a new embedding model. Re-creating the collection is the blunt way. With named vectors you can do it in place:
+[**Named vectors**](https://docs.weaviate.io/weaviate/concepts/data#multiple-vector-embeddings-named-vectors) let one collection hold several vectors per object, each from its own embedding model, so you can try a new model on a live collection without re-creating it. In this recipe you add a second named vector for a candidate model, backfill it for the objects that already exist while the collection keeps serving queries, compare both models with Recall@k on human-labeled questions, and drop the first vector. The backfill is the step people trip on: adding a named vector does not vectorize existing objects, and re-saving an unchanged object does not either, unless you switch off Weaviate's re-vectorization check for the duration. Use this in-place approach when you want to compare models on your own collection, and use a second collection with an alias when you want to replace the model in one switch.
 
-1. **Create** the collection with one named vector (the model you use today).
-2. **Add** a second named vector for the candidate model.
-3. **Backfill** the new vector for the objects that already exist: Weaviate embeds them in the background while the collection keeps serving queries.
-4. **Compare** both models side by side with Recall@k on real, human-labelled questions.
-5. **Drop** the first vector once you have decided.
+## Prerequisites
 
-The step people trip on is 3: *adding a named vector does not vectorize existing objects*, and re-saving an unchanged object does not either, unless you switch off Weaviate's re-vectorization check (`REVECTORIZE_CHECK_DISABLED`) for the duration of the backfill.
+- **Weaviate 1.40 or later**, running in Docker with Docker Compose. The [`docker-compose.yml`](https://github.com/weaviate/recipes/blob/89c50b24240bfa2e0673546eb51a85314bc40815/weaviate-features/add-named-vector/docker-compose.yml) file next to this notebook starts Weaviate 1.41.3 on ports 8080 and 50051 with the `text2vec-ollama` module and runtime overrides turned on. It mounts the [`overrides`](https://github.com/weaviate/recipes/tree/89c50b24240bfa2e0673546eb51a85314bc40815/weaviate-features/add-named-vector/overrides) folder, which the recipe edits.
+- **Python 3.10 or later** with the `weaviate-client` package, version 4.24.0 or later, plus `pandas`, `pyarrow`, `huggingface_hub` and `numpy` (the install step below takes care of them).
+- **[Ollama](https://ollama.com) on the same machine, and no API keys.** Ollama computes the embeddings with two models on your machine, so the model calls cost nothing.
+- **A local machine, not Colab.** The recipe talks to Weaviate in Docker and to Ollama on your machine.
 
-**Requirements:** Weaviate `v1.40+` in Docker, started with this recipe's [`docker-compose.yml`](https://github.com/weaviate/recipes/blob/d7ef3fb33532f32336bd6c35108f016f0d6184c7/weaviate-features/add-named-vector/docker-compose.yml), which mounts the [`overrides`](https://github.com/weaviate/recipes/tree/d7ef3fb33532f32336bd6c35108f016f0d6184c7/weaviate-features/add-named-vector/overrides) folder, `weaviate-client>=4.24.0`, and [Ollama](https://ollama.com) on the same machine with two embedding models pulled:
+## Set up
+
+Start Weaviate from this recipe's folder and pull the two models:
 
 ```bash
-docker compose up -d   # in this recipe's folder
+docker compose up -d            # in this recipe's folder
 ollama pull all-minilm          # the "current" model, 384 dimensions
 ollama pull nomic-embed-text    # the candidate, 768 dimensions
 ```
 
-No API keys are needed. Because it talks to a local Docker and Ollama, run it on your machine rather than in Colab.
+Start Jupyter from the same folder, because the recipe writes `overrides/overrides.yaml`, which Weaviate reads as its runtime overrides.
+
+Install the Weaviate Python client and the libraries that load the dataset and score the results.
 
 ```python
 %pip install -q "weaviate-client>=4.24.0,<5" pandas pyarrow huggingface_hub numpy
 ```
+
+Import the libraries, name the two vectors and their models, and connect to Weaviate. `OLLAMA_ENDPOINT` is the address at which the Weaviate container reaches Ollama on your machine, and `OVERRIDES` is the runtime overrides file that the compose file mounts into Weaviate.
 
 ```python
 import threading
@@ -66,11 +71,11 @@ print("Weaviate", client.get_meta()["version"])
 Weaviate 1.41.3
 ```
 
-## Data: questions with known answers
+## Prepare the data
 
-Recall@k needs ground truth. [BEIR SciFact](https://huggingface.co/datasets/BeIR/scifact) has scientific abstracts and 300 test claims, each labelled by humans with the abstracts that support or refute it.
+Comparing the two models needs ground truth. [BEIR SciFact](https://huggingface.co/datasets/BeIR/scifact) has scientific abstracts and 300 test claims, each labeled by humans with the abstracts that support or refute it.
 
-To keep the demo short we load 1,500 abstracts: every abstract that is the answer to a test question, plus random distractors. Set `N_DOCS = None` to use all 5,183.
+To keep the recipe short, it loads 1,500 abstracts: every abstract that is the answer to a test question, plus random distractors. Set `N_DOCS = None` to use all 5,183.
 
 ```python
 N_DOCS = 1500
@@ -101,9 +106,9 @@ print("example question:", next(iter(questions.values())))
 example question: 0-dimensional biomaterials show inductive properties.
 ```
 
-## 1. Create the collection with one named vector
+## Create the collection with one named vector
 
-`text2vec-ollama` vectorizes `title` and `text` on import. `vectorize_collection_name=False` keeps the embedded text to the properties only.
+Create the collection with one named vector for the model you use today, and import the abstracts. The [`text2vec-ollama`](https://docs.weaviate.io/weaviate/model-providers/ollama/embeddings) module vectorizes `title` and `text` on import. `vectorize_collection_name=False` keeps the embedded text to the properties only.
 
 ```python
 def ollama_vector(name, model):
@@ -137,9 +142,9 @@ print(f"imported {len(collection)} objects, vectorized with '{OLD_NAME}', in {ti
 imported 1500 objects, vectorized with 'minilm', in 8s
 ```
 
-## 2. Add a second named vector
+## Add a second named vector
 
-`config.add_vector()` adds the candidate model to the live collection. A small helper counts how many objects hold each vector.
+[`config.add_vector()`](https://docs.weaviate.io/weaviate/manage-collections/vector-config#add-new-named-vectors) adds the candidate model to the live collection. A small helper counts how many objects hold each vector.
 
 ```python
 def coverage():
@@ -163,11 +168,11 @@ objects: 1500 | objects per vector: {'minilm': 1500, 'nomic': 0}
 near_text on 'nomic' returns 0 results
 ```
 
-The new vector exists in the schema, but no object has it, so a search on it returns nothing. **Weaviate does not vectorize existing objects when you add a named vector.**
+The new vector exists in the schema, but no object has it, so a search on it returns nothing. Weaviate does not vectorize existing objects when you add a named vector.
 
 ### Re-saving an object does not help
 
-It is tempting to "touch" every object so the vectorizer runs again. It does not: on every write, Weaviate compares the vector's source properties with the stored object and only calls the vectorizer if they changed. This *re-vectorization check* is what saves you an embedding call on every unrelated update.
+It is tempting to "touch" every object so the vectorizer runs again. It does not work: on every write, Weaviate compares the vector's source properties with the stored object and only calls the vectorizer if they changed. This **re-vectorization check** is what saves you an embedding call on every unrelated update. The next step re-saves one object three ways and checks whether it gained the new vector.
 
 ```python
 obj = collection.query.fetch_objects(limit=1).objects[0]
@@ -190,13 +195,15 @@ replace() with the same properties -> has 'nomic': False
 batch     with the same UUID       -> has 'nomic': False
 ```
 
-## 3. Backfill the new vector in the background
+None of the three writes gives the object the new vector.
 
-There is no built-in backfill job, but the check above can be switched off with the `REVECTORIZE_CHECK_DISABLED` setting. While it is off, every write runs the vectorizers, so simply re-saving an object fills its missing vector.
+## Backfill the new vector in the background
 
-The setting is also a [runtime override](https://docs.weaviate.io/deploy/configuration/env-vars/runtime-config) (`revectorize_check_disabled`), so it can be flipped without a restart. The `docker-compose.yml` of this recipe mounts `overrides/overrides.yaml` and reloads it every 2 seconds.
+There is no built-in backfill job, but the check above can be switched off with the [`REVECTORIZE_CHECK_DISABLED`](https://docs.weaviate.io/deploy/configuration/env-vars) setting. While it is on, every write runs the vectorizers, so re-saving an object fills its missing vector.
 
-First we flip it on and repeat the exact re-save that did nothing a moment ago.
+The setting is also a [runtime override](https://docs.weaviate.io/deploy/configuration/env-vars/runtime-config) (`revectorize_check_disabled`), so you can change it without a restart. The `docker-compose.yml` of this recipe mounts `overrides/overrides.yaml` and reloads it every 2 seconds.
+
+First, turn the setting on and repeat the exact re-save that did nothing a moment ago.
 
 ```python
 def set_revectorize_check_disabled(disabled):
@@ -225,9 +232,9 @@ print(f"update() with the same properties -> has '{NEW_NAME}': {has_new()} (over
 update() with the same properties -> has 'nomic': True (override active after 2s)
 ```
 
-Now the backfill itself is just a loop that re-saves every object that lacks the new vector. It runs in a thread with its own connection, as a separate worker would, while the main thread keeps querying the collection. It is resumable: objects that already have the vector are skipped, and a re-run switches the check off again before it starts.
+The backfill itself is a loop that re-saves every object that lacks the new vector. It runs in a thread with its own connection, as a separate worker would, while the main thread keeps querying the collection. It is resumable: objects that already have the vector are skipped, and a re-run switches the check off again before it starts.
 
-Only the properties are sent. Weaviate embeds them with both models, and the old vector comes out the same since the text did not change. To avoid paying for the old model again, attach the stored vector to the write (`vector={OLD_NAME: ...}`) and Weaviate will call only the new one.
+Only the properties are sent. Weaviate embeds them with both models, and the old vector comes out the same since the text did not change. To avoid paying for the old model again, attach the stored vector to the write (`vector={OLD_NAME: ...}`) and Weaviate calls only the new one.
 
 ```python
 progress = {"written": 0, "error": None}
@@ -304,11 +311,11 @@ The `finally` block above switches the check back on, even if the backfill fails
 
 Searches on the old vector never stopped. Searches on the new vector work from the first backfilled batch, over the objects filled so far, so wait for full coverage before judging it.
 
-> **Serving from both vectors mid-migration.** If you want results from the new model before the backfill is complete, you have to query both vectors and merge the two result lists, and their scores are not comparable. The blog post [Migrating embedding models in-place](https://weaviate.io/blog/migrating-embeddings-in-place) covers that part: it merges them with *reference z-score fusion* and compares it with RRF.
+To get results from the new model before the backfill is complete, query both vectors and merge the two result lists. Their scores are not comparable, so the blog post [Migrating embedding models in-place](https://weaviate.io/blog/migrating-embeddings-in-place) merges them with reference z-score fusion and compares it with RRF.
 
-## 4. Compare Recall@k side by side
+## Compare Recall@k side by side
 
-Both models now index the same objects in the same collection. We ask the 300 labelled questions against each vector and check whether the right abstracts come back.
+Both models now index the same objects in the same collection. Ask the 300 labeled questions against each vector and check whether the right abstracts come back.
 
 - **Recall@k**: share of a question's relevant abstracts found in the top k.
 - **MRR@10**: how high the first relevant abstract ranks (1.0 = always first).
@@ -355,11 +362,11 @@ MRR@10      0.738  0.777  0.039
 Recall@10 per question: 'nomic' wins 20, 'minilm' wins 6, ties 274
 ```
 
-These numbers come from your data and your questions, on the collection you already run, which is the point of keeping both vectors side by side. (The reduced corpus flatters the absolute values. The comparison between the two models is what matters.)
+The candidate model raises Recall@10 from 0.862 to 0.905 and finds more of the relevant abstracts on 20 questions, against 6 for the current model. These numbers come from your data and your questions, on the collection you already run, which is the point of keeping both vectors side by side. (The reduced corpus flatters the absolute values. The comparison between the two models is what matters.)
 
-## 5. Drop the first vector
+## Drop the first vector
 
-Once the candidate has won, point your queries at it (`target_vector=NEW_NAME`) and drop the old vector's index. The drop is asynchronous and irreversible: it removes the index and the stored embeddings of that vector from every object, and frees their disk space. See the [Drop a Vector Index](https://github.com/weaviate/recipes/tree/d7ef3fb33532f32336bd6c35108f016f0d6184c7/weaviate-features/drop-vector-index) recipe for the disk numbers.
+Once the candidate has won, point your queries at it (`target_vector=NEW_NAME`) and [drop the old vector](https://docs.weaviate.io/weaviate/manage-collections/vector-config#drop-a-named-vector). The drop is asynchronous and irreversible: it removes the index and the stored embeddings of that vector from every object, and frees their disk space.
 
 ```python
 collection.config.delete_vector_index(OLD_NAME)
@@ -388,11 +395,11 @@ an object written now gets: {'nomic': 768}
 
 The old model is no longer called: new objects are embedded with the new model only. (Its entry can stay listed in the schema, with no index, until the cleanup completes.)
 
-Once that cleanup is done the collection has a single vector again, so a search no longer needs `target_vector`:
+Once that cleanup is done the collection has a single vector again, so a search no longer needs `target_vector`.
 
 ```python
 # The dropped vector stays listed in the schema until its cleanup completes. Until then the collection
-# still counts as having two vectors, and a search without `target_vector` is refused. So we wait first.
+# still counts as having two vectors, and a search without `target_vector` is refused. So wait first.
 start = time.time()
 while OLD_NAME in collection.config.get().vector_config:
     if time.time() - start > 600:
@@ -412,20 +419,20 @@ Noninvasive Imaging beyond the Diffraction Limit of 3D Dynamics in Thickly Fluor
 Surface mechanics mediate pattern formation in the developing retina
 ```
 
-## Summary: ways to fill a named vector added later
+## Results and when to use it
 
-All of these were tested on Weaviate `v1.41.3`.
+In this run the backfill re-saved 1,499 objects in 46 seconds (the probe object already had the new vector), and searches on both vectors returned results the whole time. The candidate model raised Recall@10 from 0.862 to 0.905, so it replaced the old one. Re-saving with the re-vectorization check switched off is the approach to use when you can change the server's runtime configuration. The table lists the other ways to fill a named vector added later.
 
 | Approach | Who embeds | Notes |
 |---|---|---|
-| **Re-save objects with `REVECTORIZE_CHECK_DISABLED=true`** (this recipe) | Weaviate | No delete, no gap. Attach the stored old vector to call only the new model. Switch the check back on afterwards. |
-| Delete + re-insert with the stored old vector | Weaviate | Works on a stock configuration and calls only the new model. Each object is briefly absent. |
-| Delete + re-insert without vectors | Weaviate | Every model is called again. |
+| Re-save objects with `REVECTORIZE_CHECK_DISABLED=true` (this recipe) | Weaviate | No delete, no gap. Attach the stored old vector to call only the new model. Switch the check back on afterwards. |
+| Delete and re-insert with the stored old vector | Weaviate | Works on a stock configuration and calls only the new model. Each object is briefly absent. |
+| Delete and re-insert without vectors | Weaviate | Every model is called again. |
 | `collection.data.update(uuid, vector={"new": [...]})` | You | Compute the embedding yourself and write only that vector. Nothing else is touched. |
 
-### Example: delete + re-insert, carrying the old vector over
+### Backfill without changing the server configuration
 
-If you cannot change the server configuration, this does the same job. A new object gets every named vector that the request does not already carry, so re-inserting each object with its stored old vector makes Weaviate embed only the new one.
+If you cannot change the server configuration, delete and re-insert each object instead. A new object gets every named vector that the request does not already carry, so re-inserting each object with its stored old vector makes Weaviate embed only the new one.
 
 ```python
 from weaviate.classes.data import DataObject
@@ -463,3 +470,13 @@ Delete the collection and close the client.
 client.collections.delete(COLLECTION)
 client.close()
 ```
+
+To stop Weaviate, run `docker compose down` in the recipe's folder.
+
+## Next steps
+
+- [Add new named vectors](https://docs.weaviate.io/weaviate/manage-collections/vector-config#add-new-named-vectors): add and drop named vectors on an existing collection.
+- [Named vectors](https://docs.weaviate.io/weaviate/concepts/data#multiple-vector-embeddings-named-vectors): how a collection holds several vectors per object, and why existing objects stay unpopulated.
+- [Runtime configuration](https://docs.weaviate.io/deploy/configuration/env-vars/runtime-config): the overrides file that switches the re-vectorization check without a restart.
+- [Switch vectorizers](https://docs.weaviate.io/weaviate/tutorials/vectorizer-migration): the same migration with a second collection and a collection alias.
+- [Import data with server-side batching](https://docs.weaviate.io/weaviate/recipes/server-side-batching): a recipe on the `batch.stream()` import this recipe uses.

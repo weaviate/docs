@@ -102,6 +102,8 @@ Open a streaming batch with `collection.Batch.StartBatch()` and add objects one 
   </TabItem>
 </Tabs>
 
+For an end-to-end example that streams lists, generators and large files and compares server-side with client-side batching, see the [recipe on importing data with server-side batching](../recipes/server-side-batching.mdx).
+
 ### Ingest an in-memory list
 
 If your objects are already in memory, you can import the whole list with a single call. The client sends the list using server-side batching, so the import is safe for large lists that would exceed the server's [`GRPC_MAX_MESSAGE_SIZE`](/deploy/configuration/env-vars/index.md#GRPC_MAX_MESSAGE_SIZE) limit if sent as one request.

@@ -583,6 +583,7 @@ Once the data has been ingested, you can perform semantic, hybrid, and vector se
 
 - [ColBERT paper](https://arxiv.org/abs/2004.12832), [ColBERT v2 paper](https://arxiv.org/abs/2112.01488)
 - [ColPali paper](https://arxiv.org/abs/2407.01449)
+- [Recipe: Run multimodal RAG on PDFs with ColPali](../recipes/multi-vector-colipali-rag.mdx)
 
 ## Questions and feedback
 

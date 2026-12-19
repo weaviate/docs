@@ -151,6 +151,7 @@ The cache is built in a way that it cannot ever serve a stale entry. Any write t
 ## Further resources
 
 - [References: GraphQL API - Filters](../api/graphql/filters.md)
+- [Recipe: Compare the sweeping, ACORN and PathSeer filter strategies](../recipes/filter-strategies.mdx)
 
 ## Questions and feedback
 

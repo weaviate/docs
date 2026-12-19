@@ -1,44 +1,37 @@
 ---
-title: "Embed and search data with Weaviate Embeddings"
-description: "Generate vector embeddings with Weaviate Embeddings on Weaviate Cloud and run hybrid search and RAG over them."
-sidebar_label: "Embed and search data with Weaviate Embeddings"
+title: "Embed and search with Weaviate Embeddings"
+description: "Vectorize data with Weaviate Embeddings on Weaviate Cloud, with no separate embedding provider, then run vector search, hybrid search, filters and RAG over it."
+sidebar_label: "Embed and search with Weaviate Embeddings"
 displayed_sidebar: othersSidebar
 custom_edit_url: "https://github.com/weaviate/recipes/blob/main/weaviate-features/model-providers/weaviate/weaviate_embeddings_service.ipynb"
 keywords: ["Weaviate Embeddings", "Weaviate Cloud", "Hybrid search"]
 ---
 
-{/* Generated from weaviate/recipes@d7ef3fb33532f32336bd6c35108f016f0d6184c7 weaviate-features/model-providers/weaviate/weaviate_embeddings_service.ipynb. Do not edit here: edit the notebook. */}
+{/* Generated from weaviate/recipes@89c50b24240bfa2e0673546eb51a85314bc40815 weaviate-features/model-providers/weaviate/weaviate_embeddings_service.ipynb. Do not edit here: edit the notebook. */}
 
 import RecipeHeader from '@site/src/components/RecipeHeader';
 
 <RecipeHeader slug="weaviate_embeddings_service" section="weaviate" />
 
-[Weaviate Embeddings](https://docs.weaviate.io/cloud/embeddings) enables you to generate embeddings directly from a [Weaviate Cloud](https://console.weaviate.cloud/) database instance. 
+[**Weaviate Embeddings**](https://docs.weaviate.io/cloud/embeddings) is a managed embedding service for Weaviate Cloud that vectorizes your data and queries directly from your database, so you don't need an account or an API key with a separate embedding provider. In this recipe you create a collection that uses Weaviate Embeddings with the `Snowflake/snowflake-arctic-embed-l-v2.0` model, import 1,000 Jeopardy questions, and run a vector search, a hybrid search, a filtered fetch and a RAG query with an OpenAI model. Use Weaviate Embeddings when your database runs on Weaviate Cloud. It is not available for self-hosted Weaviate, where you use a model provider integration or a [local model](https://docs.weaviate.io/weaviate/recipes/hybrid-search-transformers) instead.
 
-Weaviate Embeddings is a paid service that is only available on Weaviate Cloud. It is enabled by default for all databases, and you can try it for free on a free database.
+## Prerequisites
 
-This notebook will show you how to:
-1. Define a Weaviate Collection
-1. Run a vector search query 
-1. Run a hybrid search query
-1. Run a hybrid search query with metadata filters
-1. Run a generative search query (RAG)
+- **A Weaviate Cloud database.** Create one in the [Weaviate Cloud console](https://console.weaviate.cloud/), and note its REST endpoint URL and an admin API key. A free database works, because Weaviate Embeddings is enabled by default on every database and is free to try on a free database, within a daily request limit. On other databases it is [billed per token](https://docs.weaviate.io/cloud/embeddings/administration#pricing-and-billing), and only requests that succeed count.
+- **Python 3.10 or later** with the `weaviate-client` package, version 4.16 or later (the install step below takes care of it). The recipe also uses `requests` and `pandas`, which Colab provides. On a local machine, install them yourself.
+- **An OpenAI API key** for the RAG step, which calls `gpt-4o-mini`. OpenAI bills that call. The embeddings need no extra key: Weaviate Embeddings uses your Weaviate Cloud credentials.
+- **Three environment variables**, which the recipe reads: `WCD_CLUSTER_URL` (the REST endpoint URL), `WCD_CLUSTER_KEY` (the admin API key) and `OPENAI_API_KEY`.
+- **A local machine or Colab.**
 
-## Requirements
+## Set up
 
-1. Weaviate Cloud (WCD) account: You can register [here](https://console.weaviate.cloud/)
-1. Create a database in Weaviate Cloud. A free database or a Shared Cloud database works. Note its REST endpoint URL and an admin API key
-1. OpenAI key to access `GPT-4o mini`
+Install the Weaviate Python client.
 
 ```python
 !pip install -q "weaviate-client>=4.16,<5"
 ```
 
-```python
-!pip show weaviate-client # you need the Python client version 4.16.0 or higher
-```
-
-## Import libraries and keys
+Import the client classes, and the libraries that download and read the dataset.
 
 ```python
 import weaviate
@@ -52,13 +45,15 @@ import pandas as pd
 from io import StringIO
 ```
 
+Read the database URL, its API key and the OpenAI key from environment variables, so no key is stored in the notebook.
+
 ```python
 WCD_CLUSTER_URL = os.getenv("WCD_CLUSTER_URL")
 WCD_CLUSTER_KEY = os.getenv("WCD_CLUSTER_KEY")
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
 ```
 
-## Connect to Weaviate
+Connect to your Weaviate Cloud database. The OpenAI key goes in a request header, which Weaviate passes on to OpenAI for the RAG query.
 
 ```python
 client = weaviate.connect_to_weaviate_cloud(
@@ -77,12 +72,11 @@ print(client.is_ready())
 True
 ```
 
-## Define collection
+## Create the collection
+
+Create a `JeopardyQuestion` collection that uses Weaviate Embeddings as its vectorizer, with `Snowflake/snowflake-arctic-embed-l-v2.0`, the [default model](https://docs.weaviate.io/cloud/embeddings/models), and `gpt-4o-mini` as its generative model. The answer, category and value properties skip vectorization, so each vector embeds only the question text. Weaviate stores property names with a lowercase first letter, so the import below uses `question`, `answer`, `category` and `value`.
 
 ```python
-# Note: this deletes the data stored in "JeopardyQuestion".
-# You need to import it again afterwards.
-
 # Delete the collection if it already exists
 if (client.collections.exists("JeopardyQuestion")):
     client.collections.delete("JeopardyQuestion")
@@ -90,7 +84,7 @@ if (client.collections.exists("JeopardyQuestion")):
 client.collections.create(
     name="JeopardyQuestion",
 
-    vector_config=wc.Configure.Vectors.text2vec_weaviate( # specify the vectorizer and model type you're using
+    vector_config=wc.Configure.Vectors.text2vec_weaviate(
         model="Snowflake/snowflake-arctic-embed-l-v2.0", # default model
     ),
 
@@ -98,7 +92,7 @@ client.collections.create(
         model="gpt-4o-mini" # the generative model to use
     ),
 
-    properties=[ # defining properties (data schema) is optional
+    properties=[
         wc.Property(name="Question", data_type=wc.DataType.TEXT), 
         wc.Property(name="Answer", data_type=wc.DataType.TEXT, skip_vectorization=True),
         wc.Property(name="Category", data_type=wc.DataType.TEXT, skip_vectorization=True),
@@ -113,9 +107,9 @@ print("Successfully created collection: JeopardyQuestion.")
 Successfully created collection: JeopardyQuestion.
 ```
 
-## Import data
+## Import the data
 
-We will use the small jeopardy dataset as an example. It has 1,000 objects.
+Download the small Jeopardy dataset, a CSV file with 1,000 questions, into a pandas DataFrame.
 
 ```python
 url = 'https://raw.githubusercontent.com/weaviate/weaviate-examples/main/jeopardy_small_dataset/jeopardy_small.csv'
@@ -123,6 +117,8 @@ resp = requests.get(url)
 
 df = pd.read_csv(StringIO(resp.text))
 ```
+
+Import the rows with a [batch import](https://docs.weaviate.io/weaviate/manage-objects/import). Weaviate Embeddings vectorizes each question as it arrives, and this step reports how many objects failed, if any.
 
 ```python
 # Get a collection object for "JeopardyQuestion"
@@ -150,6 +146,8 @@ else:
 Insert complete.
 ```
 
+Count the objects in the collection to check that every row arrived.
+
 ```python
 # count the number of objects
 
@@ -163,16 +161,20 @@ print(response.total_count)
 1000
 ```
 
-## Query time
+All 1,000 questions are in the collection.
 
-### Vector search
+## Search the data
+
+### Run a vector search
+
+A [vector search](https://docs.weaviate.io/weaviate/search/similarity) with `near_text` embeds the query with the same model as the objects and returns the closest questions. Search for "marine mamal with tusk", typo included.
 
 ```python
 collection = client.collections.use("JeopardyQuestion")
 
 response = collection.query.near_text(
     query="marine mamal with tusk", 
-    limit=2 # limit to only 2
+    limit=2
 )
 
 for item in response.objects:
@@ -195,13 +197,11 @@ Data: {
 }
 ```
 
-### Hybrid search
+Both results are marine mammals with tusks, the narwhal and the walrus, although neither question contains the word "tusk" and the query misspells "mammal".
 
-The goal of this notebook is to show you how to use the embedding service. For more information on hybrid search, check out [this folder](https://github.com/weaviate/recipes/tree/d7ef3fb33532f32336bd6c35108f016f0d6184c7/weaviate-features/model-providers) and/or the [documentation](https://docs.weaviate.io/weaviate/search/hybrid).
+### Run a hybrid search
 
-The `alpha` parameter determines the weight given to the sparse and dense search methods. `alpha = 0` is pure sparse (bm25) search, whereas `alpha = 1` is pure dense (vector) search. 
-
-Alpha is an optional parameter. The default is set to `0.75`.
+A [hybrid search](https://docs.weaviate.io/weaviate/search/hybrid) runs a keyword search and a vector search and fuses the two result lists. `alpha` sets the weight of the vector search: `0` is a pure keyword search and `1` is a pure vector search. If you leave it out, the weighting depends on your client library, so [set it explicitly](https://docs.weaviate.io/weaviate/concepts/search/hybrid-search#alpha-parameter). Here `alpha=0.7` gives the vector search more weight, and the query misspells "arctic".
 
 ```python
 collection = client.collections.use("JeopardyQuestion")
@@ -232,9 +232,11 @@ Data: {
 }
 ```
 
-### Fetch objects with metadata filters
+The query returns the same two questions despite the misspelling. The narwhal question also matches the keyword "unicorn".
 
-Learn more about the different filter operators [here](https://docs.weaviate.io/weaviate/search/filters).
+### Filter objects by a property
+
+[`fetch_objects`](https://docs.weaviate.io/weaviate/search/filters) with a filter returns the objects whose `category` is `BUSINESS & INDUSTRY`. It runs no search, so it needs no query embedding.
 
 ```python
 collection = client.collections.use("JeopardyQuestion")
@@ -264,7 +266,9 @@ Data: {
 }
 ```
 
-### Generative search (RAG)
+## Generate an answer with RAG
+
+A [grouped task](https://docs.weaviate.io/weaviate/search/generative#grouped-task-search) runs the hybrid search from above, then sends the two results and one prompt to `gpt-4o-mini`, which writes a single answer from them. This is retrieval-augmented generation (RAG): the model answers from your data.
 
 ```python
 collection = client.collections.use("JeopardyQuestion")
@@ -289,6 +293,8 @@ Generated output: People thought these animals were unicorn-like for a few reaso
 Overall, the combination of physical characteristics and the cultural context of the time contributed to the perception of these animals as unicorn-like.
 ```
 
+The answer covers the two animals that the hybrid search retrieved, the narwhal and the walrus.
+
 ## Clean up
 
 Delete the collection and close the client.
@@ -297,3 +303,11 @@ Delete the collection and close the client.
 client.collections.delete("JeopardyQuestion")
 client.close()
 ```
+
+## Next steps
+
+- [Weaviate Embeddings text embeddings](https://docs.weaviate.io/weaviate/model-providers/weaviate/embeddings): configure the vectorizer, select a model and set its parameters in every client library.
+- [Weaviate Embeddings](https://docs.weaviate.io/cloud/embeddings): what the service does, its usage limits on free databases and where it processes data.
+- [Choose a model](https://docs.weaviate.io/cloud/embeddings/models): the text and multimodal models that Weaviate Embeddings offers.
+- [Hybrid search](https://docs.weaviate.io/weaviate/search/hybrid): fusion methods, property weights and the other hybrid query options.
+- [Run hybrid search with local Transformers](https://docs.weaviate.io/weaviate/recipes/hybrid-search-transformers): the same kind of search with a model that runs on your own machine.

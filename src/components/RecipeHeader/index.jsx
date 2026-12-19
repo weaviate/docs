@@ -5,6 +5,9 @@
 // <RecipeHeader slug="..." section="..." /> and keeps src/data/recipes.json
 // up to date. Change the look here, never in the generated pages.
 import React from "react";
+import Head from "@docusaurus/Head";
+import useDocusaurusContext from "@docusaurus/useDocusaurusContext";
+import { useDoc } from "@docusaurus/plugin-content-docs/client";
 import recipes from "@site/src/data/recipes.json";
 import styles from "./styles.module.css";
 
@@ -12,6 +15,15 @@ import styles from "./styles.module.css";
 // Leave it out of the sentence, like a missing one.
 function known(value) {
   return typeof value === "string" && value !== "" && value !== "unknown" ? value : null;
+}
+
+// A calendar date as the sync writes it, YYYY-MM-DD. Anything else is ignored.
+function isoDate(value) {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+  const parsed = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().startsWith(value)
+    ? value
+    : null;
 }
 
 function testedDate(date) {
@@ -23,8 +35,7 @@ function testedDate(date) {
   ) : null;
 }
 
-// Only recipes that run in CI get a tested value, from a later sync. A recipe
-// without one, CI or not, shows no banner.
+// Only recipes that run in CI get a tested value, from a later sync.
 function testedState(recipe) {
   if (recipe.verify !== "ci") return null;
   const tested = recipe.tested;
@@ -38,6 +49,7 @@ function testedState(recipe) {
   if (client) parts.push(`the Python client ${client}`);
   return {
     kind: "ci",
+    date: isoDate(date),
     text: (
       <>
         Tested in CI{parts.length ? ` with ${parts.join(" and ")}` : ""}
@@ -45,6 +57,47 @@ function testedState(recipe) {
       </>
     ),
   };
+}
+
+// Every recipe without a tested banner shows when its page last changed, once
+// the sync writes an `updated` date.
+function dateState(recipe) {
+  const tested = testedState(recipe);
+  if (tested) return tested;
+  const updated = isoDate(recipe.updated);
+  if (!updated) return null;
+  return {
+    kind: "updated",
+    date: updated,
+    text: (
+      <>
+        Last updated <time dateTime={updated}>{updated}</time>
+      </>
+    ),
+  };
+}
+
+// schema.org TechArticle for search engines and AI crawlers. `<` is escaped
+// so no string in the data can close the script tag.
+function RecipeJsonLd({ recipe, date }) {
+  const { siteConfig } = useDocusaurusContext();
+  const { metadata } = useDoc();
+  const data = {
+    "@context": "https://schema.org",
+    "@type": "TechArticle",
+    headline: recipe.title || metadata.title,
+    description: recipe.description || metadata.description,
+    url: `${siteConfig.url}${metadata.permalink}`,
+    ...(date && { dateModified: date }),
+    ...(recipe.github_url && { isBasedOn: recipe.github_url }),
+  };
+  return (
+    <Head>
+      <script type="application/ld+json">
+        {JSON.stringify(data).replace(/</g, "\\u003c")}
+      </script>
+    </Head>
+  );
 }
 
 export default function RecipeHeader({ slug, section = "weaviate" }) {
@@ -63,7 +116,7 @@ export default function RecipeHeader({ slug, section = "weaviate" }) {
     );
   }
 
-  const state = testedState(recipe);
+  const state = dateState(recipe);
   // Recipes that need a local Docker Compose stack have `colab: false`.
   // A missing field means the recipe runs in Colab.
   const showColab = recipe.colab !== false && Boolean(recipe.colab_url);
@@ -73,6 +126,7 @@ export default function RecipeHeader({ slug, section = "weaviate" }) {
 
   return (
     <div className={styles.header}>
+      <RecipeJsonLd recipe={recipe} date={state?.date || isoDate(recipe.updated)} />
       <div className={styles.buttons}>
         {showColab && (
           <a
@@ -100,7 +154,7 @@ export default function RecipeHeader({ slug, section = "weaviate" }) {
       {state && (
         // A div, not a p: the site rule `.docs-doc-page p` resets padding-left.
         <div
-          className={`${styles.banner} ${styles[state.kind]}`}
+          className={[styles.banner, styles[state.kind]].filter(Boolean).join(" ")}
           data-verify-state={state.kind}
         >
           {state.text}

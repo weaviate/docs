@@ -68,7 +68,8 @@ export function cardsFor(section) {
   ];
 }
 
-// Tags worth a filter button: used by two or more cards, sorted alphabetically.
+// Tags worth a filter button: used by two or more cards but not by every card,
+// which would filter nothing. Sorted alphabetically.
 export function filterTags(cards) {
   const counts = new Map();
   for (const card of cards) {
@@ -77,7 +78,7 @@ export function filterTags(cards) {
     }
   }
   return [...counts]
-    .filter(([, n]) => n >= 2)
+    .filter(([, n]) => n >= 2 && n < cards.length)
     .map(([tag]) => tag)
     .sort((a, b) => a.localeCompare(b));
 }
@@ -132,9 +133,12 @@ export default function RecipesCards({ section = "weaviate" }) {
     setSelectedTags(new Set());
   };
 
+  // data-copy-exclude keeps the filter controls out of the Markdown export
+  // and the "Copy page" output.
   return (
     <div className={styles.recipes}>
       <input
+        data-copy-exclude=""
         type="search"
         className={styles.search}
         placeholder="Search recipes"
@@ -144,6 +148,7 @@ export default function RecipesCards({ section = "weaviate" }) {
       />
       {tags.length > 0 && (
         <div
+          data-copy-exclude=""
           className={styles.tagContainer}
           role="group"
           aria-label="Filter by tag"
@@ -166,7 +171,7 @@ export default function RecipesCards({ section = "weaviate" }) {
           })}
         </div>
       )}
-      <p className={styles.count} aria-live="polite">
+      <p data-copy-exclude="" className={styles.count} aria-live="polite">
         Showing {visible.length} of {cards.length} recipes
       </p>
       {visible.length > 0 ? (

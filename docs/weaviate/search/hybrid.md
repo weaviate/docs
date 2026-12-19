@@ -1189,6 +1189,7 @@ For the parameters, the relevance and diversity trade-off, and vector search exa
 - [API References: Search operators # Hybrid](../api/graphql/search-operators.md#hybrid)
 - About [hybrid fusion algorithms](https://weaviate.io/blog/hybrid-search-fusion-algorithms).
 - For search using the GraphQL API, see [GraphQL API](../api/graphql/get.md).
+- [Recipe: Run hybrid search with local Transformers](../recipes/hybrid-search-transformers.mdx)
 
 ## Questions and feedback
 
