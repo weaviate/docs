@@ -85,6 +85,7 @@ We may expand the service to other regions in the future.
 - [Weaviate Embeddings: Administration](/cloud/embeddings/administration)
 - [Model provider integrations: Text Embeddings](/weaviate/model-providers/weaviate/embeddings.md)
 - [Model provider integrations: Multimodal Embeddings](/weaviate/model-providers/weaviate/embeddings-multimodal.md)
+- [Recipe: Embed and search with Weaviate Embeddings](/weaviate/recipes/weaviate_embeddings_service.mdx)
 
 ## Support
 

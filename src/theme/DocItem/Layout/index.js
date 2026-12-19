@@ -2,7 +2,7 @@ import React from "react";
 import clsx from "clsx";
 import Head from "@docusaurus/Head";
 import { useWindowSize } from "@docusaurus/theme-common";
-import { useDoc } from "@docusaurus/plugin-content-docs/client";
+import { useDoc, useDocsSidebar } from "@docusaurus/plugin-content-docs/client";
 import DocItemPaginator from "@theme/DocItem/Paginator";
 import DocVersionBanner from "@theme/DocVersionBanner";
 import DocVersionBadge from "@theme/DocVersionBadge";
@@ -19,6 +19,8 @@ import FeedbackComponent from "@site/src/components/Feedback";
 import PageRatingWidget from "@site/src/components/PageRatingWidget";
 import ContextualMenu from "@site/src/components/ContextualMenu";
 import ErrorSidePanel from "@site/src/components/ErrorSidePanel";
+import RecipeBackLink from "@site/src/components/RecipeHeader/BackLink";
+import { unlistedRecipeLanding } from "@site/src/components/RecipeHeader/landings";
 import { markdownPathForRoute } from "@site/src/plugins/markdown-export/markdown-path.mjs";
 /* ---- END: Customizations ---- */
 
@@ -93,6 +95,9 @@ export default function DocItemLayout({ children }) {
   const docTOC = useDocTOC();
   const { frontMatter, metadata } = useDoc();
   const windowSize = useWindowSize();
+  const sidebar = useDocsSidebar();
+  // Same rule as the DocSidebar wrapper, which highlights this landing
+  const recipeLanding = unlistedRecipeLanding(metadata.permalink, sidebar?.items);
 
   // Check if feedback widget should be shown
   // Default to true if not specified, false if explicitly set to false
@@ -124,9 +129,15 @@ export default function DocItemLayout({ children }) {
           <DocVersionBanner />
           <div className={styles.docItemContainer}>
             <article>
-              <div className={styles.docHeader}>
+              <div
+                className={clsx(
+                  styles.docHeader,
+                  recipeLanding && styles.docHeaderWrap
+                )}
+              >
                 <div className={styles.docHeaderLeft}>
-                  <DocBreadcrumbs />
+                  {/* A recipe page the sidebar does not list has no breadcrumbs, so it gets a back button */}
+                  {recipeLanding ? <RecipeBackLink landing={recipeLanding} /> : <DocBreadcrumbs />}
                 </div>
                 <div className={styles.docHeaderRight}>
                   <ContextualMenu />

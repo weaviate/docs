@@ -3,6 +3,7 @@ import clsx from 'clsx';
 import {ThemeClassNames} from '@docusaurus/theme-common';
 import {isActiveSidebarItem} from '@docusaurus/plugin-content-docs/client';
 import DocusaurusLink from '@docusaurus/Link';
+import {useLocation} from '@docusaurus/router';
 import Link from '@theme-original/DocSidebarItem/Link';
 import type LinkType from '@theme/DocSidebarItem/Link';
 import type {WrapperProps} from '@docusaurus/types';
@@ -39,6 +40,10 @@ export default function LinkWrapper(props: Props): ReactNode {
   const cloudOnly = item?.customProps?.cloudOnly;
   const academyOnly = item?.customProps?.academyOnly;
   const enterpriseOnly = item?.customProps?.enterpriseOnly;
+  // The DocSidebar wrapper sets activePath to a recipe landing on its unlisted
+  // recipe pages. The landing stays highlighted but is not the current page.
+  const {pathname} = useLocation();
+  const linkProps = activePath === pathname ? props : {...props, 'aria-current': undefined};
 
   // Render a custom link that opens in a new tab
   if (openInNewTab && 'href' in item) {
@@ -70,7 +75,7 @@ export default function LinkWrapper(props: Props): ReactNode {
 
   if (!cloudOnly && !academyOnly && !enterpriseOnly) {
     // If no badge, just render the original Link without wrapper
-    return <Link {...props} />;
+    return <Link {...linkProps} />;
   }
 
   // Check if this is an external link (has href) vs internal doc link (has id)
@@ -78,7 +83,7 @@ export default function LinkWrapper(props: Props): ReactNode {
 
   return (
     <div className={styles.sidebarLinkWrapper}>
-      <Link {...props} />
+      <Link {...linkProps} />
       <div className={`${styles.badgeContainer} ${isExternalLink ? styles.externalLink : ''}`}>
         {cloudOnly && <CloudOnlyBadge iconOnly />}
         {academyOnly && <AcademyBadge iconOnly />}

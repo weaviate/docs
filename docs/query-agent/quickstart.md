@@ -252,6 +252,7 @@ Total Time Taken: 6.69s
 ```
 </details>
 
+For an end-to-end example that builds an e-commerce assistant across several collections, see the [recipe on getting started with the Query Agent](./recipes/query-agent-get-started.mdx).
 
 ## Questions and feedback
 

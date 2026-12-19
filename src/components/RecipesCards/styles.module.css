@@ -1,5 +1,69 @@
 /* src/components/RecipesCards/styles.module.css */
 
-.group {
+.recipes {
   margin-bottom: 2.5rem;
+}
+
+.search {
+  width: 100%;
+  max-width: 32rem;
+  margin-bottom: 1rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 6px;
+  border: 1px solid var(--docs-cards-border-color);
+  background-color: var(--docs-cards-bg);
+  color: var(--ifm-font-color-base);
+  font-size: 1rem;
+}
+
+.search:focus {
+  border-color: var(--site-primary);
+}
+
+.search:focus-visible,
+.tagButton:focus-visible {
+  outline: 2px solid var(--site-primary);
+  outline-offset: 2px;
+}
+
+.tagContainer {
+  margin-bottom: 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.tagButton {
+  padding: 0.3rem 0.8rem;
+  border-radius: 15px;
+  border: 1px solid var(--site-primary);
+  background-color: transparent;
+  color: var(--ifm-font-color-base);
+  cursor: pointer;
+  transition: all 0.2s ease-in-out;
+  font-size: 0.9em;
+}
+
+.tagButton:hover {
+  background-color: var(--docs-cards-hover-bg);
+}
+
+/* --ifm-background-color is transparent in light mode, so the surface colour
+   keeps the label readable on the primary fill in both modes */
+.tagSelected,
+.tagSelected:hover,
+.tagSelected:focus {
+  background-color: var(--site-primary);
+  color: var(--ifm-background-surface-color);
+}
+
+.count {
+  margin-bottom: 0.75rem;
+  font-size: 0.85rem;
+  color: var(--ifm-color-emphasis-700);
+}
+
+.empty p {
+  margin-bottom: 0.75rem;
 }

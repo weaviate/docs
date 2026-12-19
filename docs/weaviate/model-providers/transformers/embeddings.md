@@ -454,6 +454,7 @@ Once the integrations are configured at the collection, the data management and 
 
 - The [How-to: Manage collections](../../manage-collections/index.mdx) and [How-to: Manage objects](../../manage-objects/index.mdx) guides show how to perform data operations (i.e. create, read, update, delete collections and objects within them).
 - The [How-to: Query & Search](../../search/index.mdx) guides show how to perform search operations (i.e. vector, keyword, hybrid) as well as retrieval augmented generation.
+- The [recipe on hybrid search with a local Transformers model](../../recipes/hybrid-search-transformers.mdx) runs this integration end to end.
 
 ### Model licenses
 
