@@ -5,14 +5,8 @@
 // <RecipeHeader slug="..." section="..." /> and keeps src/data/recipes.json
 // up to date. Change the look here, never in the generated pages.
 import React from "react";
-import Link from "@docusaurus/Link";
 import recipes from "@site/src/data/recipes.json";
 import styles from "./styles.module.css";
-
-const LANDINGS = {
-  weaviate: { to: "/weaviate/recipes", label: "Weaviate recipes" },
-  "query-agent": { to: "/query-agent/recipes", label: "Query Agent tutorials and guides" },
-};
 
 // A tested field the run could not determine is the string "unknown".
 // Leave it out of the sentence, like a missing one.
@@ -29,14 +23,12 @@ function testedDate(date) {
   ) : null;
 }
 
-// Only recipes that run in CI get a tested value, from a later sync. Other
-// recipes show no banner. A CI recipe with no value yet shows "Not tested yet".
+// Only recipes that run in CI get a tested value, from a later sync. A recipe
+// without one, CI or not, shows no banner.
 function testedState(recipe) {
   if (recipe.verify !== "ci") return null;
   const tested = recipe.tested;
-  if (!tested) {
-    return { kind: "untested", text: "Not tested yet" };
-  }
+  if (!tested) return null;
   const weaviate = known(tested.weaviate);
   const client = known(tested.client);
   const date = known(tested.date);
@@ -72,7 +64,6 @@ export default function RecipeHeader({ slug, section = "weaviate" }) {
   }
 
   const state = testedState(recipe);
-  const landing = LANDINGS[recipe.section] || LANDINGS.weaviate;
   // Recipes that need a local Docker Compose stack have `colab: false`.
   // A missing field means the recipe runs in Colab.
   const showColab = recipe.colab !== false && Boolean(recipe.colab_url);
@@ -115,9 +106,6 @@ export default function RecipeHeader({ slug, section = "weaviate" }) {
           {state.text}
         </div>
       )}
-      <p className={styles.landing}>
-        See all <Link to={landing.to}>{landing.label}</Link>.
-      </p>
     </div>
   );
 }

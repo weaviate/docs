@@ -19,6 +19,8 @@ import FeedbackComponent from "@site/src/components/Feedback";
 import PageRatingWidget from "@site/src/components/PageRatingWidget";
 import ContextualMenu from "@site/src/components/ContextualMenu";
 import ErrorSidePanel from "@site/src/components/ErrorSidePanel";
+import RecipeBackLink from "@site/src/components/RecipeHeader/BackLink";
+import { recipeLandingForPath } from "@site/src/components/RecipeHeader/landings";
 import { markdownPathForRoute } from "@site/src/plugins/markdown-export/markdown-path.mjs";
 /* ---- END: Customizations ---- */
 
@@ -93,6 +95,7 @@ export default function DocItemLayout({ children }) {
   const docTOC = useDocTOC();
   const { frontMatter, metadata } = useDoc();
   const windowSize = useWindowSize();
+  const recipeLanding = recipeLandingForPath(metadata.permalink);
 
   // Check if feedback widget should be shown
   // Default to true if not specified, false if explicitly set to false
@@ -124,9 +127,15 @@ export default function DocItemLayout({ children }) {
           <DocVersionBanner />
           <div className={styles.docItemContainer}>
             <article>
-              <div className={styles.docHeader}>
+              <div
+                className={clsx(
+                  styles.docHeader,
+                  recipeLanding && styles.docHeaderWrap
+                )}
+              >
                 <div className={styles.docHeaderLeft}>
-                  <DocBreadcrumbs />
+                  {/* Recipe pages swap the breadcrumbs for a back button to their landing */}
+                  {recipeLanding ? <RecipeBackLink /> : <DocBreadcrumbs />}
                 </div>
                 <div className={styles.docHeaderRight}>
                   <ContextualMenu />
