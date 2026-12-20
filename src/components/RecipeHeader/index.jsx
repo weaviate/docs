@@ -122,41 +122,45 @@ export default function RecipeHeader({ slug, section = "weaviate" }) {
     ? "button button--secondary button--outline button--sm"
     : "button button--primary button--sm";
 
+  const buttons = [
+    showColab && (
+      <a
+        key="colab"
+        className="button button--primary button--sm"
+        href={recipe.colab_url}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="Open in Colab (opens in new tab)"
+      >
+        Open in Colab
+      </a>
+    ),
+    recipe.github_url && (
+      <a
+        key="github"
+        className={githubClass}
+        href={recipe.github_url}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="View on GitHub (opens in new tab)"
+      >
+        View on GitHub
+      </a>
+    ),
+  ].filter(Boolean);
+
   return (
     <div className={styles.header}>
       {/* The page's own change date, never the CI run date, which moves weekly */}
       <RecipeJsonLd recipe={recipe} date={isoDate(recipe.updated)} />
-      <div className={styles.buttons}>
-        {showColab && (
-          <a
-            className="button button--primary button--sm"
-            href={recipe.colab_url}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="Open in Colab (opens in new tab)"
-          >
-            Open in Colab
-          </a>
-        )}
-        {recipe.github_url && (
-          <a
-            className={githubClass}
-            href={recipe.github_url}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="View on GitHub (opens in new tab)"
-          >
-            View on GitHub
-          </a>
-        )}
-      </div>
-      {state && (
-        // A div, not a p: the site rule `.docs-doc-page p` resets padding-left.
+      {(state || buttons.length > 0) && (
         <div
-          className={[styles.banner, styles[state.kind]].filter(Boolean).join(" ")}
-          data-verify-state={state.kind}
+          className={[styles.banner, state && styles[state.kind]].filter(Boolean).join(" ")}
+          data-verify-state={state?.kind}
         >
-          {state.text}
+          {buttons.length > 0 && <div className={styles.buttons}>{buttons}</div>}
+          {/* A div, not a p: the site rule `.docs-doc-page p` resets padding-left */}
+          {state && <div className={styles.status}>{state.text}</div>}
         </div>
       )}
     </div>

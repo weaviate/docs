@@ -7,7 +7,7 @@ custom_edit_url: "https://github.com/weaviate/recipes/blob/main/weaviate-feature
 keywords: ["Multi-vector", "ColPali", "RAG"]
 ---
 
-{/* Generated from weaviate/recipes@9e5e39bdff479f2b9644598bbd6e5d5b33f61015 weaviate-features/multi-vector/multi-vector-colipali-rag.ipynb. Do not edit here: edit the notebook. */}
+{/* Generated from weaviate/recipes@2746152c0aed591f01dd9cf31abc8f656d6e8221 weaviate-features/multi-vector/multi-vector-colipali-rag.ipynb. Do not edit here: edit the notebook. */}
 
 import RecipeHeader from '@site/src/components/RecipeHeader';
 
@@ -19,7 +19,7 @@ ColPali-style models embed a screenshot of a whole PDF page as a [**multi-vector
 
 ## Prerequisites
 
-- **Weaviate 1.29 or later**, the first version with multi-vector embeddings. The code connects to a [Weaviate Cloud](https://console.weaviate.cloud/) database with the `WEAVIATE_URL` and `WEAVIATE_API_KEY` environment variables. Use a Shared Cloud database: the recipe creates an HNSW index, and [free databases enforce the HFresh index type](https://docs.weaviate.io/cloud/manage-clusters/create#optimization-profile). The connect step also shows how to use [Embedded Weaviate](https://docs.weaviate.io/deploy/installation-guides/embedded) or a [local Docker instance](https://docs.weaviate.io/deploy/installation-guides/docker-installation) instead.
+- **The latest Weaviate version** on [Weaviate Cloud](https://console.weaviate.cloud/). The code connects to the database with the `WEAVIATE_URL` and `WEAVIATE_API_KEY` environment variables. Use a Shared Cloud database: the recipe creates an HNSW index, and [free databases enforce the HFresh index type](https://docs.weaviate.io/cloud/manage-clusters/create#optimization-profile). The connect step also shows how to use [Embedded Weaviate](https://docs.weaviate.io/deploy/installation-guides/embedded) or a [local Docker instance](https://docs.weaviate.io/deploy/installation-guides/docker-installation) instead.
 - **Python 3.10 or later** with the `weaviate-client` package, version 4.16 or later, `colpali-engine` and `qwen_vl_utils` (the install step below takes care of them).
 - **No API keys for the models.** Both models come from Hugging Face and run on your machine.
 - **A machine that can run two vision language models**, with 5 to 10 GB of memory for them, for example Colab with the free T4 GPU, or a local GPU or Apple Silicon Mac. The two models download about 16 GB of files on the first run.
