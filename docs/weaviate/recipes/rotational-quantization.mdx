@@ -1,42 +1,40 @@
 ---
 title: "Compress vectors with rotational quantization"
-description: "Turn on 4-bit RQ and measure how it changes memory use and recall."
+description: "Compress vectors with rotational quantization (RQ) in Weaviate, measure recall with and without rescoring, and tune rescore_factor and centering."
 sidebar_label: "Compress vectors with rotational quantization"
 displayed_sidebar: othersSidebar
 custom_edit_url: "https://github.com/weaviate/recipes/blob/main/weaviate-features/quantization/rotational-quantization-rq4.ipynb"
 keywords: ["Quantization", "RQ", "Compression"]
 ---
 
-{/* Generated from weaviate/recipes@d7ef3fb33532f32336bd6c35108f016f0d6184c7 weaviate-features/quantization/rotational-quantization-rq4.ipynb. Do not edit here: edit the notebook. */}
+{/* Generated from weaviate/recipes@9e5e39bdff479f2b9644598bbd6e5d5b33f61015 weaviate-features/quantization/rotational-quantization-rq4.ipynb. Do not edit here: edit the notebook. */}
 
 import RecipeHeader from '@site/src/components/RecipeHeader';
 
 <RecipeHeader slug="rotational-quantization" section="weaviate" />
 
-*Weaviate version `1.41` or later · Weaviate Python client `4.25.0` · Cohere `embed-multilingual-v3.0` vectors · By Duda Nogueira ([Weaviate](https://weaviate.io))*
+[**Rotational quantization (RQ)**](https://docs.weaviate.io/weaviate/configuration/compression/rq-compression) compresses each vector in a Weaviate vector index so the index needs far less memory, and RQ without centering needs no training step. In this recipe you compress 49,500 real Cohere embeddings with 8-bit, 4-bit and centered 4-bit RQ, and measure recall@10 against exact search with rescoring off and on. Then you tune how many candidates are rescored with `rescore_factor`, and try centering with 1-bit RQ, both added in v1.41. Use the results to choose between RQ bit widths and no compression, and to decide how much rescoring to pay for.
 
-[Rotational Quantization (RQ)](https://docs.weaviate.io/weaviate/configuration/compression/rq-compression) compresses each vector so the vector index needs far less memory. Plain RQ needs no training step and works with any embedding model.
+## Prerequisites
 
-| Setting | Bytes per 1024-dim vector | Compression |
-|---|---|---|
-| No compression (float32) | 4,096 | 1× |
-| RQ, 8 bits | 1,040 | ~4× |
-| RQ, 4 bits | 528 | ~7.8× |
-| RQ, 4 bits, **centered** (new in v1.40) | 528 | ~7.8× |
+- **Weaviate 1.41 or later**, for `rescore_factor` and centered 1-bit RQ. The recipe starts [Embedded Weaviate](https://docs.weaviate.io/deploy/installation-guides/embedded) with the latest release, so there is no server to set up. The outputs in this recipe were captured on Weaviate 1.41.3.
+- **Python 3.11 or later** with the `weaviate-client` package, version 4.25.0 or later, plus `huggingface_hub`, `pyarrow` and `matplotlib` (the install step below takes care of them).
+- **No API keys.** The Cohere embeddings are precomputed and downloaded from Hugging Face, so the recipe calls no model provider.
+- **A local machine or Colab.** Embedded Weaviate runs on Linux and macOS.
 
-**Centering** improves 4-bit RQ at no extra space: Weaviate fits the mean of your vectors and encodes each vector relative to that mean. It also takes the two largest coordinates of each rotated vector out of the 4-bit codes and stores their positions with an 8-bit correction each, so the other coordinates get a narrower range and finer resolution. This helps most when embeddings all point in roughly the same direction, which is common for text embedding models.
+## Set up
 
-In this recipe we compress 49,500 real Cohere embeddings four ways and measure recall against exact search. Then we look at two additions from **v1.41**: `rescore_factor`, which controls how many candidates are rescored, and centering for 1-bit RQ.
+Install the Weaviate Python client and the libraries that download the vectors and plot the results. The data step needs no database, so the recipe starts Weaviate after it, right before the first collection is created.
 
 ```python
 !pip install -Uq "weaviate-client>=4.25.0,<5" huggingface_hub pyarrow matplotlib
 ```
 
-## 1. Load pre-vectorized data
+## Prepare the data
 
-We download two files from [`weaviate/wiki-sample`](https://huggingface.co/datasets/weaviate/wiki-sample): 50,000 Wikipedia passages already embedded with Cohere `embed-multilingual-v3.0` (1024 dimensions). No API key is needed.
+Download two files from [`weaviate/wiki-sample`](https://huggingface.co/datasets/weaviate/wiki-sample): 50,000 Wikipedia passages already embedded with Cohere `embed-multilingual-v3.0` (1024 dimensions). No API key is needed.
 
-We keep the last 500 vectors aside as **queries**, and index the other 49,500.
+The last 500 vectors are kept aside as queries, and the other 49,500 are indexed.
 
 ```python
 import numpy as np
@@ -61,9 +59,9 @@ print("Indexed vectors:", data.shape, "| Queries:", queries.shape)
 Indexed vectors: (49500, 1024) | Queries: (500, 1024)
 ```
 
-## 2. Compute the exact answers
+### Compute the exact answers
 
-To measure recall, we need the true 10 nearest neighbors of every query. With 49,500 vectors, an exact cosine search in NumPy takes a second.
+To measure recall, you need the true 10 nearest neighbors of every query. With 49,500 vectors, an exact cosine search in NumPy takes a second.
 
 ```python
 def normalize(x):
@@ -79,9 +77,9 @@ ground_truth.shape
 (500, 10)
 ```
 
-## 3. Start an embedded Weaviate with async indexing
+## Start Embedded Weaviate with async indexing
 
-We turn on **asynchronous indexing** (`ASYNC_INDEXING=true`). Centered RQ needs it: Weaviate first collects `training_limit` vectors (10,000 by default) to fit the mean, then compresses the index in the background. Without async indexing, a centered index stays uncompressed.
+Turn on [**asynchronous indexing**](https://docs.weaviate.io/weaviate/config-refs/indexing/vector-index#asynchronous-indexing) (`ASYNC_INDEXING=true`). Centered RQ needs it: Weaviate first collects `training_limit` vectors (10,000 by default) to fit the mean, then compresses the index in the background. Without async indexing, a centered index stays uncompressed.
 
 ```python
 import weaviate
@@ -98,9 +96,11 @@ print(f"Connected: {client.is_ready()}, Weaviate {client.get_meta()['version']}"
 Connected: True, Weaviate 1.41.3
 ```
 
-## 4. Helpers
+## Define the helpers
 
-- `create_and_load()` creates a collection with a given quantizer, imports the vectors, and waits until async indexing has finished and the index is compressed. We read the shard status with `client.cluster.nodes()`.
+Two helpers run every measurement in the recipe:
+
+- `create_and_load()` creates a collection with a given quantizer, imports the vectors, and waits until async indexing has finished and the index is compressed. It reads the shard status with `client.cluster.nodes()`.
 - `measure()` runs the 500 queries and returns recall@10 and the average query latency.
 
 ```python
@@ -144,11 +144,20 @@ def measure(collection):
     return hits / (len(queries) * K), (time.time() - start) / len(queries) * 1000
 ```
 
-## 5. Raw quality of each compression
+## Measure raw quality without rescoring
 
-By default, HNSW **rescores** its final candidates with the original, uncompressed vectors read from disk. That hides most of the compression error, which is great in production but makes it hard to compare quantizers.
+The recipe compares four settings. A 1024-dimension vector takes these sizes in the vector index:
 
-So first we turn rescoring off with `rescore_limit=0`. This shows how good the compressed vectors are on their own.
+| Setting | Bytes per 1024-dim vector | Compression |
+|---|---|---|
+| No compression (float32) | 4,096 | 1× |
+| RQ, 8 bits | 1,040 | ~4× |
+| RQ, 4 bits | 528 | ~7.8× |
+| RQ, 4 bits, centered | 528 | ~7.8× |
+
+**Centering** improves 4-bit RQ at no extra space: Weaviate fits the mean of your vectors and encodes each vector relative to that mean. It also takes the two largest coordinates of each rotated vector out of the 4-bit codes and stores their positions with an 8-bit correction each, so the other coordinates get a narrower range and finer resolution. This helps most when embeddings all point in roughly the same direction, which is common for text embedding models.
+
+By default, HNSW **rescores** its final candidates with the original, uncompressed vectors read from disk. That hides most of the compression error, which is what you want in production but makes it hard to compare quantizers. So first, turn rescoring off with `rescore_limit=0`. This shows how good the compressed vectors are on their own.
 
 ```python
 Quantizer = Configure.VectorIndex.Quantizer
@@ -174,11 +183,11 @@ RQ4            recall@10=0.9524  query=0.9 ms
 RQ4Centered    recall@10=0.9616  query=0.9 ms
 ```
 
-Without rescoring, 4-bit codes lose some recall compared to 8-bit ones, and **centering recovers part of that loss at the same size**.
+Without rescoring, 4-bit codes lose some recall compared to 8-bit ones, and centering recovers part of that loss at the same size.
 
-## 6. Quality with rescoring (the default)
+## Measure quality with default rescoring
 
-Now the same quantizers with their default settings, which rescore the top candidates with the full vectors:
+Now run the same quantizers with their default settings, which rescore the top candidates with the full vectors.
 
 ```python
 default_configs = {
@@ -200,20 +209,20 @@ RQ4Default           recall@10=0.9960  query=1.1 ms
 RQ4CenteredDefault   recall@10=0.9958  query=0.8 ms
 ```
 
-With rescoring, every option is close to the uncompressed recall. RQ4 keeps the vectors that HNSW traverses **7.8× smaller** than float32, and you barely pay for it in quality.
+With rescoring, every option is close to the uncompressed recall. RQ4 keeps the vectors that HNSW traverses 7.8× smaller than float32, and you barely pay for it in quality.
 
-## 7. New in v1.41: choose how much to rescore with `rescore_factor`
+## Tune rescoring with `rescore_factor`
 
 Rescoring reads one original vector from disk per candidate, so the number of rescored candidates drives the cost of a query. Since v1.41 every quantizer (PQ, SQ, BQ and RQ) follows the same rule:
 
-```
+```text
 rescored candidates = min(ef, max(limit, rescore_limit, limit × rescore_factor))
 ```
 
 - `rescore_limit` is the minimum number of candidates to rescore.
-- `rescore_factor` is new: candidates rescored **per requested result**, so rescoring grows with the `limit` of your query. When you don't set it, Weaviate uses 2 for 4-bit and 8-bit RQ.
+- `rescore_factor`, added in v1.41, is the number of candidates rescored per requested result, so rescoring grows with the `limit` of your query. When you don't set it, Weaviate uses 2 for 4-bit and 8-bit RQ.
 
-The factor matters when you ask for many results. Let's ask for 100 instead of 10, so we first need the exact top 100 of every query.
+The factor matters when you ask for many results. To see it, ask for 100 results instead of 10. That first needs the exact top 100 of every query.
 
 ```python
 K_LARGE = 100
@@ -228,7 +237,7 @@ def measure_at(collection, k, truth):
     return hits / (len(queries) * k), (time.time() - start) / len(queries) * 1000
 ```
 
-Both settings can be changed on an existing collection, with no re-import. We take the `RQ4Default` collection from the previous step and try three factors:
+You can change `rescore_limit` and `rescore_factor` on an existing collection, with no re-import. This step takes the `RQ4Default` collection from the previous step and tries three factors.
 
 ```python
 from weaviate.classes.config import Reconfigure
@@ -257,9 +266,9 @@ rescore_factor=4  recall@100=0.9985  query=2.6 ms
 
 With a factor of 1, Weaviate rescores exactly the 100 candidates it is about to return: it can reorder them, but it can't bring in a better one that the compressed vectors ranked just outside. A factor of 2 gives that headroom, and recall goes from about 0.96 to almost 1. A factor of 4 reads more vectors from disk per query and brings no further gain on this dataset.
 
-## 8. New in v1.41: centering for 1-bit RQ
+## Try centering with 1-bit RQ
 
-1-bit RQ is the smallest option: about 136 bytes for a 1024-dimension vector, roughly 30× smaller than float32. v1.41 brings centering to it as well. As before, we first compare the raw quality with rescoring off, then the defaults.
+1-bit RQ is the smallest option: about 136 bytes for a 1024-dimension vector, roughly 30× smaller than float32. v1.41 brings centering to it as well. As before, compare the raw quality with rescoring off first, then the defaults.
 
 ```python
 one_bit_configs = {
@@ -285,7 +294,9 @@ RQ1CenteredDefault   recall@10=0.9940  query=0.9 ms
 
 Without rescoring, one bit per dimension finds about three quarters of the true neighbors, and centering adds a few points at the same size. With the default rescoring, both are above 0.99 recall, and centering again comes out slightly ahead.
 
-## 9. Summary
+## Results and when to use it
+
+Print the 4-bit and 8-bit results side by side with the bytes each vector takes in the index, and plot recall with rescoring off and on.
 
 ```python
 import matplotlib.pyplot as plt
@@ -322,17 +333,17 @@ RQ4Centered             528        0.9616             0.9958
 
 ![Output image](/img/recipes/weaviate/rotational-quantization/output-731955a40c43.png)
 
-## Good to know
+With rescoring on, which is the default, every 8-bit and 4-bit setting stays within 0.001 of the uncompressed recall@10 of 0.9950 on this data, so 4-bit RQ makes the vector index about 7.8 times smaller at almost no cost in recall. Centering matters when rescoring is off or limited: it raised raw recall@10 from 0.9524 to 0.9616 for 4-bit RQ and from 0.7342 to 0.7656 for 1-bit RQ.
+
+### Good to know
 
 - **Enable it:** `Configure.VectorIndex.Quantizer.rq(bits=4, centering=True)`, on an HNSW index.
 - **Centering needs async indexing** (`ASYNC_INDEXING=true`). The index compresses once `training_limit` vectors (10,000 by default) have been indexed. Check the `compressed` flag of the shard with `client.cluster.nodes(output="verbose")`.
 - **4 bits or 1 bit.** Centering works with `bits=4` and, since v1.41, with `bits=1`. Flat indexes support RQ with 1 or 8 bits.
 - **Rescoring is tunable.** `rescore_limit` and `rescore_factor` (v1.41) work for PQ, SQ, BQ and RQ, and you can change both on an existing collection.
 - **Immutable.** You can't turn centering on or off on an existing index.
-- **No downgrade.** Weaviate versions before 1.40 can't read a centered 4-bit index, and versions before 1.41 can't read a centered 1-bit one.
-- **Not for multi-vector indexes.**
-
-Learn more about [RQ in the Weaviate docs](https://docs.weaviate.io/weaviate/configuration/compression/rq-compression).
+- **No downgrade.** Weaviate versions before 1.39.3 do not support a centered 4-bit index, and versions before 1.41 do not support a centered 1-bit one.
+- **Multi-vector indexes need MUVERA for centering.** RQ without centering works on them with or without MUVERA.
 
 ## Clean up
 
@@ -341,3 +352,10 @@ Close the client, which also stops Embedded Weaviate.
 ```python
 client.close()
 ```
+
+## Next steps
+
+- [Rotational quantization (RQ)](https://docs.weaviate.io/weaviate/configuration/compression/rq-compression): turn on 8-bit, 4-bit or 1-bit RQ for a new or existing collection, in every client library.
+- [Vector quantization](https://docs.weaviate.io/weaviate/concepts/vector-quantization#rotational-quantization): how RQ rotates and encodes vectors, and how over-fetching and rescoring work.
+- [RQ parameters](https://docs.weaviate.io/weaviate/configuration/compression/rq-compression#rq-parameters): `bits`, `rescoreLimit`, `rescoreFactor`, `centering` and `trainingLimit`, with their defaults.
+- [Compare filter strategies: ACORN and PathSeer](https://docs.weaviate.io/weaviate/recipes/filter-strategies): a recipe that benchmarks another vector index setting, recall against latency.

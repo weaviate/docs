@@ -450,6 +450,7 @@ RQ supports multi-vector embeddings. On an `hnsw` index, each token vector is ro
 - [Reference: Vector index](/weaviate/config-refs/indexing/vector-index.mdx)
 - [Concepts: Vector quantization](/docs/weaviate/concepts/vector-quantization.md)
 - [Concepts: Vector index](/weaviate/concepts/indexing/vector-index.md)
+- [Recipe: Compress vectors with rotational quantization](/weaviate/recipes/rotational-quantization.mdx)
 
 ## Questions and feedback
 

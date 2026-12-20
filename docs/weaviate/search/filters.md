@@ -1326,6 +1326,7 @@ For a list of filter operators, see [the reference page](../api/graphql/filters.
 
 - [Connect to Weaviate](/weaviate/connections/index.mdx)
 - [API References: Filters](../api/graphql/filters.md)
+- [Recipe: Compare filter strategies: ACORN and PathSeer](../recipes/filter-strategies.mdx)
 
 ## Questions and feedback
 

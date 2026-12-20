@@ -67,7 +67,8 @@ export const MARKDOWN_CONTENT_ATTRIBUTE = "data-markdown-content";
  * - A link that wraps a list or button (a deployment card): the card content,
  *   followed by one link labelled with the button text.
  * - Any other link that wraps blocks (a card with a title and description):
- *   `[Title](url): Description`.
+ *   `[Title](url): Description`. A recipe card's tag chips follow as
+ *   `Tags: Filtering, ACORN`.
  * - A row of badge links under a code block: `See also: [View full example
  *   code](url), [.Auth](url)`.
  * - KaTeX: the LaTeX source, as `$...$` or `$$...$$`.
@@ -279,6 +280,13 @@ function rewriteForMarkdown(docsBody, { pageUrl, siteUrl }) {
       ...node.children,
       element("p", {}, [element("a", { href: node.properties.href }, [text(label)])]),
     ]);
+  });
+
+  // A recipe card (CardsSection with recipeCards) ends in a row of tag chips,
+  // which as inline spans would run together ("FilteringACORNVector search").
+  rewriteElements(docsBody, (node) => hasClass(node, /^cardTags_/), (node) => {
+    const tags = node.children.filter((child) => hasClass(child, /^tag_/)).map((tag) => toText(tag).trim()).filter(Boolean);
+    return element("p", {}, tags.length ? [text(`Tags: ${tags.join(", ")}`)] : []);
   });
 
   // Any other link that wraps blocks is a card (src/components/CardsSection):

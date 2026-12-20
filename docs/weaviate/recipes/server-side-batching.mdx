@@ -1,54 +1,45 @@
 ---
 title: "Import data with server-side batching"
-description: "Stream objects to Weaviate and let the server set the import rate, with no batch size to tune."
+description: "Import data into Weaviate with server-side batching. Stream lists, generators and large files at the server's pace, and compare with client-side batching."
 sidebar_label: "Import data with server-side batching"
 displayed_sidebar: othersSidebar
 custom_edit_url: "https://github.com/weaviate/recipes/blob/main/weaviate-features/batch/server-side-batching/server_side_batching.ipynb"
 keywords: ["Batch import", "Ingestion"]
 ---
 
-{/* Generated from weaviate/recipes@d7ef3fb33532f32336bd6c35108f016f0d6184c7 weaviate-features/batch/server-side-batching/server_side_batching.ipynb. Do not edit here: edit the notebook. */}
+{/* Generated from weaviate/recipes@89c50b24240bfa2e0673546eb51a85314bc40815 weaviate-features/batch/server-side-batching/server_side_batching.ipynb. Do not edit here: edit the notebook. */}
 
 import RecipeHeader from '@site/src/components/RecipeHeader';
 
 <RecipeHeader slug="server-side-batching" section="weaviate" />
 
-Bulk imports into Weaviate have always been a balancing act. Send batches that are too small and you waste round trips. Send batches that are too large and you risk timeouts, memory pressure, or overwhelming a vectorizer. Historically you tuned `batch_size` by hand, per dataset, per cluster.
+[**Server-side batching (SSB)**](https://docs.weaviate.io/weaviate/concepts/data-import#server-side-batching) lets Weaviate set the pace of a bulk import: the client streams objects, and the server tells it how many to send next based on its current load, so there is no batch size to tune. With client-side batching you pick that size by hand for each dataset and cluster. In this recipe you import a 1,000-product dataset and a 20,000-row file with each server-side batching entry point, see how failed objects come back, and time the result against client-side batching. Start with server-side batching for most imports, and use client-side batching when you need manual control over batch size, or when your server or client does not support it.
 
-**Server-side batching (SSB)** moves that decision to where the information actually lives: the server. The client streams objects, and Weaviate tells it how fast to send them, adjusting continuously based on real load. There is no batch size to tune.
+## Prerequisites
 
-This recipe covers:
+- **Weaviate 1.36 or later**, running locally in Docker on ports 8080 and 50051. The outputs in this recipe were captured on Weaviate 1.41.3.
+- **Python 3.10 or later** with the `weaviate-client` package, version 4.20.0 or later (the install step below takes care of it). Server-side batching is also available in the TypeScript, Go v6, Java and C# clients, but not in the Go v5 client.
+- **No API keys.** The recipe computes its own vectors, so it needs no model provider.
+- **A local machine, not Colab.** The recipe connects to a Weaviate instance on your machine.
+- **About 1 minute** to run from top to bottom, once Weaviate is up.
 
-1. `collection.data.ingest()` with an in-memory list, in one line
-2. `collection.data.ingest()` with a generator, to stream a large file without loading it into memory
-3. `collection.batch.stream()`, the context manager, for per-object control and error monitoring
-4. How errors surface in each style
-5. An honest comparison against client-side batching, and when each one is the right call
+## Set up
 
-## Requirements
-
-| | Minimum |
-|---|---|
-| Weaviate | `v1.36` (this recipe's outputs were captured on `v1.41.3`) |
-| `weaviate-client` (Python) | `v4.20.0` |
-
-Server-side batching rides on the gRPC API, which current clients enable automatically. There is nothing extra to configure.
-
-> Server-side batching is also available in the TypeScript, Go (v6), Java and C# clients. The Go v5 client does not support it, so use manual batching there.
-
-## Setup
-
-This recipe talks to a **local Weaviate** and supplies its own vectors, so it needs no API keys and no inference provider. If you don't have an instance running, start one in a separate terminal:
+If you don't have a local Weaviate instance running, start one in a separate terminal:
 
 ```bash
 docker run -p 8080:8080 -p 50051:50051 cr.weaviate.io/semitechnologies/weaviate:1.41.3
 ```
 
-Everything below works unchanged against Weaviate Cloud or any other `1.36+` deployment. Swap the `connect_to_local()` call for `connect_to_weaviate_cloud()`.
+Everything below also works against [Weaviate Cloud](https://docs.weaviate.io/cloud) or any other deployment on 1.36 or later. Swap the `connect_to_local()` call for `connect_to_weaviate_cloud()`. Server-side batching uses the [gRPC API](https://docs.weaviate.io/weaviate/api), which current clients enable automatically, so there is nothing extra to configure.
+
+Install the Python client.
 
 ```python
 %pip install -q -U "weaviate-client>=4.20.0,<5"
 ```
+
+Connect to Weaviate. This step also checks that the server is new enough for server-side batching and stops with an error if it is not.
 
 ```python
 import weaviate
@@ -71,11 +62,9 @@ Connected: True, Weaviate 1.41.3
 Server-side batching is available.
 ```
 
-## The data
+## Prepare the data
 
-We use the 1,000-product sample dataset from this repo. To keep the recipe dependency-free and focused on *batching* rather than on any particular embedding provider, we compute vectors ourselves with a tiny hashing embedder. It is roughly a bag-of-words projected into a fixed-size vector.
-
-It is not a semantic model, but it is deterministic, instant, and good enough that search results at the end are recognisably relevant. In a real import you would configure a vectorizer on the collection and skip this entirely.
+The recipe uses the 1,000-product sample dataset from the recipes repository. This step downloads the CSV file and prints the first product.
 
 ```python
 import csv
@@ -99,6 +88,8 @@ print(products[0])
 1000 products
 {'name': "Buck 110 Folding Hunter's Knife", 'description': "The world's #1-selling hunting knife in its original lock-back design.", 'url': 'https://www.llbean.com/llb/shop/38592?page=buck-110-folding-hunter-s-knife&bc=29-507929&feat=507929-gn0&csp=f'}
 ```
+
+To keep the recipe free of dependencies and focused on batching rather than on an embedding provider, you compute vectors yourself with a tiny **hashing embedder**. It is roughly a bag of words projected into a fixed-size vector. It is not a semantic model, but it is deterministic, instant, and good enough that the search results at the end are recognizably relevant. In a real import you would configure a [vectorizer](https://docs.weaviate.io/weaviate/model-providers) on the collection and skip this step.
 
 ```python
 VECTOR_DIM = 256
@@ -130,9 +121,11 @@ non-zero buckets : 3
 norm             : 1.000
 ```
 
+The sample vector has 256 dimensions and unit length. Only three buckets are non-zero, one for each word in the query.
+
 ## Create the collection
 
-`Configure.Vectors.self_provided()` tells Weaviate that we will supply vectors with each object. Swap in `Configure.Vectors.text2vec_weaviate()` (or any other provider) and every import below works the same way. You only stop passing `vector=`.
+Each import below starts from an empty collection, so define a helper that drops a collection if it exists and creates it again. `Configure.Vectors.self_provided()` tells Weaviate that you supply a vector with each object. Swap in `Configure.Vectors.text2vec_weaviate()` or any other provider and every import below works the same way. You only stop passing `vector=`.
 
 ```python
 from weaviate.classes.config import Configure, DataType, Property
@@ -153,11 +146,15 @@ def recreate_collection(name: str):
     )
 ```
 
-## 1. `data.ingest()` with a list
+## Import the data
 
-The simplest entry point. Hand `ingest()` any iterable of objects and it imports the lot, internally splitting it into server-directed batches. Unlike `insert_many()`, which sends everything as a single request and will fail if the payload exceeds your instance's maximum, `ingest()` has no size ceiling you need to think about.
+Server-side batching has two entry points. `collection.data.ingest()` imports any iterable in one call. `collection.batch.stream()` is a context manager that you add objects to one at a time.
 
-The return value is a `BatchObjectReturn`, the same type `insert_many()` gives you.
+### Import an in-memory list
+
+`ingest()` is the simplest entry point. Hand it any iterable of objects and it imports them all, splitting them into server-directed batches internally. Unlike `insert_many()`, which sends everything as a single request and fails if the payload exceeds your instance's maximum, `ingest()` has no size ceiling you need to think about.
+
+This step builds a list of 1,000 objects and imports it. The return value is a `BatchObjectReturn`, the same type that `insert_many()` returns.
 
 ```python
 import time
@@ -193,11 +190,13 @@ errors   : 0
 in Weaviate: 1000
 ```
 
-## 2. `data.ingest()` with a generator
+All 1,000 objects arrive with no errors, and the count in Weaviate matches.
 
-The list above had to fit in memory. For anything genuinely large, pass a **generator** instead: `ingest()` pulls objects as it goes, so only the objects currently in flight are resident. This is the pattern to reach for when importing a multi-gigabyte file.
+### Stream a large file with a generator
 
-Let's build a 20,000-line JSONL file to import from.
+The list above had to fit in memory. For anything large, pass a **generator** instead: `ingest()` pulls objects as it goes, so only the objects currently in flight are held in memory. Use this pattern when you import a multi-gigabyte file.
+
+First, build a 20,000-line JSONL file to import from.
 
 ```python
 import json
@@ -227,6 +226,8 @@ print(f"{JSONL_PATH}: {N_ROWS:,} rows, {os.path.getsize(JSONL_PATH) / 1e6:.1f} M
 products_20k.jsonl: 20,000 rows, 7.4 MB
 ```
 
+Then define a generator that yields one object per line and pass it to `ingest()`.
+
 ```python
 def read_objects(path: str):
     """Yield one DataObject per line. Nothing is held in memory but the current row."""
@@ -251,30 +252,34 @@ print(f"in Weaviate: {stream_collection.aggregate.over_all(total_count=True).tot
 ```
 
 ```text title="Output"
-imported : 20,000 objects in 7.06s
+imported : 20,000 objects in 4.11s
 errors   : 0
 in Weaviate: 20,000
 ```
 
-## 3. `batch.stream()`, the context manager
+All 20,000 rows arrive with no errors.
 
-If you're coming from `batch.fixed_size()` or `batch.dynamic()`, this will look familiar. `batch.stream()` is the same context-manager shape, but the send rate is dictated by the server rather than by a `batch_size` you picked.
+### Stream with the batch context manager
 
-It gives you two things `ingest()` doesn't:
+If you're coming from `batch.fixed_size()` or `batch.dynamic()`, this will look familiar. `batch.stream()` has the same context-manager shape, but the server sets the send rate instead of a `batch_size` you picked.
 
-- **`batch.number_errors`**: a running error count you can inspect mid-import, so a broken dataset doesn't have to run to completion before you find out.
-- **`concurrency`**: how many batch requests are in flight at once (default `1`). Worth raising when the client is waiting on network latency rather than on the server.
+It gives you two things that `ingest()` doesn't:
 
-The final batch is flushed automatically when the block exits.
+- **`batch.number_errors`**: a running error count you can check during the import, so you find out about a broken dataset before it runs to completion.
+- **`concurrency`**: how many batch requests are in flight at once (default `1`). Raise it when the client is waiting on network latency rather than on the server.
+
+The final batch is sent automatically when the block exits. This step reads the same JSONL file, uses four concurrent requests, and stops early if more than 10 objects fail.
 
 ```python
 ctx_collection = recreate_collection("SsbContext")
 
+added = 0
 start = time.perf_counter()
 with ctx_collection.batch.stream(concurrency=4) as batch, open(JSONL_PATH) as f:
     for line in f:
         record = json.loads(line)
         batch.add_object(properties=record, vector=embed(product_text(record)))
+        added += 1
 
         if batch.number_errors > 10:
             print("Batch import stopped due to excessive errors.")
@@ -282,25 +287,27 @@ with ctx_collection.batch.stream(concurrency=4) as batch, open(JSONL_PATH) as f:
 elapsed = time.perf_counter() - start
 
 failed = ctx_collection.batch.failed_objects
-print(f"imported : {elapsed:.2f}s")
+print(f"imported : {added - len(failed):,} objects in {elapsed:.2f}s")
 print(f"failed   : {len(failed)}")
 print(f"in Weaviate: {ctx_collection.aggregate.over_all(total_count=True).total_count:,}")
 ```
 
 ```text title="Output"
-imported : 3.85s
+imported : 20,000 objects in 4.07s
 failed   : 0
 in Weaviate: 20,000
 ```
 
-## Errors
+The import finishes with no failed objects, so the error check never stops it early.
 
-Server-side batching never raises on a bad object, because a single malformed row shouldn't abort a ten-hour import. Failures are collected and handed back instead, and where you read them depends on the entry point:
+## Handle import errors
 
-- `data.ingest()` → the returned `BatchObjectReturn.errors`, a dict keyed by the object's index in your input
-- `batch.stream()` → `collection.batch.failed_objects` after the block exits
+Server-side batching never raises an exception on a bad object, because a single malformed row shouldn't abort a ten-hour import. It collects the failures and hands them back instead. Where you read them depends on the entry point:
 
-Each error carries the server's `message` and the original `object_`, so you can fix and retry just the failures.
+- `data.ingest()`: the returned `BatchObjectReturn.errors`, a dict keyed by the object's index in your input.
+- `batch.stream()`: `collection.batch.failed_objects` after the block exits.
+
+Each error carries the server's `message` and the original `object_`, so you can fix and retry only the failures. This step imports one valid object and one whose `name` property has the wrong data type.
 
 ```python
 error_collection = recreate_collection("SsbErrors")
@@ -310,7 +317,7 @@ mixed = [
         properties={"name": "Trail Model Boots", "description": "Waterproof.", "url": "https://example.com/1"},
         vector=embed("Trail Model Boots Waterproof"),
     ),
-    # `name` is declared TEXT, but this row supplies a list -> the server rejects it.
+    # `name` is declared TEXT, but this row supplies a list, so the server rejects it.
     DataObject(
         properties={"name": ["not", "a", "string"], "description": "Broken row.", "url": "https://example.com/2"},
         vector=embed("broken row"),
@@ -335,9 +342,36 @@ failed     : 1
 index 1: invalid text property 'name' on class 'SsbErrors': not a string, but []interface {}
 ```
 
-## How does it compare to client-side batching?
+The valid object is imported, and the error for index 1 says why the server rejected the other one. The client also logs the rejection while the import runs.
 
-Worth measuring rather than assuming. Below we import the same 20,000 objects five ways, with the vectors pre-computed so we're timing the import and not the embedder.
+## Verify the import
+
+The vectors went in with the objects, so you can search the first collection with the same hashing embedder. This step runs a vector search for "waterproof hiking boots" and prints the five closest product names.
+
+```python
+response = products_collection.query.near_vector(
+    near_vector=embed("waterproof hiking boots"),
+    limit=5,
+    return_properties=["name"],
+)
+
+for obj in response.objects:
+    print(obj.properties["name"])
+```
+
+```text title="Output"
+Men's Trail Model 4 Waterproof Hiking Boots
+Men's Merrell Moab 2 Waterproof Hiking Boots
+Men's Trail Model 4 Waterproof Hiking Boots, Leather/Suede
+Women's Keen Targhee II Waterproof Hiking Boots
+Women's Vasque Talus Trek Waterproof Hiking Boots
+```
+
+All five results are waterproof hiking boots, so the import and the vectors line up.
+
+## Results and when to use it
+
+This step imports the same 20,000 objects six ways: three client-side batching configurations, two server-side `batch.stream()` configurations and one `data.ingest()` call. The vectors are precomputed, so the timings measure the import and not the embedder.
 
 ```python
 with open(JSONL_PATH) as f:
@@ -356,7 +390,7 @@ def time_import(label, batching_context):
             batch.add_object(properties=properties, vector=vector)
     elapsed = time.perf_counter() - start
     count = collection.aggregate.over_all(total_count=True).total_count
-    print(f"{label:<26} {elapsed:6.2f}s   {count:,} objects")
+    print(f"{label:<27} {elapsed:6.2f}s   {count:,} objects")
 
 
 time_import("fixed_size(batch_size=100)", lambda c: c.batch.fixed_size(batch_size=100))
@@ -371,68 +405,47 @@ benchmark_collection.data.ingest(
     [DataObject(properties=p, vector=v) for p, v in prepared]
 )
 elapsed = time.perf_counter() - start
-print(f"{'data.ingest(list)':<26} {elapsed:6.2f}s   "
+print(f"{'data.ingest(list)':<27} {elapsed:6.2f}s   "
       f"{benchmark_collection.aggregate.over_all(total_count=True).total_count:,} objects")
 ```
 
 ```text title="Output"
 20,000 objects prepared
 
-fixed_size(batch_size=100)   2.59s   20,000 objects
-fixed_size(batch_size=1000)   2.02s   20,000 objects
-dynamic()                    3.82s   20,000 objects
-stream()                     3.14s   20,000 objects
-stream(concurrency=4)        3.19s   20,000 objects
-data.ingest(list)            3.18s   20,000 objects
+fixed_size(batch_size=100)    2.66s   20,000 objects
+fixed_size(batch_size=1000)   2.24s   20,000 objects
+dynamic()                     2.69s   20,000 objects
+stream()                      3.76s   20,000 objects
+stream(concurrency=4)         3.78s   20,000 objects
+data.ingest(list)             3.81s   20,000 objects
 ```
 
-### Reading those numbers honestly
+### What the numbers show
 
-Against an idle local instance with pre-computed vectors, all six land in roughly the same band, and a hand-picked `fixed_size` may well come out on top. That is the expected result, and it's worth being clear about why: on localhost there is no network latency to hide and no vectorizer applying backpressure, so there is very little for the server to adapt *to*. A fixed batch size tuned for exactly these conditions is hard to beat in exactly these conditions.
+Against an idle local instance with precomputed vectors, client-side batching comes out ahead: the hand-picked `fixed_size(batch_size=1000)` is fastest at 2.24 seconds, the other two client-side imports take 2.66 and 2.69 seconds, and the three server-side imports take 3.76 to 3.81 seconds. Your timings will differ, but the pattern is expected: on localhost there is no network latency to hide and no vectorizer applying backpressure, so there is very little for the server to adapt to. A fixed batch size tuned for exactly these conditions is hard to beat in exactly these conditions.
 
 The case for server-side batching is what happens when conditions stop being ideal:
 
-- **The server sets the rate.** When a vectorizer is inline, or the node is compacting, or another tenant is hammering the same cluster, the server throttles the stream instead of accepting work it can't keep up with. A fixed batch size doesn't know any of that happened.
-- **Nothing to tune.** `batch_size=1000` being the winner here says nothing about the next dataset, object shape, or cluster. That tuning pass just stops existing.
-- **Load-shedding beats timeouts.** Backpressure degrades gracefully. Oversized batches against a busy server fail hard.
-- **No payload ceiling.** Unlike `insert_many()`, `ingest()` splits the work for you, so a large input can't blow the maximum request size.
+- **The server sets the rate.** When a vectorizer runs inline, the node is compacting, or another tenant sends heavy traffic to the same cluster, the server throttles the stream instead of accepting work it can't keep up with. A fixed batch size doesn't know any of that happened.
+- **Nothing to tune.** `batch_size=1000` winning here says nothing about the next dataset, object shape or cluster. With server-side batching, that tuning pass goes away.
+- **Backpressure instead of timeouts.** The server slows the stream down when it is busy, while an oversized batch sent to a busy server can time out.
+- **No payload ceiling.** Unlike `insert_many()`, `ingest()` splits the work for you, so a large input can't exceed the maximum request size.
 
-Put bluntly: you adopt SSB to stop thinking about batch sizes and to stay well-behaved under real load, not to win a benchmark on an idle laptop.
+In short, you adopt server-side batching to stop thinking about batch sizes and to stay well behaved under real load, not to win a benchmark on an idle laptop.
 
-## Verify the import
-
-Vectors went in with the objects, so we can query with the same hashing embedder.
-
-```python
-response = products_collection.query.near_vector(
-    near_vector=embed("waterproof hiking boots"),
-    limit=5,
-    return_properties=["name"],
-)
-
-for obj in response.objects:
-    print(obj.properties["name"])
-```
-
-```text title="Output"
-Men's Trail Model 4 Waterproof Hiking Boots
-Men's Merrell Moab 2 Waterproof Hiking Boots
-Women's Keen Targhee II Waterproof Hiking Boots
-Men's Trail Model 4 Waterproof Hiking Boots, Leather/Suede
-Women's Vasque Talus Trek Waterproof Hiking Boots
-```
-
-## Which one should you use?
+### When to use each import method
 
 | Situation | Use |
 |---|---|
 | A list already in memory | `collection.data.ingest(objects)` |
 | A large file, stream or cursor | `collection.data.ingest(generator)` |
 | You need mid-import error checks, references, or tuned concurrency | `with collection.batch.stream() as batch:` |
-| A handful of objects, one request, and you want it to fail loudly | `collection.data.insert_many(objects)` |
+| A handful of objects that fit in one request | `collection.data.insert_many(objects)` |
 | Weaviate `< 1.36`, or the Go v5 client | `collection.batch.fixed_size(...)` |
 
 ## Clean up
+
+Delete the collections and the JSONL file this recipe created, and close the client.
 
 ```python
 for name in ["SsbProducts", "SsbStream", "SsbContext", "SsbErrors", "SsbBenchmark"]:
@@ -449,3 +462,13 @@ print("Done.")
 ```text title="Output"
 Done.
 ```
+
+To stop Weaviate, press Ctrl+C in the terminal where `docker run` is running.
+
+## Next steps
+
+- [Batch import](https://docs.weaviate.io/weaviate/manage-objects/import#server-side-batching): server-side batching examples in every client library, plus manual batching and error handling.
+- [How server-side batching works](https://docs.weaviate.io/weaviate/concepts/data-import#server-side-batching): the queue and backpressure loop behind the import.
+- [Async Python client](https://docs.weaviate.io/weaviate/client-libraries/python/async#bulk-data-insertion): server-side batching with the async client.
+- [Embed and search with Weaviate Embeddings](https://docs.weaviate.io/weaviate/recipes/weaviate_embeddings_service): a recipe that lets Weaviate vectorize the data instead of supplying vectors yourself.
+- [Create tenants automatically on import](https://docs.weaviate.io/weaviate/recipes/automatic-tenant-creation): a recipe for batch imports into a multi-tenant collection.
