@@ -47,14 +47,16 @@
 
 // Recipe cards specific styles
 .recipeCards {
+  // Flex column so tags sit below the description however long it is,
+  // pushed to the card bottom to line up across a row.
   .card {
-    padding-bottom: 45px; // Add more padding at the bottom for tags
+    display: flex;
+    flex-direction: column;
+    padding-bottom: 15px;
   }
 
   .cardTags {
-    position: absolute;
-    bottom: 15px;
-    right: 15px;
+    margin-top: auto;
     display: flex;
     gap: 8px;
     flex-wrap: wrap;

@@ -139,7 +139,7 @@ The following examples show how to configure Azure OpenAI-specific options.
 
 - `resource_name` (Required): The name of the Azure OpenAI resource to use.
 - `deployment_id` (Required): The deployment ID of the Azure OpenAI resource.
-- `base_url` (Optional): The base URL of the Azure OpenAI API.
+- `base_url` (Optional): The base URL of the Azure OpenAI API. With an API key from the server environment, a custom value needs its origin in [`MODULES_ALLOWED_BASE_URLS`](/weaviate/model-providers/index.md#custom-base-urls).
 
 <Tabs className="code" groupId="languages">
   <TabItem value="py" label="Python">
@@ -182,6 +182,8 @@ You can provide the API key as well as some optional parameters at runtime throu
 - `X-Azure-Resource-Name`: The Azure resource name.
 
 Any additional headers provided at runtime will override the existing Weaviate configuration.
+
+From `v1.39.18`, `v1.40.9`, and `v1.41.1`, Weaviate sends an API key from its environment only to `https://<resource-name>.openai.azure.com` for the resource name stored in the collection, or to an origin listed in `MODULES_ALLOWED_BASE_URLS`. See [Custom base URLs and server-side API keys](/weaviate/model-providers/index.md#custom-base-urls).
 
 Provide the headers as shown in the [API credentials examples](#api-credentials) above.
 

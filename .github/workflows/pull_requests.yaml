@@ -1,5 +1,8 @@
 name: PR links validation
 
+permissions:
+  contents: read
+
 on:
   pull_request:
 

@@ -753,7 +753,7 @@ public class ManageCollectionsTest : IAsyncLifetime
     //     Assert.Single(articleShards);
     //     Assert.Equal("READONLY", articleShards.First().Status);
     // }
-    // START UpdateCollectionShards
+    // START UpdateShardStatus
     // Coming soon
-    // END UpdateCollectionShards
+    // END UpdateShardStatus
 }

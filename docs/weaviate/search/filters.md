@@ -1316,6 +1316,8 @@ import TokenizationNote from '/\_includes/tokenization.mdx'
 
 If you encounter slow filter performance, consider adding a `limit` parameter or additional `where` operators to restrict the size of your data set.
 
+`ContainsAny`, `ContainsAll` and `ContainsNone` have no limit on the number of values. Query time grows with the number of values.
+
 ## List of filter operators
 
 For a list of filter operators, see [the reference page](../api/graphql/filters.md#filter-structure).
@@ -1324,6 +1326,7 @@ For a list of filter operators, see [the reference page](../api/graphql/filters.
 
 - [Connect to Weaviate](/weaviate/connections/index.mdx)
 - [API References: Filters](../api/graphql/filters.md)
+- [Recipe: Compare filter strategies: ACORN and PathSeer](../recipes/filter-strategies.mdx)
 
 ## Questions and feedback
 

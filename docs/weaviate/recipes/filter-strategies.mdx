@@ -1,0 +1,538 @@
+---
+title: "Compare filter strategies: ACORN and PathSeer"
+description: "Pick the filter strategy that fits your filters in Weaviate: measure recall and latency of sweeping, ACORN and PathSeer, and tune the flat-search cutoff."
+sidebar_label: "Compare filter strategies: ACORN and PathSeer"
+displayed_sidebar: othersSidebar
+custom_edit_url: "https://github.com/weaviate/recipes/blob/main/weaviate-features/filter-strategies/filter-strategies.ipynb"
+keywords: ["Filtering", "ACORN", "Vector search"]
+---
+
+{/* Generated from weaviate/recipes@2746152c0aed591f01dd9cf31abc8f656d6e8221 weaviate-features/filter-strategies/filter-strategies.ipynb. Do not edit here: edit the notebook. */}
+
+import RecipeHeader from '@site/src/components/RecipeHeader';
+
+<RecipeHeader slug="filter-strategies" section="weaviate" />
+
+In Weaviate, the [**filter strategy**](https://docs.weaviate.io/weaviate/concepts/filtering#filter-strategy) decides how the HNSW index walks its graph during a filtered vector search, so that it finds the nearest neighbors among the objects that pass the filter without giving up too much speed or recall. In this recipe you run the same filtered queries under the three strategies, `sweeping`, `acorn` and `pathseer`, on 122,687 precomputed vectors, and measure recall@10 and latency with the flat-search cutoff on and off. The strategy changes only how a query walks the graph and nothing is stored for it, so you can switch a live collection between strategies without reindexing, as this recipe does between runs. Use the results to decide when the default `acorn` is enough and when `pathseer` or a different cutoff fits your filters better.
+
+## Prerequisites
+
+- **The latest Weaviate version**, which the recipe starts as [Embedded Weaviate](https://docs.weaviate.io/deploy/installation-guides/embedded), so there is no server to set up. The outputs in this recipe were captured on Weaviate 1.41.3.
+- **Python 3.11 or later** with the `weaviate-client` package, version 4.25.0 or later, plus `huggingface_hub`, `numpy`, `pandas` and `matplotlib` (the install step below takes care of them).
+- **No API keys.** The vectors are precomputed, so the recipe calls no model provider.
+- **A local machine or Colab.** Embedded Weaviate runs on Linux and macOS, and the recipe downloads the dataset from Hugging Face.
+
+## Set up
+
+Install the Weaviate Python client and the libraries that download the dataset, compute the ground truth and plot the results.
+
+```python
+%pip install -q "weaviate-client>=4.25.0,<5" huggingface_hub numpy pandas matplotlib
+```
+
+Start Embedded Weaviate with a fresh data folder and connect to it. `LOG_LEVEL` is set to `error` to keep the server logs out of the notebook.
+
+```python
+import shutil
+import time
+import uuid
+
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+import weaviate
+from huggingface_hub import hf_hub_download
+from weaviate.classes.config import (
+    Configure, DataType, Property, Reconfigure, VectorDistances, VectorFilterStrategy,
+)
+from weaviate.classes.query import Filter
+
+DATA_PATH = "./weaviate-data"
+shutil.rmtree(DATA_PATH, ignore_errors=True)
+
+client = weaviate.connect_to_embedded(
+    version="latest",
+    persistence_data_path=DATA_PATH,
+    environment_variables={"LOG_LEVEL": "error"},
+)
+print(f"Connected: {client.is_ready()}, Weaviate {client.get_meta()['version']}")
+```
+
+```text title="Output"
+Connected: True, Weaviate 1.41.3
+```
+
+## Prepare the data
+
+The recipe uses the Arxiv set from [`lizhiyuell/filtered_ANNS_dataset`](https://huggingface.co/datasets/lizhiyuell/filtered_ANNS_dataset), the benchmark published with the PathSeer paper. It is built for exactly this problem:
+
+- 122,687 paper embeddings (768 dimensions), each with a date bucket and a list of labels
+- 10,000 query vectors, each with its own filter: date on or after X, and at least one of these labels
+- the true top-10 neighbors for every query under its filter
+
+The files are raw binaries: two `uint32` (rows, columns) followed by the values. This step downloads them and prints one object and one query filter.
+
+```python
+REPO = "lizhiyuell/filtered_ANNS_dataset"
+
+def fetch(path):
+    return hf_hub_download(REPO, f"Arxiv/{path}", repo_type="dataset")
+
+def read_bin(path, dtype):
+    rows, cols = np.fromfile(path, dtype=np.uint32, count=2)
+    return np.fromfile(path, dtype=dtype, offset=8).reshape(rows, cols)
+
+def read_meta(path):
+    return [[int(v) for v in line.split(",")] for line in open(path).read().splitlines()]
+
+vectors = read_bin(fetch("load/load.bin"), np.float32)
+queries = read_bin(fetch("query/query.bin"), np.float32)
+truth = read_bin(fetch("golden/golden_cosine_10.bin"), np.uint32)   # row ids of the true top 10
+attributes = read_meta(fetch("load/load.meta"))                    # [date, label, label, ...]
+query_filters = read_meta(fetch("query/query.meta"))               # [min date, label, label, ...]
+
+dates = np.array([a[0] for a in attributes])
+print(f"{len(vectors):,} vectors x {vectors.shape[1]} dims | {len(queries):,} queries")
+print("object 22 ->  date:", attributes[22][0], "labels:", attributes[22][1:])
+print("query 0   ->  date >=", query_filters[0][0], "and any label of", query_filters[0][1:])
+```
+
+```text title="Output"
+122,687 vectors x 768 dims | 10,000 queries
+object 22 ->  date: 249 labels: [722]
+query 0   ->  date >= 208 and any label of [332]
+```
+
+## Create the collection
+
+`date` and `labels` become filterable properties. You provide the vectors yourself and use each object's row number as its UUID, so results can be compared with the ground truth.
+
+The collection starts with the defaults: `filter_strategy` is `acorn` and `flat_search_cutoff` is 40,000.
+
+```python
+client.collections.delete("Paper")
+papers = client.collections.create(
+    "Paper",
+    properties=[
+        Property(name="date", data_type=DataType.INT),
+        Property(name="labels", data_type=DataType.INT_ARRAY),
+    ],
+    vector_config=Configure.Vectors.self_provided(
+        vector_index_config=Configure.VectorIndex.hnsw(distance_metric=VectorDistances.COSINE),
+    ),
+)
+
+start = time.time()
+with papers.batch.fixed_size(batch_size=500, concurrent_requests=4) as batch:
+    for row, (attribute, vector) in enumerate(zip(attributes, vectors)):
+        batch.add_object(
+            properties={"date": attribute[0], "labels": attribute[1:]},
+            vector=vector.tolist(),
+            uuid=uuid.UUID(int=row),
+        )
+assert not papers.batch.failed_objects
+assert len(papers) == len(vectors)
+
+index = papers.config.get().vector_config["default"].vector_index_config
+print(f"imported {len(papers):,} objects in {time.time() - start:.0f}s")
+print("filter_strategy:", index.filter_strategy.value, "| flat_search_cutoff:", index.flat_search_cutoff)
+```
+
+```text title="Output"
+imported 122,687 objects in 16s
+filter_strategy: acorn | flat_search_cutoff: 40000
+```
+
+## Build the test filters
+
+How a strategy behaves depends mostly on how many objects pass the filter, so the test cases cover that range:
+
+- **Date + labels**: the benchmark's own filters. They are narrow: each matches between 10 and about 4,600 objects (under 4% of the collection). The recipe samples 600 and groups them by how many objects they match.
+- **Date only**: `date >= X` for five thresholds, matching from 3% to 90% of the collection, to cover the wide end. Their ground truth is computed here by brute force.
+
+```python
+rng = np.random.default_rng(42)
+normalized = vectors / np.linalg.norm(vectors, axis=1, keepdims=True)
+
+def exact_top10(query_row, matching_rows):
+    scores = normalized[matching_rows] @ queries[query_row]
+    return set(matching_rows[np.argsort(-scores)[:10]].tolist())
+
+# label -> rows that carry it, to count how many objects each benchmark filter matches
+rows_by_label = {}
+for row, attribute in enumerate(attributes):
+    for label in attribute[1:]:
+        rows_by_label.setdefault(label, []).append(row)
+
+def matching_rows(min_date, labels):
+    mask = np.zeros(len(attributes), dtype=bool)
+    for label in labels:
+        mask[rows_by_label.get(label, [])] = True
+    return np.flatnonzero(mask & (dates >= min_date))
+
+cases = []  # each: name, matches (typical number of matching objects), tests [(query row, filter, true top 10)]
+
+# Date + labels: the benchmark's filters, grouped by how many objects they match
+groups = {"date + labels, under 100 matches": [], "date + labels, 100 to 1,000": [], "date + labels, over 1,000": []}
+for q in rng.choice(len(queries), 600, replace=False):
+    min_date, *labels = query_filters[q]
+    rows = matching_rows(min_date, labels)
+    where = Filter.by_property("date").greater_or_equal(min_date) & Filter.by_property("labels").contains_any(labels)
+    name = list(groups)[0 if len(rows) < 100 else 1 if len(rows) <= 1000 else 2]
+    groups[name].append((q, where, set(truth[q].tolist()), len(rows)))
+    if len(groups[name]) <= 20:  # spot check: this reading of the filter reproduces the published ground truth
+        assert len(exact_top10(q, rows) & set(truth[q].tolist())) >= 9
+for name, tests in groups.items():
+    cases.append({"name": name, "matches": int(np.median([t[3] for t in tests])), "tests": [t[:3] for t in tests]})
+
+# Date only: wider filters, ground truth by brute force
+sample = rng.choice(len(queries), 100, replace=False)
+for min_date in (249, 248, 242, 229, 188):
+    rows = np.flatnonzero(dates >= min_date)
+    where = Filter.by_property("date").greater_or_equal(min_date)
+    cases.append({
+        "name": f"date only, {len(rows) / len(dates):.0%} of objects",
+        "matches": len(rows),
+        "tests": [(q, where, exact_top10(q, rows)) for q in sample],
+    })
+
+cases.sort(key=lambda c: c["matches"])
+pd.DataFrame([{"filter": c["name"], "objects matching": c["matches"], "queries": len(c["tests"])} for c in cases])
+```
+
+```text title="Output"
+                             filter  objects matching  queries
+0  date + labels, under 100 matches                44      152
+1       date + labels, 100 to 1,000               326      310
+2         date + labels, over 1,000              1621      138
+3          date only, 3% of objects              3610      100
+4          date only, 5% of objects              6701      100
+5         date only, 23% of objects             27640      100
+6         date only, 51% of objects             61971      100
+7         date only, 90% of objects            110449      100
+```
+
+## Define the benchmark
+
+The recipe compares three strategies, set per vector index with `filter_strategy`:
+
+| Strategy | How it searches | Since |
+|---|---|---|
+| `sweeping` | Walks the graph as if there were no filter, measuring the distance to every node it visits, and keeps only the ones that pass. | the original strategy |
+| `acorn` | Measures distances only for nodes that pass the filter and hops over the ones that don't, two steps at a time, to reach matching regions faster. | default since `v1.34` |
+| `pathseer` | Decides node by node: it looks two hops ahead like ACORN while the result list is still filling, then prunes non-matching neighbors once it is full. | `v1.40` |
+
+One more mechanism sits in front of all three: the [**flat-search cutoff**](https://docs.weaviate.io/weaviate/concepts/filtering#flat-search-cutoff). If a filter matches fewer objects than `flat_search_cutoff` (40,000 by default), Weaviate skips the graph and compares the query with every matching object directly.
+
+`set_index()` changes the strategy and the cutoff on the live collection. `benchmark()` then runs every test case, one query at a time, and records recall@10 and latency. Latency is measured from the client, so it includes the round trip to Weaviate.
+
+```python
+def set_index(strategy, flat_search_cutoff):
+    papers.config.update(
+        vector_config=Reconfigure.Vectors.update(
+            name="default",
+            vector_index_config=Reconfigure.VectorIndex.hnsw(
+                filter_strategy=strategy, flat_search_cutoff=flat_search_cutoff
+            ),
+        )
+    )
+    index = papers.config.get().vector_config["default"].vector_index_config
+    assert index.filter_strategy == strategy and index.flat_search_cutoff == flat_search_cutoff
+
+def search(query_row, where):
+    return papers.query.near_vector(queries[query_row].tolist(), filters=where, limit=10, return_properties=[])
+
+def benchmark(flat_search_cutoff, strategies=tuple(VectorFilterStrategy)):  # sweeping, acorn, pathseer
+    rows = []
+    for strategy in strategies:
+        set_index(strategy, flat_search_cutoff)
+        for case in cases:
+            for q, where, _ in case["tests"][:10]:  # warm-up
+                search(q, where)
+            recalls, latencies = [], []
+            for q, where, expected in case["tests"]:
+                start = time.perf_counter()
+                response = search(q, where)
+                latencies.append((time.perf_counter() - start) * 1000)
+                recalls.append(len({o.uuid.int for o in response.objects} & expected) / len(expected))
+            rows.append({
+                "filter": case["name"], "objects matching": case["matches"], "strategy": strategy.value,
+                "recall@10": np.mean(recalls), "mean ms": np.mean(latencies), "p95 ms": np.percentile(latencies, 95),
+            })
+    return pd.DataFrame(rows)
+
+def side_by_side(results, value, digits):
+    order = [c["name"] for c in cases]
+    table = results.pivot(index="filter", columns="strategy", values=value).loc[order]
+    return table[[s.value for s in VectorFilterStrategy]].round(digits)
+
+# Run everything once, untimed, so the first measured strategy is not penalized by cold caches.
+for case in cases:
+    for q, where, _ in case["tests"]:
+        search(q, where)
+```
+
+## Measure with the default cutoff
+
+With `flat_search_cutoff=40000`, every filter that matches fewer than 40,000 objects is answered by flat search. Only the two widest filters reach the graph.
+
+```python
+default_cutoff = benchmark(flat_search_cutoff=40000)
+
+print("recall@10")
+display(side_by_side(default_cutoff, "recall@10", 3))
+print("mean latency (ms)")
+display(side_by_side(default_cutoff, "mean ms", 1))
+```
+
+```text title="Output"
+recall@10
+```
+
+```text title="Output"
+strategy                          sweeping  acorn  pathseer
+filter                                                     
+date + labels, under 100 matches     1.000  1.000     1.000
+date + labels, 100 to 1,000          1.000  1.000     1.000
+date + labels, over 1,000            1.000  1.000     1.000
+date only, 3% of objects             1.000  1.000     1.000
+date only, 5% of objects             1.000  1.000     1.000
+date only, 23% of objects            1.000  1.000     1.000
+date only, 51% of objects            1.000  1.000     1.000
+date only, 90% of objects            0.998  0.998     0.998
+```
+
+```text title="Output"
+mean latency (ms)
+```
+
+```text title="Output"
+strategy                          sweeping  acorn  pathseer
+filter                                                     
+date + labels, under 100 matches       0.6    0.6       0.6
+date + labels, 100 to 1,000            0.8    0.8       0.9
+date + labels, over 1,000              1.4    1.3       1.5
+date only, 3% of objects               1.3    1.3       1.4
+date only, 5% of objects               2.4    2.4       2.4
+date only, 23% of objects             10.0   10.1      10.0
+date only, 51% of objects              1.2    1.3       1.2
+date only, 90% of objects              1.1    2.1       1.2
+```
+
+The three columns are the same, up to timing noise. Below the cutoff the graph is never used, so the strategy cannot make a difference, and the two widest filters are easy for every strategy.
+
+Flat search is exact and very fast for narrow filters: around a millisecond when a few thousand objects match. Its cost grows with the number of matches, though. Look at the filter matching 23% of the collection (27,640 objects, just under the cutoff): it is the slowest row in the table by a wide margin.
+
+## Measure with flat search off
+
+Setting `flat_search_cutoff=0` turns flat search off, so the strategy decides how each of these queries is answered. This is what happens on a larger collection, where even a narrow filter matches more than 40,000 objects.
+
+```python
+graph_only = benchmark(flat_search_cutoff=0)
+
+print("recall@10")
+display(side_by_side(graph_only, "recall@10", 3))
+print("mean latency (ms)")
+display(side_by_side(graph_only, "mean ms", 1))
+print("p95 latency (ms)")
+display(side_by_side(graph_only, "p95 ms", 1))
+```
+
+```text title="Output"
+recall@10
+```
+
+```text title="Output"
+strategy                          sweeping  acorn  pathseer
+filter                                                     
+date + labels, under 100 matches     1.000  0.849     1.000
+date + labels, 100 to 1,000          1.000  0.895     1.000
+date + labels, over 1,000            1.000  0.951     0.999
+date only, 3% of objects             1.000  0.883     0.998
+date only, 5% of objects             1.000  0.938     0.997
+date only, 23% of objects            0.999  0.983     0.999
+date only, 51% of objects            1.000  1.000     1.000
+date only, 90% of objects            0.998  0.998     0.998
+```
+
+```text title="Output"
+mean latency (ms)
+```
+
+```text title="Output"
+strategy                          sweeping  acorn  pathseer
+filter                                                     
+date + labels, under 100 matches     123.0    0.9      96.4
+date + labels, 100 to 1,000           21.8    1.3      12.5
+date + labels, over 1,000              5.9    1.3       2.9
+date only, 3% of objects              10.2    1.6       3.1
+date only, 5% of objects               5.8    1.5       2.4
+date only, 23% of objects              1.9    1.9       1.4
+date only, 51% of objects              1.2    1.3       1.1
+date only, 90% of objects              1.1    1.1       1.2
+```
+
+```text title="Output"
+p95 latency (ms)
+```
+
+```text title="Output"
+strategy                          sweeping  acorn  pathseer
+filter                                                     
+date + labels, under 100 matches     135.5    1.2     204.8
+date + labels, 100 to 1,000           79.6    2.1      52.6
+date + labels, over 1,000             22.5    2.2       8.1
+date only, 3% of objects              15.1    1.9       4.0
+date only, 5% of objects               8.9    2.0       3.1
+date only, 23% of objects              3.2    4.3       1.9
+date only, 51% of objects              1.9    2.0       1.6
+date only, 90% of objects              1.5    1.5       1.6
+```
+
+Plot recall and mean latency against the number of matching objects, one line per strategy, to see where the strategies diverge.
+
+```python
+STYLE = {  # one color and marker per strategy
+    "sweeping": ("#257de0", "o"),
+    "acorn": ("#f47230", "s"),
+    "pathseer": ("#00b894", "^"),
+}
+
+fig, (recall_ax, latency_ax) = plt.subplots(1, 2, figsize=(12, 4.2))
+for strategy, (color, marker) in STYLE.items():
+    data = graph_only[graph_only["strategy"] == strategy].sort_values("objects matching")
+    for ax, column in ((recall_ax, "recall@10"), (latency_ax, "mean ms")):
+        ax.plot(data["objects matching"], data[column], color=color, marker=marker, markersize=7, linewidth=2, label=strategy)
+
+recall_ax.set(title="Recall@10 (higher is better)", ylim=(0.8, 1.01))
+latency_ax.set(title="Mean latency in ms, log scale (lower is better)", yscale="log")
+for ax in (recall_ax, latency_ax):
+    ax.set(xscale="log", xlabel="objects matching the filter (of 122,687)")
+    ax.grid(color="#e6e6e6", linewidth=0.8)
+    ax.set_axisbelow(True)
+    ax.spines[["top", "right"]].set_visible(False)
+    ax.legend(frameon=False)
+fig.suptitle("Filtered search with flat search off (flat_search_cutoff=0)")
+fig.tight_layout()
+plt.show()
+```
+
+![Output image](/img/recipes/weaviate/filter-strategies/output-7b2181c5c6f0.png)
+
+Now the strategies separate, and each shows its character:
+
+- **`sweeping`** never loses recall, but it pays for it. The narrower the filter, the more non-matching nodes it measures on the way, up to 123 ms on average for filters matching fewer than 100 objects.
+- **`acorn`** stays at about 1 ms whatever the filter. On narrow filters it does so by exploring less, and recall drops: it misses between 5% and 15% of the true neighbors when fewer than about 7,000 objects match.
+- **`pathseer`** keeps recall at 0.997 or better on every filter, like `sweeping`, while being 1.3 to 3.3 times faster than it on average on the narrow ones. From the 23% filter upward it is as fast as `acorn`. Its tail is not always better, though: on the filters matching fewer than 100 objects, its p95 was 204.8 ms against 135.5 ms for `sweeping`.
+
+Compare this with the run at the default cutoff as well. For the narrowest filters, flat search (under 1 ms, exact) beats every graph strategy, which is why the cutoff exists. For the 23% filter it is the other way around: the graph answers in 1.4 to 1.9 ms where flat search needed about 10.
+
+## Tune the cutoff and the strategy together
+
+The two runs suggest a combination: let flat search handle only the filters where it is cheap, and give the rest to a strategy that keeps its recall on the graph. This step lowers the cutoff to 5,000 with `pathseer`, and compares it with the defaults (`acorn`, cutoff 40,000) from the first run.
+
+```python
+tuned = benchmark(flat_search_cutoff=5000, strategies=[VectorFilterStrategy.PATHSEER])
+defaults = default_cutoff[default_cutoff["strategy"] == "acorn"]
+
+order = [c["name"] for c in cases]
+comparison = pd.DataFrame({
+    "objects matching": [c["matches"] for c in cases],
+    "recall, defaults": defaults.set_index("filter")["recall@10"].loc[order].values,
+    "recall, tuned": tuned.set_index("filter")["recall@10"].loc[order].values,
+    "mean ms, defaults": defaults.set_index("filter")["mean ms"].loc[order].values,
+    "mean ms, tuned": tuned.set_index("filter")["mean ms"].loc[order].values,
+}, index=order)
+comparison.round({"recall, defaults": 3, "recall, tuned": 3, "mean ms, defaults": 1, "mean ms, tuned": 1})
+```
+
+```text title="Output"
+                                  objects matching  recall, defaults  \
+date + labels, under 100 matches                44             1.000   
+date + labels, 100 to 1,000                    326             1.000   
+date + labels, over 1,000                     1621             1.000   
+date only, 3% of objects                      3610             1.000   
+date only, 5% of objects                      6701             1.000   
+date only, 23% of objects                    27640             1.000   
+date only, 51% of objects                    61971             1.000   
+date only, 90% of objects                   110449             0.998   
+
+                                  recall, tuned  mean ms, defaults  \
+date + labels, under 100 matches          1.000                0.6   
+date + labels, 100 to 1,000               1.000                0.8   
+date + labels, over 1,000                 1.000                1.3   
+date only, 3% of objects                  1.000                1.3   
+date only, 5% of objects                  0.997                2.4   
+date only, 23% of objects                 0.999               10.1   
+date only, 51% of objects                 1.000                1.3   
+date only, 90% of objects                 0.998                2.1   
+
+                                  mean ms, tuned  
+date + labels, under 100 matches             0.5  
+date + labels, 100 to 1,000                  0.7  
+date + labels, over 1,000                    1.3  
+date only, 3% of objects                     1.2  
+date only, 5% of objects                     2.3  
+date only, 23% of objects                    1.4  
+date only, 51% of objects                    1.2  
+date only, 90% of objects                    1.1
+```
+
+The narrow filters still get exact flat search, in 0.5 to 1.3 ms. The 23% filter, which the default cutoff sent to flat search at about 10 ms, now goes to the graph and returns in a little over 1 ms with recall of 0.999. The price is a recall of 0.997 instead of exact on the 5% filter, which now also uses the graph.
+
+The right cutoff depends on your vector size, hardware and data, so treat 5,000 as what worked here, not as a recommendation.
+
+## Results and when to use it
+
+What this run showed, on 122,687 objects:
+
+| Strategy | Recall on narrow filters | Speed on narrow filters | Pick it when |
+|---|---|---|---|
+| `sweeping` | Full | Slowest, by far | Filters are wide (most objects pass), or as a baseline to measure the others against |
+| `acorn` (default) | Drops when few objects match | Fastest, about constant | Latency matters most and the flat-search cutoff already covers your narrowest filters |
+| `pathseer` | Full | Between the two | You want `sweeping`'s recall at lower cost across a mix of narrow and wide filters |
+
+And `flat_search_cutoff` matters as much as the strategy: it decides which filters reach the graph at all.
+
+Set the strategy when you create the collection:
+
+```python
+Configure.Vectors.self_provided(
+    vector_index_config=Configure.VectorIndex.hnsw(
+        filter_strategy=VectorFilterStrategy.PATHSEER,
+    ),
+)
+```
+
+or change it later on a live collection, with no reindexing:
+
+```python
+papers.config.update(
+    vector_config=Reconfigure.Vectors.update(
+        name="default",
+        vector_index_config=Reconfigure.VectorIndex.hnsw(
+            filter_strategy=VectorFilterStrategy.PATHSEER,
+        ),
+    )
+)
+```
+
+Keep in mind that this is a small collection on one machine, measured from the client. Differences between strategies grow with the size of the collection, so repeat the test on your own data and filters before deciding: the benchmark above only needs your queries, your filters and a brute-force ground truth.
+
+The paper [PathSeer: Adaptive Neighbor Handling for Efficient Filtered ANN Search](https://doi.org/10.1145/3802098) (Li et al., SIGMOD 2026) describes the `pathseer` algorithm and provides the dataset used here.
+
+## Clean up
+
+Close the client and delete the Embedded Weaviate data folder.
+
+```python
+client.close()
+shutil.rmtree(DATA_PATH, ignore_errors=True)
+```
+
+## Next steps
+
+- [Set vector index parameters](https://docs.weaviate.io/weaviate/manage-collections/vector-config#set-vector-index-parameters): set `filter_strategy` and `flat_search_cutoff` on your own collection.
+- [Filtering concepts](https://docs.weaviate.io/weaviate/concepts/filtering#filter-strategy): how `sweeping`, `acorn` and `pathseer` work, and how the flat-search cutoff fits in.
+- [HNSW index parameters](https://docs.weaviate.io/weaviate/config-refs/indexing/vector-index#hnsw-index-parameters): the reference for `filterStrategy`, `flatSearchCutoff` and their defaults.
+- [Compress vectors with rotational quantization](https://docs.weaviate.io/weaviate/recipes/rotational-quantization): a recipe that measures another vector index setting, recall against memory.

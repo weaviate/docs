@@ -12,8 +12,8 @@ image: og/docs/integrations/provider_integrations_transformers.jpg
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 import FilteredTextBlock from '@site/src/components/Documentation/FilteredTextBlock';
-import PyConnect from '!!raw-loader!../_includes/provider.connect.py';
-import TSConnect from '!!raw-loader!../_includes/provider.connect.ts';
+import PyConnect from '!!raw-loader!../_includes/provider.connect.local.py';
+import TSConnect from '!!raw-loader!../_includes/provider.connect.local.ts';
 import PyCode from '!!raw-loader!../_includes/provider.reranker.py';
 import TSCode from '!!raw-loader!../_includes/provider.reranker.ts';
 
@@ -172,6 +172,8 @@ Once the reranker is configured, Weaviate performs [reranking operations](../../
 More specifically, Weaviate performs an initial search, then reranks the results using the specified model.
 
 Any search in Weaviate can be combined with a reranker to perform reranking operations.
+
+From `v1.41`, the rerank query is required. See [rerank query requirements](../../search/rerank.md#rerank-query-requirements) for the checks that run before the search.
 
 ![Reranker integration illustration](../_includes/integration_transformers_reranker.png)
 

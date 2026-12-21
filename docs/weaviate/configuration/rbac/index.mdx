@@ -446,6 +446,24 @@ Permissions can be defined with the following resources, access levels and optio
         </p>
       </td>
     </tr>
+    <tr>
+      <td>
+        <Link to="/weaviate/concepts/namespaces">
+          <strong>Namespaces</strong>
+        </Link>
+      </td>
+      <td>
+        <div class="access-level">Manage namespaces (<code>manage_namespaces</code>): create, read, suspend, resume and delete</div>
+      </td>
+      <td>
+        <p>Namespace name filter:</p>
+        <ul>
+          <li>
+            <code>string or regex</code>: specifies which namespaces can be managed
+          </li>
+        </ul>
+      </td>
+    </tr>
   </tbody>
 </table>
 
@@ -484,6 +502,7 @@ The [user management](./manage-users.mdx) API can be used to create, delete and 
 - [RBAC: Manage roles](./manage-roles.mdx)
 - [RBAC: Manage users](./manage-users.mdx)
 - [RBAC: Tutorial](/weaviate/tutorials/rbac.mdx)
+- [Recipe: Control access with RBAC roles and users](/weaviate/recipes/rbac.mdx)
 
 ## Questions and feedback
 

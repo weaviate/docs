@@ -1,5 +1,5 @@
 import 'dotenv/config'
-const { loadClientInternally, populateWeaviate } = await import('./util.mjs').catch(() => import('../docs/query-agent/_includes/code/util.mjs'));
+const { loadClientInternally, populateWeaviate } = await import('./util.mjs');
 // START BasicSearchMode
 import weaviate from '@weaviate/node';
 import { QueryAgent } from '@weaviate/agents';

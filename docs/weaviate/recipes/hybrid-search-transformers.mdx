@@ -1,0 +1,311 @@
+---
+title: "Run hybrid search with local Transformers"
+description: "Run hybrid search in Weaviate with a local Transformers model and no API keys. Weight keyword and vector search, filter results and pass your own vector."
+sidebar_label: "Run hybrid search with local Transformers"
+displayed_sidebar: othersSidebar
+custom_edit_url: "https://github.com/weaviate/recipes/blob/main/weaviate-features/model-providers/transformers/hybrid_search_transformers.ipynb"
+keywords: ["Hybrid search", "Transformers", "Local models"]
+---
+
+{/* Generated from weaviate/recipes@479ba01ef918402d4ac2c3f1d6b47fbf9aa890c3 weaviate-features/model-providers/transformers/hybrid_search_transformers.ipynb. Do not edit here: edit the notebook. */}
+
+import RecipeHeader from '@site/src/components/RecipeHeader';
+
+<RecipeHeader slug="hybrid-search-transformers" section="weaviate" />
+
+[**Hybrid search**](https://docs.weaviate.io/weaviate/concepts/search/hybrid-search) in Weaviate runs a keyword (BM25) search and a vector search in one query and fuses the two result lists, so a query finds objects that contain its words as well as objects that match its meaning. In this recipe you embed a small Jeopardy dataset with a Hugging Face model that runs in a local inference container next to Weaviate, through the [`text2vec-transformers`](https://docs.weaviate.io/weaviate/model-providers/transformers/embeddings) module. You then run hybrid queries that weight the two searches, limit the keyword search to one property, filter the results and pass your own query vector. Use a local model when your data must not leave your machines or you don't want to pay per embedding call, and use a model provider's API when you don't want to run the inference container yourself.
+
+## Prerequisites
+
+- **Docker with Docker Compose.** The [`docker-compose.yml`](https://github.com/weaviate/recipes/blob/479ba01ef918402d4ac2c3f1d6b47fbf9aa890c3/weaviate-features/model-providers/transformers/docker-compose.yml) file next to this notebook starts Weaviate 1.41.3 on ports 8080 and 50051 with the `text2vec-transformers` module, and an inference container that runs `sentence-transformers/multi-qa-MiniLM-L6-cos-v1`, a small model, on the CPU. The first start downloads the model image, which takes a few minutes. The module is only available in self-hosted Weaviate, not on Weaviate Cloud.
+- **Python 3.10 or later** with the `weaviate-client` package, version 4.16 or later, plus `requests` (the install step below takes care of them).
+- **No API keys.** The model runs on your machine, so the embedding calls cost nothing.
+- **A local machine, not Colab.** The recipe connects to the containers that Docker runs on your machine.
+
+## Set up
+
+The compose file uses a [pre-built model image](https://docs.weaviate.io/weaviate/model-providers/transformers/embeddings#available-models). To run any other public model from the Hugging Face Model Hub, or a private PyTorch or TensorFlow model, build a [custom image](https://docs.weaviate.io/weaviate/model-providers/transformers/embeddings-custom-image).
+
+Start Weaviate and the model container from this recipe's folder:
+
+```bash
+docker compose up -d
+```
+
+Install the Weaviate Python client, and `requests` to download the dataset.
+
+```python
+%pip install -q "weaviate-client>=4.16,<5" requests
+```
+
+Connect to the local Weaviate instance.
+
+```python
+import weaviate
+
+# Connect to the local Weaviate instance started with Docker Compose
+client = weaviate.connect_to_local()
+
+print(f"Connected: {client.is_ready()}, Weaviate {client.get_meta()['version']}")
+```
+
+```text title="Output"
+Connected: True, Weaviate 1.41.3
+```
+
+## Create the collection
+
+Create a `JeopardyQuestion` collection whose vectors come from the `text2vec-transformers` module. Weaviate sends the `question` and `answer` of each object to the inference container to embed, and `category` stays out of the vector. `masked_mean` is the module's default [pooling strategy](https://docs.weaviate.io/weaviate/model-providers/transformers/embeddings#additional-parameters).
+
+```python
+import weaviate.classes.config as wc
+
+# Delete the collection if it already exists
+if (client.collections.exists("JeopardyQuestion")):
+    client.collections.delete("JeopardyQuestion")
+
+client.collections.create(
+    name="JeopardyQuestion",
+
+    vector_config=wc.Configure.Vectors.text2vec_transformers( # the vectorizer uses the model in the inference container
+        source_properties=["question", "answer"],  # the properties to vectorize
+        pooling_strategy="masked_mean"
+    ),
+
+    properties=[
+        wc.Property(name="question", data_type=wc.DataType.TEXT),
+        wc.Property(name="answer", data_type=wc.DataType.TEXT),
+        wc.Property(name="category", data_type=wc.DataType.TEXT),
+    ]
+)
+
+print("Successfully created collection: JeopardyQuestion.")
+```
+
+```text title="Output"
+Successfully created collection: JeopardyQuestion.
+```
+
+## Import the data
+
+Download 10 Jeopardy questions from the `weaviate-examples` repository and insert them in one request. Weaviate embeds each object with the local model as it arrives. For a large dataset, use a [batch import](https://docs.weaviate.io/weaviate/manage-objects/import) instead.
+
+```python
+import requests, json
+url = 'https://raw.githubusercontent.com/weaviate/weaviate-examples/main/jeopardy_small_dataset/jeopardy_tiny.json'
+resp = requests.get(url)
+data = json.loads(resp.text)
+
+# Get a collection object for "JeopardyQuestion"
+jeopardy = client.collections.get("JeopardyQuestion")
+
+# Insert data objects
+response = jeopardy.data.insert_many(data)
+
+# The `data` list holds 10 objects, so one insert_many call is enough.
+# For a large dataset, use a batch import instead, for example collection.batch.dynamic().
+
+if (response.has_errors):
+    print(response.errors)
+else:
+    print("Insert complete.")
+```
+
+```text title="Output"
+Insert complete.
+```
+
+## Run a hybrid search
+
+`alpha` sets the weight of the vector search in the fused result: `0` is a pure keyword search, `1` is a pure vector search, and values in between mix the two. If you leave `alpha` out, the weighting depends on your client library, so [set it explicitly](https://docs.weaviate.io/weaviate/concepts/search/hybrid-search#alpha-parameter) whenever it matters.
+
+Search for "northern beast" with `alpha=0.8`, which gives the vector search more weight than the keyword search, and return three results.
+
+```python
+# Get a collection object for "JeopardyQuestion"
+jeopardy = client.collections.get("JeopardyQuestion")
+
+response = jeopardy.query.hybrid(
+    query="northern beast",
+    alpha=0.8,
+    limit=3
+)
+
+for item in response.objects:
+    print("ID:", item.uuid)
+    print("Data:", json.dumps(item.properties, indent=2), "\n")
+```
+
+```text title="Output"
+ID: 7ae79034-89dc-4797-b4f3-76e49a93b492
+Data: {
+  "question": "2000 news: the Gunnison sage grouse isn't just another northern sage grouse, but a new one of this classification",
+  "answer": "species",
+  "category": "SCIENCE"
+} 
+
+ID: e40088cd-bbd5-4d3d-a70a-65d4f3ca2750
+Data: {
+  "question": "The gavial looks very much like a crocodile except for this bodily feature",
+  "answer": "the nose or snout",
+  "category": "ANIMALS"
+} 
+
+ID: e2d9cbfb-fb96-4b4f-9477-36c01f3e4221
+Data: {
+  "question": "Weighing around a ton, the eland is the largest species of this animal in Africa",
+  "answer": "Antelope",
+  "category": "ANIMALS"
+}
+```
+
+The first result contains the word "northern". The other two contain neither query word and match "beast" by meaning: both are about animals. That mix of exact and semantic matches is what hybrid search is for.
+
+### Search only some properties
+
+By default the keyword search covers every text property. `query_properties` limits it to the properties you list, here `question`. The vector search is not affected.
+
+```python
+response = jeopardy.query.hybrid(
+    query="northern beast",
+    query_properties=["question"],
+    alpha=0.8,
+    limit=3
+)
+
+for item in response.objects:
+    print("ID:", item.uuid)
+    print("Data:", json.dumps(item.properties, indent=2), "\n")
+```
+
+```text title="Output"
+ID: 7ae79034-89dc-4797-b4f3-76e49a93b492
+Data: {
+  "question": "2000 news: the Gunnison sage grouse isn't just another northern sage grouse, but a new one of this classification",
+  "answer": "species",
+  "category": "SCIENCE"
+} 
+
+ID: e40088cd-bbd5-4d3d-a70a-65d4f3ca2750
+Data: {
+  "question": "The gavial looks very much like a crocodile except for this bodily feature",
+  "category": "ANIMALS",
+  "answer": "the nose or snout"
+} 
+
+ID: e2d9cbfb-fb96-4b4f-9477-36c01f3e4221
+Data: {
+  "question": "Weighing around a ton, the eland is the largest species of this animal in Africa",
+  "answer": "Antelope",
+  "category": "ANIMALS"
+}
+```
+
+The results are the same as before, because the keyword match was already in the `question` property.
+
+### Filter the results
+
+Run the same query over the questions in the `Animals` category only. The stored value is `ANIMALS`, and the filter still matches, because the default `word` [tokenization](https://docs.weaviate.io/weaviate/config-refs/collections#tokenization) lowercases both the filter value and the property.
+
+```python
+import weaviate.classes.query as wq  # a short alias for weaviate.classes.query
+
+response = jeopardy.query.hybrid(
+    query="northern beast",
+    alpha=0.8,
+    filters=wq.Filter.by_property("category").equal("Animals"),
+    limit=3
+)
+
+for item in response.objects:
+    print("ID:", item.uuid)
+    print("Data:", json.dumps(item.properties, indent=2), "\n")
+```
+
+```text title="Output"
+ID: e40088cd-bbd5-4d3d-a70a-65d4f3ca2750
+Data: {
+  "question": "The gavial looks very much like a crocodile except for this bodily feature",
+  "answer": "the nose or snout",
+  "category": "ANIMALS"
+} 
+
+ID: e2d9cbfb-fb96-4b4f-9477-36c01f3e4221
+Data: {
+  "question": "Weighing around a ton, the eland is the largest species of this animal in Africa",
+  "category": "ANIMALS",
+  "answer": "Antelope"
+} 
+
+ID: 17856907-832c-42be-9825-45c5cd4c1f0a
+Data: {
+  "question": "Heaviest of all poisonous snakes is this North American rattlesnake",
+  "answer": "the diamondback rattler",
+  "category": "ANIMALS"
+}
+```
+
+The question about the sage grouse, in the `SCIENCE` category, is gone, and a third animal question takes its place.
+
+### Search with your own vector
+
+You can pass your own query vector to a hybrid query with the `vector` parameter. It must have the same number of dimensions as the vectors in the collection. Here the query vector is the stored vector of the question whose answer is "Elephant". In your application, it would come from your own model, and the query string still drives the keyword search.
+
+```python
+# Use the stored vector of one object as the query vector
+elephant = jeopardy.query.fetch_objects(
+    filters=wq.Filter.by_property("answer").equal("Elephant"),
+    include_vector=True,
+    limit=1,
+).objects[0]
+vector = elephant.vector["default"]
+print("Query vector dimensions:", len(vector), "\n")
+
+response = jeopardy.query.hybrid(
+    query="animal",
+    vector=vector,
+    limit=2
+)
+
+for item in response.objects:
+    print("ID:", item.uuid)
+    print("Data:", json.dumps(item.properties, indent=2), "\n")
+```
+
+```text title="Output"
+Query vector dimensions: 384 
+
+ID: ad32719d-08b7-4e2b-9402-a051a7adbec3
+Data: {
+  "question": "It's the only living mammal in the order Proboseidea",
+  "answer": "Elephant",
+  "category": "ANIMALS"
+} 
+
+ID: e2d9cbfb-fb96-4b4f-9477-36c01f3e4221
+Data: {
+  "question": "Weighing around a ton, the eland is the largest species of this animal in Africa",
+  "answer": "Antelope",
+  "category": "ANIMALS"
+}
+```
+
+The vector has 384 dimensions, the output size of the model, and the object it came from ranks first.
+
+## Clean up
+
+Delete the collection and close the client.
+
+```python
+client.collections.delete("JeopardyQuestion")
+client.close()
+```
+
+To stop Weaviate and the model container, run `docker compose down` in the recipe's folder.
+
+## Next steps
+
+- [Hybrid search](https://docs.weaviate.io/weaviate/search/hybrid): fusion methods, property weights, thresholds and the other hybrid query options in every client library.
+- [Hybrid search concepts](https://docs.weaviate.io/weaviate/concepts/search/hybrid-search): how Weaviate fuses the keyword and vector results, and what `alpha` does.
+- [Locally hosted Transformers embeddings](https://docs.weaviate.io/weaviate/model-providers/transformers/embeddings): the module's settings and the list of pre-built model images.
+- [Embed and search with Weaviate Embeddings](https://docs.weaviate.io/weaviate/recipes/weaviate_embeddings_service): the same kind of hybrid search with embeddings hosted on Weaviate Cloud.

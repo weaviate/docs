@@ -149,6 +149,19 @@ describe("convertDocPage", () => {
     assert.match(markdown, /^\[New to Weaviate\?\]\(https:\/\/docs\.weaviate\.io\/weaviate\/quickstart\): Start with the Quickstart tutorial$/m);
   });
 
+  test("separates a recipe card's tags and leaves out the filter controls", () => {
+    const markdown = convertFixture("recipe-cards");
+
+    assert.match(
+      markdown,
+      /^\[Compare filter strategies: sweeping, ACORN and PathSeer\]\(https:\/\/docs\.weaviate\.io\/weaviate\/recipes\/filter-strategies\): Compare the filtered vector search strategies on the same data and see when each one is faster\. Tags: Filtering, ACORN, Vector search$/m,
+    );
+    assert.match(markdown, /and run hybrid search and RAG over them\. Tags: Weaviate Embeddings, ACORN$/m);
+    for (const chrome of ["Search recipes", "Showing", "Cloud only", "FilteringACORN"]) {
+      assert.ok(!markdown.includes(chrome), `${chrome} is not exported`);
+    }
+  });
+
   test("turns a row of badge links into one See also line", () => {
     const markdown = convertFixture("cards-and-cells");
 

@@ -102,6 +102,8 @@ Open a streaming batch with `collection.Batch.StartBatch()` and add objects one 
   </TabItem>
 </Tabs>
 
+For an end-to-end example that streams lists, generators and large files and compares server-side with client-side batching, see the [recipe on importing data with server-side batching](../recipes/server-side-batching.mdx).
+
 ### Ingest an in-memory list
 
 If your objects are already in memory, you can import the whole list with a single call. The client sends the list using server-side batching, so the import is safe for large lists that would exceed the server's [`GRPC_MAX_MESSAGE_SIZE`](/deploy/configuration/env-vars/index.md#GRPC_MAX_MESSAGE_SIZE) limit if sent as one request.
@@ -250,6 +252,8 @@ Weaviate generates an UUID for each object. Object IDs must be unique. If you se
 
 - `generate_uuid5` (Python)
 - `generateUuid5` (TypeScript)
+
+If you don't set IDs, Weaviate generates a new random UUID for each object. Sending the same import twice, for example when retrying after a timeout, then creates every object twice. With deterministic UUIDs, a repeated import replaces the same objects. A replaced object gets a new creation time.
 
 <Tabs className="code" groupId="languages">
   <TabItem value="py" label="Python">

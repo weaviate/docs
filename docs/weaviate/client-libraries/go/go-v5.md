@@ -81,12 +81,6 @@ import ClientAuthIntro from '/docs/weaviate/client-libraries/_components/client.
 
 <ClientAuthIntro clientName="Go"/>
 
-### WCD authentication
-
-import ClientAuthWCD from '/docs/weaviate/client-libraries/_components/client.auth.wcs.mdx'
-
-<ClientAuthWCD />
-
 ### API key authentication
 
 :::info Added in Weaviate Go client version `4.7.0`.
@@ -129,7 +123,7 @@ cfg := weaviate.Config{
 	AuthConfig: auth.ResourceOwnerPasswordFlow{
 		Username: "Your user",
 		Password: "Your password",
-		Scopes:   []string{"offline_access"}, // optional, depends on the configuration of your identity provider (not required with WCD)
+		Scopes:   []string{"offline_access"}, // optional, depends on the configuration of your identity provider
 	},
 	Headers: nil,
 }
@@ -151,7 +145,7 @@ cfg := weaviate.Config{
 	Scheme: "http",
 	AuthConfig: auth.ClientCredentials{
 		ClientSecret: "your_client_secret",
-		Scopes:       []string{"scope1 scope2"}, // optional, depends on the configuration of your identity provider (not required with WCD)
+		Scopes:       []string{"scope1 scope2"}, // optional, depends on the configuration of your identity provider
 	},
 	Headers: nil,
 }

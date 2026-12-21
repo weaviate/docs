@@ -32,7 +32,7 @@ on:
 
 env:
   # Centralize versions for easier maintenance
-  PYTHON_VERSION: "3.10"
+  PYTHON_VERSION: "3.12"
   GO_VERSION: "1.26"
   OLLAMA_VERSION: "0.9.6"
   CLIP_MODEL_TAG: "sentence-transformers-clip-ViT-B-32"
@@ -75,9 +75,6 @@ jobs:
           HUGGINGFACE_API_KEY: ${{ secrets.HUGGINGFACE_API_KEY }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           JINAAI_API_KEY: ${{ secrets.JINAAI_API_KEY }}
-          # WCD credentials
-          WCD_USERNAME: ${{ secrets.WCD_USERNAME }}
-          WCD_PASSWORD: ${{ secrets.WCD_PASSWORD }}
         run: |
           echo "🧪 Running agents tests..."
           uv run pytest -m "agents" -v --tb=short --durations=10 -s --junitxml=pytest-results.xml
@@ -119,9 +116,11 @@ jobs:
 
       - name: Override Python client branch
         if: ${{ inputs.python_client_branch != '' }}
+        env:
+          PY_REF: ${{ inputs.python_client_branch }}
         run: |
-          echo "📦 Installing weaviate-client from branch: ${{ inputs.python_client_branch }}"
-          uv pip install --reinstall "git+https://github.com/weaviate/weaviate-python-client.git@${{ inputs.python_client_branch }}"
+          echo "📦 Installing weaviate-client from branch: $PY_REF"
+          uv pip install --reinstall "git+https://github.com/weaviate/weaviate-python-client.git@${PY_REF}"
           echo "✅ Branch override installed"
 
       - name: Start services
@@ -223,8 +222,6 @@ jobs:
           COHERE_API_KEY: ${{ secrets.COHERE_API_KEY }}
           HUGGINGFACE_API_KEY: ${{ secrets.HUGGINGFACE_API_KEY }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-          WCD_USERNAME: ${{ secrets.WCD_USERNAME }}
-          WCD_PASSWORD: ${{ secrets.WCD_PASSWORD }}
         run: |
           echo "🧪 Running Python tests..."
           uv run pytest -m "(pyv4 or pyv3) and not agents" -v --tb=short --durations=10 -s --junitxml=pytest-results.xml
@@ -278,11 +275,8 @@ jobs:
         with:
           python-version: ${{ env.PYTHON_VERSION }}
 
-      # Reported, not enforced: `tsx` transpiles without type-checking, so an
-      # unknown client option passes the snippet lane. Known pre-existing
-      # failures keep this non-blocking for now.
+      # tsx transpiles without type-checking, so this step is the only type check.
       - name: Typecheck TypeScript snippets
-        continue-on-error: true
         run: |
           echo "🔍 Type-checking TypeScript snippet sources..."
           yarn typecheck:ts
@@ -386,8 +380,6 @@ jobs:
           COHERE_API_KEY: ${{ secrets.COHERE_API_KEY }}
           HUGGINGFACE_API_KEY: ${{ secrets.HUGGINGFACE_API_KEY }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-          WCD_USERNAME: ${{ secrets.WCD_USERNAME }}
-          WCD_PASSWORD: ${{ secrets.WCD_PASSWORD }}
         run: |
           echo "🧪 Running TypeScript tests..."
           uv run pytest -m "ts and not agents" -v --tb=short --durations=10 -s --junitxml=pytest-results.xml
@@ -449,8 +441,9 @@ jobs:
           cache: 'maven'
 
       - name: Clone and build Java client SNAPSHOT
+        env:
+          JAVA_BRANCH: ${{ inputs.java_client_branch || '6.3.0' }}
         run: |
-          JAVA_BRANCH="${{ inputs.java_client_branch || '6.3.0' }}"
           echo "📦 Building Java client SNAPSHOT from branch: $JAVA_BRANCH"
           git clone --depth 1 -b "$JAVA_BRANCH" https://github.com/weaviate/java-client.git /tmp/java-client
           cd /tmp/java-client
@@ -642,7 +635,7 @@ jobs:
       - name: Ensure Ollama models are available
         run: |
           echo "🤖 Checking Ollama models..."
-          for model in nomic-embed-text; do
+          for model in nomic-embed-text llama3.2; do
             if ! docker exec tests-ollama-1 ollama list 2>/dev/null | grep -q "$model"; then
               echo "⬇️ Pulling model: $model"
               docker exec tests-ollama-1 ollama pull "$model"
@@ -759,8 +752,9 @@ jobs:
           dotnet-version: '9.0.x'
 
       - name: Clone C# client
+        env:
+          CSHARP_BRANCH: ${{ inputs.csharp_client_branch || '1.2.0' }}
         run: |
-          CSHARP_BRANCH="${{ inputs.csharp_client_branch || '1.2.0' }}"
           echo "📦 Cloning C# client from branch: $CSHARP_BRANCH"
           git clone --depth 1 -b "$CSHARP_BRANCH" https://github.com/weaviate/csharp-client.git "${{ github.workspace }}/../csharp-client"
           echo "✅ C# client cloned to $(realpath "${{ github.workspace }}/../csharp-client")"

@@ -51,7 +51,7 @@ From there you will be prompted to set up your account on  [Weaviate Cloud](/clo
 
 - When you deploy Weaviate Shared Cloud through the AWS Marketplace, you're subscribing to a Software as a Service (SaaS) solution that is specifically built for AWS customers.
 
-- AWS will notify you once your Weaviate Shared Cloud cluster is available.
+- AWS will notify you once your Weaviate Shared Cloud database is available.
 
 **This solution is ideal for:**
 
@@ -68,7 +68,7 @@ You will be charged for Weaviate directly by AWS.
 
 :::warning
 
-If you cancel your Weaviate AWS marketplace subscription, your Weaviate organization and its clusters will be deleted by Weaviate.
+If you cancel your Weaviate AWS marketplace subscription, your Weaviate organization and its databases will be deleted by Weaviate.
 
 :::
 

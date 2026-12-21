@@ -1,0 +1,311 @@
+---
+title: "Embed and search with Weaviate Embeddings"
+description: "Vectorize data with Weaviate Embeddings on Weaviate Cloud, with no separate embedding provider, then run vector search, hybrid search, filters and RAG over it."
+sidebar_label: "Embed and search with Weaviate Embeddings"
+displayed_sidebar: othersSidebar
+custom_edit_url: "https://github.com/weaviate/recipes/blob/main/weaviate-features/model-providers/weaviate/weaviate_embeddings_service.ipynb"
+keywords: ["Weaviate Embeddings", "Weaviate Cloud", "Hybrid search"]
+---
+
+{/* Generated from weaviate/recipes@479ba01ef918402d4ac2c3f1d6b47fbf9aa890c3 weaviate-features/model-providers/weaviate/weaviate_embeddings_service.ipynb. Do not edit here: edit the notebook. */}
+
+import RecipeHeader from '@site/src/components/RecipeHeader';
+
+<RecipeHeader slug="weaviate_embeddings_service" section="weaviate" />
+
+[**Weaviate Embeddings**](https://docs.weaviate.io/cloud/embeddings) is a managed embedding service for Weaviate Cloud that vectorizes your data and queries directly from your database, so you don't need an account or an API key with a separate embedding provider. In this recipe you create a collection that uses Weaviate Embeddings with the `Snowflake/snowflake-arctic-embed-l-v2.0` model, import 1,000 Jeopardy questions, and run a vector search, a hybrid search, a filtered fetch and a RAG query with an OpenAI model. Use Weaviate Embeddings when your database runs on Weaviate Cloud. It is not available for self-hosted Weaviate, where you use a model provider integration or a [local model](https://docs.weaviate.io/weaviate/recipes/hybrid-search-transformers) instead.
+
+## Prerequisites
+
+- **A Weaviate Cloud database.** Create one in the [Weaviate Cloud console](https://console.weaviate.cloud/), and note its REST endpoint URL and an admin API key. Weaviate Embeddings is enabled by default on every database. On a free database you can use it at no cost, within a daily request limit. On other databases it is [billed per token](https://docs.weaviate.io/cloud/embeddings/administration#pricing-and-billing), and only requests that succeed count.
+- **Python 3.10 or later** with the `weaviate-client` package, version 4.16 or later (the install step below takes care of it). The recipe also uses `requests` and `pandas`, which Colab provides. On a local machine, install them yourself.
+- **An OpenAI API key** for the RAG step, which calls `gpt-4o-mini`. OpenAI bills that call. The embeddings need no extra key: Weaviate Embeddings uses your Weaviate Cloud credentials.
+- **Three environment variables**, which the recipe reads: `WCD_CLUSTER_URL` (the REST endpoint URL), `WCD_CLUSTER_KEY` (the admin API key) and `OPENAI_API_KEY`.
+- **A local machine or Colab.**
+
+## Set up
+
+Install the Weaviate Python client.
+
+```python
+!pip install -q "weaviate-client>=4.16,<5"
+```
+
+Import the client classes, and the libraries that download and read the dataset.
+
+```python
+import weaviate
+from weaviate.classes.init import Auth
+import os
+import weaviate.classes.config as wc
+from weaviate.classes.query import Filter
+
+import requests, json
+import pandas as pd
+from io import StringIO
+```
+
+Read the database URL, its API key and the OpenAI key from environment variables, so no key is stored in the notebook.
+
+```python
+WCD_CLUSTER_URL = os.getenv("WCD_CLUSTER_URL")
+WCD_CLUSTER_KEY = os.getenv("WCD_CLUSTER_KEY")
+OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
+```
+
+Connect to your Weaviate Cloud database. The OpenAI key goes in a request header, which Weaviate passes on to OpenAI for the RAG query.
+
+```python
+client = weaviate.connect_to_weaviate_cloud(
+    cluster_url=WCD_CLUSTER_URL,
+    auth_credentials=Auth.api_key(WCD_CLUSTER_KEY),
+
+    headers={
+        "X-OpenAI-Api-Key": OPENAI_API_KEY,
+    }
+)
+
+print(client.is_ready())
+```
+
+```text title="Output"
+True
+```
+
+## Create the collection
+
+Create a `JeopardyQuestion` collection that uses Weaviate Embeddings as its vectorizer, with `Snowflake/snowflake-arctic-embed-l-v2.0`, the [default model](https://docs.weaviate.io/cloud/embeddings/models), and `gpt-4o-mini` as its generative model. The answer, category and value properties skip vectorization, so each vector embeds only the question text. Weaviate stores property names with a lowercase first letter, so the import below uses `question`, `answer`, `category` and `value`.
+
+```python
+# Delete the collection if it already exists
+if (client.collections.exists("JeopardyQuestion")):
+    client.collections.delete("JeopardyQuestion")
+
+client.collections.create(
+    name="JeopardyQuestion",
+
+    vector_config=wc.Configure.Vectors.text2vec_weaviate(
+        model="Snowflake/snowflake-arctic-embed-l-v2.0", # default model
+    ),
+
+    generative_config=wc.Configure.Generative.openai( 
+        model="gpt-4o-mini" # the generative model to use
+    ),
+
+    properties=[
+        wc.Property(name="Question", data_type=wc.DataType.TEXT), 
+        wc.Property(name="Answer", data_type=wc.DataType.TEXT, skip_vectorization=True),
+        wc.Property(name="Category", data_type=wc.DataType.TEXT, skip_vectorization=True),
+        wc.Property(name="Value", data_type=wc.DataType.TEXT, skip_vectorization=True)
+    ]
+)
+
+print("Successfully created collection: JeopardyQuestion.")
+```
+
+```text title="Output"
+Successfully created collection: JeopardyQuestion.
+```
+
+## Import the data
+
+Download the small Jeopardy dataset, a CSV file with 1,000 questions, into a pandas DataFrame.
+
+```python
+url = 'https://raw.githubusercontent.com/weaviate/weaviate-examples/main/jeopardy_small_dataset/jeopardy_small.csv'
+resp = requests.get(url)
+
+df = pd.read_csv(StringIO(resp.text))
+```
+
+Import the rows with a [batch import](https://docs.weaviate.io/weaviate/manage-objects/import). Weaviate Embeddings vectorizes each question as it arrives, and this step reports how many objects failed, if any.
+
+```python
+# Get a collection object for "JeopardyQuestion"
+collection = client.collections.use("JeopardyQuestion")
+
+# Insert data objects with batch import
+with collection.batch.dynamic() as batch:
+    for _, row in df.iterrows():
+        properties = {
+            "question": row['Question'],
+            "answer": row['Answer'],
+            "category": row["Category"],
+            "value": row["Value"]
+        }
+        batch.add_object(properties)
+
+failed_objects = collection.batch.failed_objects
+if failed_objects:
+    print(f"Number of failed imports: {len(failed_objects)}")
+else:
+    print("Insert complete.")
+```
+
+```text title="Output"
+Insert complete.
+```
+
+Count the objects in the collection to check that every row arrived.
+
+```python
+collection = client.collections.use("JeopardyQuestion")
+response = collection.aggregate.over_all(total_count=True)
+
+print(response.total_count)
+```
+
+```text title="Output"
+1000
+```
+
+All 1,000 questions are in the collection.
+
+## Search the data
+
+### Run a vector search
+
+A [vector search](https://docs.weaviate.io/weaviate/search/similarity) with `near_text` embeds the query with the same model as the objects and returns the closest questions. Search for "marine mamal with tusk", typo included.
+
+```python
+collection = client.collections.use("JeopardyQuestion")
+
+response = collection.query.near_text(
+    query="marine mamal with tusk", 
+    limit=2
+)
+
+for item in response.objects:
+    print("Data:", json.dumps(item.properties, indent=2), "\n")
+```
+
+```text title="Output"
+Data: {
+  "value": "NaN",
+  "answer": "the narwhal",
+  "question": "A part of this marine mammal was prized by medieval folk, who thought it belonged to a unicorn",
+  "category": "THE ANIMAL KINGDOM"
+} 
+
+Data: {
+  "value": "$400",
+  "answer": "the walrus",
+  "question": "You could say this Arctic mammal, Odobenus rosmarus, has a Wilford Brimley mustache",
+  "category": "MAMMALS"
+}
+```
+
+Both results are marine mammals with tusks, the narwhal and the walrus, although neither question contains the word "tusk" and the query misspells "mammal".
+
+### Run a hybrid search
+
+A [hybrid search](https://docs.weaviate.io/weaviate/search/hybrid) runs a keyword search and a vector search and fuses the two result lists. `alpha` sets the weight of the vector search: `0` is a pure keyword search and `1` is a pure vector search. If you leave it out, the weighting depends on your client library, so [set it explicitly](https://docs.weaviate.io/weaviate/concepts/search/hybrid-search#alpha-parameter). Here `alpha=0.7` gives the vector search more weight, and the query misspells "arctic".
+
+```python
+collection = client.collections.use("JeopardyQuestion")
+
+response = collection.query.hybrid(
+    query="unicorn-like artic animal",
+    alpha=0.7, 
+    limit=2
+)
+
+for item in response.objects:
+    print("Data:", json.dumps(item.properties, indent=2), "\n")
+```
+
+```text title="Output"
+Data: {
+  "value": "NaN",
+  "answer": "the narwhal",
+  "question": "A part of this marine mammal was prized by medieval folk, who thought it belonged to a unicorn",
+  "category": "THE ANIMAL KINGDOM"
+} 
+
+Data: {
+  "value": "$400",
+  "answer": "the walrus",
+  "question": "You could say this Arctic mammal, Odobenus rosmarus, has a Wilford Brimley mustache",
+  "category": "MAMMALS"
+}
+```
+
+The query returns the same two questions despite the misspelling. The narwhal question also matches the keyword "unicorn".
+
+### Filter objects by a property
+
+[`fetch_objects`](https://docs.weaviate.io/weaviate/search/filters) with a filter returns the objects whose `category` is `BUSINESS & INDUSTRY`. It runs no search, so it needs no query embedding.
+
+```python
+collection = client.collections.use("JeopardyQuestion")
+
+response = collection.query.fetch_objects(
+    limit=2,
+    filters=Filter.by_property("category").equal("BUSINESS & INDUSTRY")
+)
+
+for item in response.objects:
+    print("Data:", json.dumps(item.properties, indent=2), "\n")
+```
+
+```text title="Output"
+Data: {
+  "value": "$200",
+  "answer": "Disney",
+  "question": "This company operates the 4 most popular theme parks in North America",
+  "category": "BUSINESS & INDUSTRY"
+} 
+
+Data: {
+  "value": "$400",
+  "answer": "Yamaha",
+  "question": "This firm began in 1897 as Nippon Gakki Company, an organ manufacturer; electronic organs came along in 1959",
+  "category": "BUSINESS & INDUSTRY"
+}
+```
+
+## Generate an answer with RAG
+
+A [grouped task](https://docs.weaviate.io/weaviate/search/generative#grouped-task-search) runs the hybrid search from above, then sends the two results and one prompt to `gpt-4o-mini`, which writes a single answer from them. This is retrieval-augmented generation (RAG): the model answers from your data.
+
+```python
+collection = client.collections.use("JeopardyQuestion")
+
+response = collection.generate.hybrid(
+    query="unicorn-like artic animal",
+    alpha=0.7, 
+    grouped_task="Explain why people thought these animals were unicorn-like",
+    limit=2
+)
+
+print(f"Generated output: {response.generated}") 
+```
+
+```text title="Output"
+Generated output: People thought these animals were unicorn-like for a few reasons:
+
+1. **Narwhal**: The narwhal is a marine mammal known for its long, spiral tusk, which can reach lengths of up to 10 feet. In medieval times, this tusk was often sold as a "unicorn horn" and was believed to possess magical properties. The resemblance of the narwhal's tusk to the mythical unicorn's horn led to the association between the two, as people were fascinated by the idea of unicorns and sought to find evidence of their existence in the natural world.
+
+2. **Walrus**: While the walrus does not have a direct connection to unicorns like the narwhal, its large tusks and unique appearance may have contributed to some fantastical interpretations. The walrus's tusks, which can be quite prominent, might have sparked the imagination of those who were already inclined to believe in mythical creatures. Additionally, the walrus's size and distinctive features could have led to comparisons with other legendary animals, including unicorns, in folklore and storytelling.
+
+Overall, the combination of physical characteristics and the cultural context of the time contributed to the perception of these animals as unicorn-like.
+```
+
+The answer covers the two animals that the hybrid search retrieved, the narwhal and the walrus.
+
+## Clean up
+
+Delete the collection and close the client.
+
+```python
+client.collections.delete("JeopardyQuestion")
+client.close()
+```
+
+## Next steps
+
+- [Weaviate Embeddings text embeddings](https://docs.weaviate.io/weaviate/model-providers/weaviate/embeddings): configure the vectorizer, select a model and set its parameters in every client library.
+- [Weaviate Embeddings](https://docs.weaviate.io/cloud/embeddings): what the service does, its usage limits on free databases and where it processes data.
+- [Choose a model](https://docs.weaviate.io/cloud/embeddings/models): the text and multimodal models that Weaviate Embeddings offers.
+- [Hybrid search](https://docs.weaviate.io/weaviate/search/hybrid): fusion methods, property weights and the other hybrid query options.
+- [Run hybrid search with local Transformers](https://docs.weaviate.io/weaviate/recipes/hybrid-search-transformers): the same kind of search with a model that runs on your own machine.

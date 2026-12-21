@@ -159,7 +159,7 @@ import VectorizationBehavior from '/_includes/vectorization.behavior.mdx';
 ### Vectorizer parameters
 
 - `model`: The Morph model ID. Defaults to `morph-embedding-v3`.
-- `baseURL`: The base URL prefix that requests are sent to. Any existing path is preserved when `endpoint` is appended. Defaults to `https://api.morphllm.com`.
+- `baseURL`: The base URL prefix that requests are sent to. Any existing path is preserved when `endpoint` is appended. Defaults to `https://api.morphllm.com`. With an API key from the server environment, a custom value needs its origin in [`MODULES_ALLOWED_BASE_URLS`](/weaviate/model-providers/index.md#custom-base-urls).
 - `endpoint`: The API path that Weaviate appends to the base URL. Defaults to `/v1/embeddings`. Set it if the service you target uses a different path.
 
 For how Weaviate combines `baseURL` and `endpoint` into a request URL, see [Header parameters](#header-parameters).
@@ -219,6 +219,10 @@ You can provide the API key and the base URL at runtime through headers. Headers
 - `X-Openai-Baseurl`: The base URL to use instead of the default.
 
 Provide the headers as shown in the [API credentials examples](#api-credentials) above.
+
+import CustomBaseUrlNote from '../_includes/custom-base-url-note.md';
+
+<CustomBaseUrlNote />
 
 :::note How Weaviate builds the request URL
 

@@ -26,13 +26,13 @@ We'll cover five integrations:
 
 Because the Query Agent is just a Python call (`agent.ask(query).final_answer`), the same pattern works in any framework that supports tools or function calling — see [the closing section](#using-the-query-agent-as-a-tool-anywhere) for how to adapt this to anything else.
 
-> 💡 New to the Query Agent itself? Start with the [**Get Started**](./query-agent-get-started.md) recipe first — it walks through the agent's own Ask Mode, Search Mode and Suggest Queries features before treating it as a building block.
+> 💡 New to the Query Agent itself? Start with the [**Get Started**](./query-agent-get-started.mdx) recipe first — it walks through the agent's own Ask Mode, Search Mode and Suggest Queries features before treating it as a building block.
 
 ## What you'll need
 
 This recipe assumes:
 
-- A **Weaviate Cloud** cluster — [create a free cluster here](https://console.weaviate.cloud/).
+- A **Weaviate Cloud** database — [create a free database here](https://console.weaviate.cloud/).
 - A populated collection. The examples below use `WeaviateBlogChunks` (the Weaviate blog content), but you can substitute your own collection name throughout.
 - The Weaviate client with the `agents` extras:
 
@@ -441,7 +441,7 @@ A few things worth knowing once you take this past a notebook:
 
 ## Further resources
 
-- [**Get Started with the Weaviate Query Agent**](./query-agent-get-started.md) — Walkthrough of the Query Agent's own Ask Mode, Search Mode and Suggest Queries features.
+- [**Get Started with the Weaviate Query Agent**](./query-agent-get-started.mdx) — Walkthrough of the Query Agent's own Ask Mode, Search Mode and Suggest Queries features.
 - [**Build a Query Agent E-Commerce Assistant**](./query-agent-ecommerce-assistant.md) — Use-case-focused tutorial that wraps the Query Agent into a reusable customer-facing assistant.
 - [**Ask Mode**](../guides/ask_mode.md) — Streaming, system prompts, multi-turn conversations, result evaluation.
 - [**Customizing the System Prompt**](../reference/system_prompt.md) — Tune the Query Agent's own behavior independent of the outer agent's prompt.

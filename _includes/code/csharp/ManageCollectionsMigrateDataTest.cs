@@ -107,26 +107,53 @@ public class ManageCollectionsMigrateDataTest : IAsyncLifetime
     {
         Console.WriteLine("Starting data migration...");
 
-        // Fetch source objects
-        var response = await collectionSrc.Query.FetchObjects(limit: 10000, includeVectors: true);
+        var batch = new List<BatchInsertRequest>();
+        var migrated = 0;
 
-        // Map to Strong Type List
-        var sourceObjects = new List<T>();
-        foreach (var obj in response.Objects)
+        // Page through every source object with the cursor
+        await foreach (var obj in collectionSrc.Iterator(includeVectors: true))
         {
             // Deserialize the inner properties Dictionary to the POCO type
             var json = JsonSerializer.Serialize(obj.Properties);
             var typedObj = JsonSerializer.Deserialize<T>(json);
-            if (typedObj != null)
+            if (typedObj == null)
             {
-                sourceObjects.Add(typedObj);
+                continue;
+            }
+
+            // Keep the source UUID and vectors
+            batch.Add(BatchInsertRequest.Create(typedObj, obj.UUID, obj.Vectors));
+
+            if (batch.Count == 500)
+            {
+                migrated += await InsertBatch(collectionTgt, batch);
+                batch.Clear();
             }
         }
 
-        // InsertMany using Strong Types
-        await collectionTgt.Data.InsertMany(sourceObjects.ToArray());
+        if (batch.Count > 0)
+        {
+            migrated += await InsertBatch(collectionTgt, batch);
+        }
 
-        Console.WriteLine($"Data migration complete. Migrated {sourceObjects.Count} objects.");
+        Console.WriteLine($"Data migration complete. Migrated {migrated} objects.");
+    }
+
+    // Insert one batch and fail if any object in it was not inserted
+    private static async Task<int> InsertBatch(
+        CollectionClient collectionTgt,
+        List<BatchInsertRequest> batch
+    )
+    {
+        var result = await collectionTgt.Data.InsertMany(batch);
+        if (result.HasErrors)
+        {
+            var errors = result.Errors.ToList();
+            throw new InvalidOperationException(
+                $"{errors.Count} of {batch.Count} objects failed to insert. First error: {errors[0].Message}"
+            );
+        }
+        return result.Count;
     }
 
     // END CollectionToCollection // END TenantToCollection // END CollectionToTenant // END TenantToTenant

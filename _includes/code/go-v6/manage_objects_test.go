@@ -506,15 +506,59 @@ func TestCreateWithId(t *testing.T) {
 	}
 }
 
-// TestCreateWithDeterministicId is a placeholder: rc.0 has no deterministic
-// (UUID5) id helper.
+// TestCreateWithDeterministicId derives a UUID v5 from the object's properties,
+// so the same object always gets the same id.
 func TestCreateWithDeterministicId(t *testing.T) {
-	t.Skip("no deterministic (UUID5) id helper at v6.0.0-rc.0")
+	ctx := context.Background()
+	client := connectLocal(t)
+	defer client.Close()
 
-	// TODO[g-despot]: deterministic-id snippet pending v6 client support
+	setupJeopardy(t, client)
+	defer client.Collections.Delete(ctx, "JeopardyQuestion")
+
 	// START CreateWithDeterministicId
-	// Coming soon
+	properties := map[string]any{
+		"question": "This vector DB is OSS and supports automatic property type inference on import",
+		"answer":   "Weaviate",
+	}
+
+	// highlight-start
+	// Generate a deterministic UUID v5 from the serialized properties.
+	propertiesJSON, err := json.Marshal(properties)
+	if err != nil {
+		// handle error
+		panic(err)
+	}
+	id := uuid.NewSHA1(uuid.NameSpaceDNS, propertiesJSON)
+	// highlight-end
+
+	questions := client.Collections.Use("JeopardyQuestion")
+	res, err := questions.Data.Insert(ctx, &data.Object{
+		// highlight-start
+		UUID: &id,
+		// highlight-end
+		Properties: properties,
+	})
+	if err != nil {
+		// handle error
+		panic(err)
+	}
+
+	fmt.Println(res.UUIDs[0]) // The id of the new object.
 	// END CreateWithDeterministicId
+
+	// The same properties must derive the same id, and the server must hold the
+	// object under that id.
+	again, _ := json.Marshal(map[string]any{
+		"answer":   "Weaviate",
+		"question": "This vector DB is OSS and supports automatic property type inference on import",
+	})
+	if want := uuid.NewSHA1(uuid.NameSpaceDNS, again); res.UUIDs[0] != want || want.Version() != 5 {
+		t.Fatalf("inserted id = %s (version %d), want deterministic v5 id %s", res.UUIDs[0], res.UUIDs[0].Version(), want)
+	}
+	if props := p2bProps(t, "JeopardyQuestion", id); props["answer"] != "Weaviate" {
+		t.Fatalf("stored properties = %v", props)
+	}
 }
 
 // TestValidateObject is a placeholder: rc.0 has no object validation call.

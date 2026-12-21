@@ -586,14 +586,14 @@ class ManageCollectionsTest {
     String shardName =
         client.collections.use("Article").config.getShards().get(0).name();
 
-    // START UpdateCollectionShards
+    // START UpdateShardStatus
     CollectionHandle<Map<String, Object>> articles =
         client.collections.use("Article");
 
     List<Shard> articleShards =
         articles.config.updateShards(ShardStatus.READONLY, shardName);
     System.out.println(articleShards);
-    // END UpdateCollectionShards
+    // END UpdateShardStatus
 
     assertThat(articleShards).isNotNull().hasSize(1);
     assertThat(articleShards.get(0).status())
