@@ -7,7 +7,7 @@ custom_edit_url: "https://github.com/weaviate/recipes/blob/main/weaviate-feature
 keywords: ["Time-to-live", "Data lifecycle"]
 ---
 
-{/* Generated from weaviate/recipes@89c50b24240bfa2e0673546eb51a85314bc40815 weaviate-features/ttl/time-to-live.ipynb. Do not edit here: edit the notebook. */}
+{/* Generated from weaviate/recipes@2746152c0aed591f01dd9cf31abc8f656d6e8221 weaviate-features/ttl/time-to-live.ipynb. Do not edit here: edit the notebook. */}
 
 import RecipeHeader from '@site/src/components/RecipeHeader';
 
@@ -17,7 +17,7 @@ import RecipeHeader from '@site/src/components/RecipeHeader';
 
 ## Prerequisites
 
-- **Weaviate 1.36 or later**, for TTL, running in Docker with Docker Compose. The [`docker-compose.yml`](https://github.com/weaviate/recipes/blob/89c50b24240bfa2e0673546eb51a85314bc40815/weaviate-features/ttl/docker-compose.yml) file next to this notebook starts Weaviate 1.41.3 on ports 8080 and 50051 with the TTL deletion process scheduled every minute.
+- **The latest Weaviate version**, running in Docker with Docker Compose. The [`docker-compose.yml`](https://github.com/weaviate/recipes/blob/2746152c0aed591f01dd9cf31abc8f656d6e8221/weaviate-features/ttl/docker-compose.yml) file next to this notebook starts Weaviate 1.41.3 on ports 8080 and 50051 with the TTL deletion process scheduled every minute.
 - **Python 3.10 or later** with the `weaviate-client` package, version 4.19 or later, plus `datasets` (the install step below takes care of them).
 - **No API keys.** The collections have no vectorizer, and the recipe uses keyword search only.
 - **A local machine, not Colab.** The recipe connects to the Weaviate instance that Docker runs on your machine.

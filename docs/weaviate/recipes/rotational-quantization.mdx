@@ -7,7 +7,7 @@ custom_edit_url: "https://github.com/weaviate/recipes/blob/main/weaviate-feature
 keywords: ["Quantization", "RQ", "Compression"]
 ---
 
-{/* Generated from weaviate/recipes@9e5e39bdff479f2b9644598bbd6e5d5b33f61015 weaviate-features/quantization/rotational-quantization-rq4.ipynb. Do not edit here: edit the notebook. */}
+{/* Generated from weaviate/recipes@2746152c0aed591f01dd9cf31abc8f656d6e8221 weaviate-features/quantization/rotational-quantization-rq4.ipynb. Do not edit here: edit the notebook. */}
 
 import RecipeHeader from '@site/src/components/RecipeHeader';
 
@@ -17,7 +17,7 @@ import RecipeHeader from '@site/src/components/RecipeHeader';
 
 ## Prerequisites
 
-- **Weaviate 1.41 or later**, for `rescore_factor` and centered 1-bit RQ. The recipe starts [Embedded Weaviate](https://docs.weaviate.io/deploy/installation-guides/embedded) with the latest release, so there is no server to set up. The outputs in this recipe were captured on Weaviate 1.41.3.
+- **The latest Weaviate version**, which the recipe starts as [Embedded Weaviate](https://docs.weaviate.io/deploy/installation-guides/embedded), so there is no server to set up. The outputs in this recipe were captured on Weaviate 1.41.3.
 - **Python 3.11 or later** with the `weaviate-client` package, version 4.25.0 or later, plus `huggingface_hub`, `pyarrow` and `matplotlib` (the install step below takes care of them).
 - **No API keys.** The Cohere embeddings are precomputed and downloaded from Hugging Face, so the recipe calls no model provider.
 - **A local machine or Colab.** Embedded Weaviate runs on Linux and macOS.
