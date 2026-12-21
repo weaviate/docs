@@ -7,7 +7,7 @@ custom_edit_url: "https://github.com/weaviate/recipes/blob/main/weaviate-feature
 keywords: ["Multi-vector", "ColPali", "RAG"]
 ---
 
-{/* Generated from weaviate/recipes@2746152c0aed591f01dd9cf31abc8f656d6e8221 weaviate-features/multi-vector/multi-vector-colipali-rag.ipynb. Do not edit here: edit the notebook. */}
+{/* Generated from weaviate/recipes@c406a012876c7d1cf7f1939c13ef42b95595cf92 weaviate-features/multi-vector/multi-vector-colipali-rag.ipynb. Do not edit here: edit the notebook. */}
 
 import RecipeHeader from '@site/src/components/RecipeHeader';
 
@@ -20,18 +20,17 @@ ColPali-style models embed a screenshot of a whole PDF page as a [**multi-vector
 ## Prerequisites
 
 - **The latest Weaviate version** on [Weaviate Cloud](https://console.weaviate.cloud/). The code connects to the database with the `WEAVIATE_URL` and `WEAVIATE_API_KEY` environment variables. Use a Shared Cloud database: the recipe creates an HNSW index, and [free databases enforce the HFresh index type](https://docs.weaviate.io/cloud/manage-clusters/create#optimization-profile). The connect step also shows how to use [Embedded Weaviate](https://docs.weaviate.io/deploy/installation-guides/embedded) or a [local Docker instance](https://docs.weaviate.io/deploy/installation-guides/docker-installation) instead.
-- **Python 3.10 or later** with the `weaviate-client` package, version 4.16 or later, `colpali-engine` and `qwen_vl_utils` (the install step below takes care of them).
+- **Python 3.10 or later** with the `weaviate-client` package, version 4.16 or later, `colpali-engine`, `qwen_vl_utils` and `datasets` (the install step below takes care of them).
 - **No API keys for the models.** Both models come from Hugging Face and run on your machine.
 - **A machine that can run two vision language models**, with 5 to 10 GB of memory for them, for example Colab with the free T4 GPU, or a local GPU or Apple Silicon Mac. The two models download about 16 GB of files on the first run.
 
 ## Set up
 
-Install the Weaviate Python client, the `colpali-engine` library that loads ColQwen2 and draws similarity maps, and `qwen_vl_utils` for the vision language model. `%%capture` hides the install log. The recipe connects to Weaviate later, in its own step, because loading and checking the model needs no database.
+Install the Weaviate Python client, the `colpali-engine` library that loads ColQwen2 and draws similarity maps, `qwen_vl_utils` for the vision language model, and `datasets` to load the PDF pages. `%%capture` hides the install log.
 
 ```python
 %%capture
-%pip install colpali_engine "weaviate-client>=4.16,<5" qwen_vl_utils
-%pip install -q -U "colpali-engine[interpretability]>=0.3.2,<0.4.0"
+%pip install -q "colpali-engine[interpretability]>=0.3.2,<0.4.0" "weaviate-client>=4.16,<5" qwen_vl_utils datasets
 ```
 
 Import the libraries. In Colab, the import also loads `userdata`, which can read the Weaviate credentials from Colab secrets.
@@ -69,6 +68,34 @@ from colpali_engine.interpretability import (
     plot_all_similarity_maps,
     plot_similarity_map,
 )
+```
+
+Connect to your Weaviate Cloud database. This step reads the credentials from Colab secrets in Colab and from environment variables elsewhere. To use Embedded Weaviate or a local Docker instance, comment out the Weaviate Cloud lines and uncomment the option you want.
+
+```python
+# Option 1: Weaviate Cloud. Reads Colab secrets in Colab, environment variables elsewhere
+WCD_URL = userdata.get("WEAVIATE_URL") if userdata else os.environ["WEAVIATE_URL"]
+WCD_AUTH_KEY = userdata.get("WEAVIATE_API_KEY") if userdata else os.environ["WEAVIATE_API_KEY"]
+
+# Weaviate Cloud Deployment
+client = weaviate.connect_to_weaviate_cloud(
+    cluster_url=WCD_URL,
+    auth_credentials=weaviate.auth.AuthApiKey(WCD_AUTH_KEY),
+)
+
+# Option 2: Embedded Weaviate instance
+# use if you want to explore Weaviate without any additional setup
+#client = weaviate.connect_to_embedded()
+
+# Option 3: Locally hosted instance of Weaviate via Docker or Kubernetes
+#!docker run --detach -p 8080:8080 -p 50051:50051 cr.weaviate.io/semitechnologies/weaviate:1.41.3
+#client = weaviate.connect_to_local()
+
+print(client.is_ready())
+```
+
+```text title="Output"
+True
 ```
 
 ## Prepare the data
@@ -205,36 +232,6 @@ torch.Size([20, 128])
 ```
 
 The page becomes 755 vectors and the first query 20 vectors, each with 128 dimensions. The number of vectors depends on the input, and Weaviate stores the whole set for each object.
-
-## Connect to Weaviate
-
-Connect to your Weaviate Cloud database. This step reads the credentials from Colab secrets in Colab and from environment variables elsewhere. To use Embedded Weaviate or a local Docker instance, comment out the Weaviate Cloud lines and uncomment the option you want.
-
-```python
-# Option 1: Weaviate Cloud. Reads Colab secrets in Colab, environment variables elsewhere
-WCD_URL = userdata.get("WEAVIATE_URL") if userdata else os.environ["WEAVIATE_URL"]
-WCD_AUTH_KEY = userdata.get("WEAVIATE_API_KEY") if userdata else os.environ["WEAVIATE_API_KEY"]
-
-# Weaviate Cloud Deployment
-client = weaviate.connect_to_weaviate_cloud(
-    cluster_url=WCD_URL,
-    auth_credentials=weaviate.auth.AuthApiKey(WCD_AUTH_KEY),
-)
-
-# Option 2: Embedded Weaviate instance
-# use if you want to explore Weaviate without any additional setup
-#client = weaviate.connect_to_embedded()
-
-# Option 3: Locally hosted instance of Weaviate via Docker or Kubernetes
-#!docker run --detach -p 8080:8080 -p 50051:50051 cr.weaviate.io/semitechnologies/weaviate:1.41.3
-#client = weaviate.connect_to_local()
-
-print(client.is_ready())
-```
-
-```text title="Output"
-True
-```
 
 ## Create the collection
 

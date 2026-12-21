@@ -1,0 +1,537 @@
+---
+title: "Build hybrid product search for ecommerce"
+description: "Build ecommerce product search in Weaviate with hybrid search, filters, brand facets and a reranker, and measure nDCG@10 on Amazon's ESCI shopping queries."
+sidebar_label: "Build hybrid product search for ecommerce"
+displayed_sidebar: othersSidebar
+custom_edit_url: "https://github.com/weaviate/recipes/blob/main/use-cases/ecommerce-search/ecommerce-search.ipynb"
+keywords: ["Hybrid search", "Reranking", "Ecommerce", "Use case"]
+---
+
+{/* Generated from weaviate/recipes@4346e22beb7e5af2865ecab10f512162617f1f7e use-cases/ecommerce-search/ecommerce-search.ipynb. Do not edit here: edit the notebook. */}
+
+import RecipeHeader from '@site/src/components/RecipeHeader';
+
+<RecipeHeader slug="ecommerce-search" section="weaviate" />
+
+[**Hybrid search**](https://docs.weaviate.io/weaviate/concepts/search/hybrid-search) in Weaviate runs a keyword (BM25) search and a vector search in one query and fuses the two result lists, so product search matches exact terms such as brands and model numbers as well as what the shopper means. In this recipe you build product search over about 6,000 Amazon products with judged shopping queries, add filters, a brand boost, brand facets and a [reranker](https://docs.weaviate.io/weaviate/search/rerank), and measure each step with nDCG@10. Everything runs locally with open models, so you can compare keyword search, hybrid search and reranking on real relevance labels before you pick a setup for your own catalog.
+
+## Prerequisites
+
+- **The latest Weaviate version**, running in Docker with Docker Compose. The [`docker-compose.yml`](https://github.com/weaviate/recipes/blob/4346e22beb7e5af2865ecab10f512162617f1f7e/use-cases/ecommerce-search/docker-compose.yml) file next to this notebook starts Weaviate 1.41.3 on ports 8080 and 50051 with two model containers that run on the CPU: the [`text2vec-transformers`](https://docs.weaviate.io/weaviate/model-providers/transformers/embeddings) module with `sentence-transformers/multi-qa-MiniLM-L6-cos-v1`, and the [`reranker-transformers`](https://docs.weaviate.io/weaviate/model-providers/transformers/reranker) module with `cross-encoder/ms-marco-MiniLM-L-6-v2`. The first start downloads the images, about 12 GB in all.
+- **Python 3.11 or later** with the `weaviate-client` package, version 4.22 or later, plus `pandas`, `pyarrow` and `huggingface_hub` (the install step below takes care of them).
+- **No API keys.** The models run on your machine, so the embedding and reranking calls cost nothing.
+- **A local machine, not Colab.** The recipe connects to the containers that Docker runs on your machine.
+- **About 6 minutes** to run on a laptop CPU. Embedding the products takes most of it.
+
+## Set up
+
+Start Weaviate and the two model containers from this recipe's folder. The `--wait` flag returns once Weaviate is ready, which it is only after both model containers are up.
+
+```bash
+docker compose up -d --wait
+```
+
+Install the Weaviate Python client, and the libraries that download and read the dataset.
+
+```python
+%pip install -q "weaviate-client>=4.22,<5" "pandas>=2.2,<4" "pyarrow>=16,<27" "huggingface_hub>=0.24,<3"
+```
+
+Connect to the local Weaviate instance.
+
+```python
+import weaviate
+
+client = weaviate.connect_to_local()
+
+print(f"Connected: {client.is_ready()}, Weaviate {client.get_meta()['version']}")
+```
+
+```text title="Output"
+Connected: True, Weaviate 1.41.3
+```
+
+## Prepare the data
+
+The [Shopping Queries Dataset (ESCI)](https://github.com/amazon-science/esci-data) from Amazon holds real search queries, each with a list of products that annotators labeled **Exact**, **Substitute**, **Complement** or **Irrelevant**. It is released under the Apache 2.0 license, and this recipe reads the [`tasksource/esci`](https://huggingface.co/datasets/tasksource/esci) copy on Hugging Face, which joins the labels with the product text. The products have a title, a description, bullet points, a brand and a color, and no price.
+
+The full dataset is about 2.5 GB, so the recipe downloads one of the four test files (160 MB) and keeps a sample from it:
+
+- rows from the US store that belong to the smaller version of the dataset, which the ESCI paper uses for its ranking task (`small_version == 1`),
+- queries with at least 10 judged products in the file and at least one Exact product,
+- 300 of those queries, drawn with a fixed seed, and every product judged for them.
+
+```python
+import random
+
+import pandas as pd
+from huggingface_hub import hf_hub_download
+
+path = hf_hub_download(
+    repo_id="tasksource/esci",
+    filename="data/test-00000-of-00004-d48474212b95f33b.parquet",
+    repo_type="dataset",
+    revision="8113b17a5d4099e20243282c926f1bc1a08a4d13",  # pin the dataset version
+)
+rows = pd.read_parquet(
+    path,
+    columns=["query_id", "query", "product_id", "esci_label", "product_title", "product_description",
+             "product_bullet_point", "product_brand", "product_color"],
+    filters=[("product_locale", "==", "us"), ("small_version", "==", 1)],
+)
+
+per_query = rows.groupby("query_id")["esci_label"].agg(judged="size", exact=lambda s: (s == "Exact").sum())
+eligible = sorted(per_query[(per_query.judged >= 10) & (per_query.exact >= 1)].index)
+sample = random.Random(42).sample(eligible, 300)
+rows = rows[rows.query_id.isin(sample)]
+
+queries = rows.drop_duplicates("query_id").set_index("query_id")["query"].to_dict()
+labels = {}  # query_id -> {product_id: ESCI label}
+for r in rows.itertuples():
+    labels.setdefault(r.query_id, {})[r.product_id] = r.esci_label
+catalog = rows.drop_duplicates("product_id")
+
+print(f"{len(queries)} queries, {len(rows)} judgments, {len(catalog)} products")
+print(rows.esci_label.value_counts().to_string())
+print("Sample queries:", list(queries.values())[:5])
+```
+
+```text title="Output"
+300 queries, 6281 judgments, 5979 products
+esci_label
+Exact         2558
+Substitute    2171
+Irrelevant    1313
+Complement     239
+Sample queries: ['110cfm bathroom exhaust fan without light', 'household ventilation fans', 'I want a long jacket that comes to mid leg in a dark colour and very warm', '(if you’re not in it for love) i’m outta here!', 'born to die just not today']
+```
+
+## Create the collection
+
+The schema decides what each search can see. Embed the fields that describe the product in words and leave the rest to keyword search and filters:
+
+- `title` and `bullet_points` are the [source properties](https://docs.weaviate.io/weaviate/manage-collections/vector-config) of the vector. They are short and present for almost every product. `vectorize_collection_name=False` keeps the collection name out of the embedded text, so the vector depends only on the product.
+- `description` is missing for about half of the products and often runs to thousands of characters, which the model truncates. It stays out of the vector, and keyword search still covers it.
+- `brand`, `color` and `product_id` use [`field` tokenization](https://docs.weaviate.io/weaviate/config-refs/collections#tokenization), so a filter or a facet matches the whole value, such as `Amazon Basics`. They are [filterable but not searchable](https://docs.weaviate.io/weaviate/manage-collections/inverted-index), so they do not add stray keyword matches.
+
+The collection also gets the `reranker-transformers` reranker, which you use later at query time. The cell deletes any existing `EcommerceProduct` collection first, so you can rerun the notebook, and the recipe-specific name leaves your other collections alone.
+
+```python
+from weaviate.classes.config import Configure, DataType, Property, Tokenization
+
+client.collections.delete("EcommerceProduct")  # no error if it does not exist
+products = client.collections.create(
+    "EcommerceProduct",
+    vector_config=Configure.Vectors.text2vec_transformers(
+        source_properties=["title", "bullet_points"], vectorize_collection_name=False
+    ),
+    reranker_config=Configure.Reranker.transformers(),
+    properties=[
+        Property(name="title", data_type=DataType.TEXT),
+        Property(name="bullet_points", data_type=DataType.TEXT),
+        Property(name="description", data_type=DataType.TEXT),
+        *[
+            Property(name=name, data_type=DataType.TEXT, tokenization=Tokenization.FIELD, index_searchable=False)
+            for name in ("brand", "color", "product_id")
+        ],
+    ],
+)
+print(f"Created {products.name}")
+```
+
+```text title="Output"
+Created EcommerceProduct
+```
+
+## Import the products
+
+Import the products with a [batch import](https://docs.weaviate.io/weaviate/manage-objects/import). Each object gets a UUID derived from its product ID, so importing the same product again updates it instead of adding a copy. Colors are lowercased, because the dataset spells the same color several ways (`Black`, `black`). Weaviate sends each batch to the model container to embed, which takes a few minutes on a CPU. The cell stops with an error if a product failed or the count differs from the catalog, because missing products would lower every score that follows.
+
+```python
+import time
+
+from weaviate.util import generate_uuid5
+
+
+def text(value):
+    return value.strip() if isinstance(value, str) and value.strip() else None
+
+
+start = time.perf_counter()
+with products.batch.fixed_size(batch_size=100) as batch:
+    for p in catalog.itertuples():
+        color = text(p.product_color)
+        batch.add_object(
+            properties={
+                "product_id": p.product_id,
+                "title": text(p.product_title),
+                "bullet_points": text(p.product_bullet_point),
+                "description": text(p.product_description),
+                "brand": text(p.product_brand),
+                "color": color.lower() if color else None,
+            },
+            uuid=generate_uuid5(p.product_id),
+        )
+
+failed = products.batch.failed_objects
+print(f"Imported {len(products)} products in {time.perf_counter() - start:.0f} s, {len(failed)} failed")
+if failed or len(products) != len(catalog):
+    detail = failed[0].message if failed else "no failed objects reported"
+    raise RuntimeError(f"Indexed {len(products)} of {len(catalog)} products ({detail}). Fix the import before you search.")
+```
+
+```text title="Output"
+Imported 5979 products in 156 s, 0 failed
+```
+
+## Search three ways
+
+Run one query three ways: keyword search, hybrid search, and hybrid search with a reranker. The helper prints the rank, the score, the brand and the start of the title of each result.
+
+```python
+from weaviate.classes.query import MetadataQuery
+
+QUERY = "wireless earbuds for running"
+
+
+def show(objects, score="score"):
+    for rank, o in enumerate(objects, 1):
+        value = getattr(o.metadata, score)
+        print(f"{rank}. {value:6.3f}  {(o.properties['brand'] or '-')[:14]:<14}  {(o.properties['title'] or '-')[:60]}")
+```
+
+### Keyword search
+
+A [keyword search](https://docs.weaviate.io/weaviate/search/bm25) scores products with BM25 on the searchable text properties: `title`, `bullet_points` and `description`.
+
+```python
+response = products.query.bm25(
+    QUERY,
+    limit=5,
+    return_properties=["title", "brand"],
+    return_metadata=MetadataQuery(score=True),
+)
+show(response.objects)
+```
+
+```text title="Output"
+1. 20.220  Knpaimly        True Wireless Earbuds, Bluetooth 5.0 Earbuds 40Hrs Cycle Pla
+2. 17.281  GPED            Bluetooth Earbuds Wireless Earbuds Bluetooth Headphones Earp
+3. 16.599  LASUNEY         Lasuney Waterproof Bluetooth 5.0 True Wireless Earbuds, 30H 
+4. 14.611  wireless futur  FutureCharger Airpods Pro Charger, Qi Wireless Charger for A
+5. 14.378  wireless futur  FutureCharger for Airpods Pro Charger, Wireless Charger for
+```
+
+BM25 rewards products that repeat the query words, whatever the product is.
+
+### Hybrid search
+
+A [hybrid search](https://docs.weaviate.io/weaviate/search/hybrid) runs the keyword search and a vector search, then fuses the two lists. With the default **relative score fusion**, Weaviate scales the scores of each list to the range 0 to 1, multiplies the vector scores by `alpha` and the keyword scores by `1 - alpha`, and adds them. `alpha=0` is a keyword search, `alpha=1` is a vector search. Set `alpha` explicitly, because the value used when you leave it out depends on your client library. Start with `0.5`, an equal weight, and measure it later in this recipe.
+
+`explain_score` shows both parts of the score of a result.
+
+```python
+response = products.query.hybrid(
+    QUERY,
+    alpha=0.5,
+    limit=5,
+    return_properties=["title", "brand"],
+    return_metadata=MetadataQuery(score=True, explain_score=True),
+)
+show(response.objects)
+print("\nScore of the first result:", response.objects[0].metadata.explain_score.strip())
+```
+
+```text title="Output"
+1.  1.000  Knpaimly        True Wireless Earbuds, Bluetooth 5.0 Earbuds 40Hrs Cycle Pla
+2.  0.789  GPED            Bluetooth Earbuds Wireless Earbuds Bluetooth Headphones Earp
+3.  0.703  LASUNEY         Lasuney Waterproof Bluetooth 5.0 True Wireless Earbuds, 30H 
+4.  0.590  Bose            Bose SoundSport Free, True Wireless Earbuds, (Sweatproof Blu
+5.  0.523  Beats           Powerbeats Pro Wireless Earbuds - Apple H1 Headphone Chip, C
+
+Score of the first result: Hybrid (Result Set keyword,bm25) Document 63f24e7b-9aa2-533d-a06b-62cb6fb50411: original score 20.219528, normalized score: 0.5 - 
+Hybrid (Result Set vector,hybridVector) Document 63f24e7b-9aa2-533d-a06b-62cb6fb50411: original score 0.69064957, normalized score: 0.5
+```
+
+Both parts of the first result's score are 0.5: it has the top keyword score and the top vector score, so each scales to 1 and counts half at `alpha=0.5`. A product that does well on both sides rises to the top.
+
+### Rerank the hybrid results
+
+A **reranker** is a cross-encoder model that reads the query and each product title together and scores how well they match. It is slower than the first search, so it reorders only the results that the query returns: `limit` sets the size of the pool it reranks. Fetch 50 hybrid results, rerank them by `title`, and keep the first 5.
+
+```python
+from weaviate.classes.query import Rerank
+
+response = products.query.hybrid(
+    QUERY,
+    alpha=0.5,
+    limit=50,
+    rerank=Rerank(prop="title", query=QUERY),
+    return_properties=["title", "brand"],
+    return_metadata=MetadataQuery(score=True),
+)
+show(response.objects[:5], score="rerank_score")
+```
+
+```text title="Output"
+1.  7.739  Hspro           Wireless Earbuds, HSPRO Bluetooth 5.0 Headphones with Chargi
+2.  6.460  Knpaimly        True Wireless Earbuds, Bluetooth 5.0 Earbuds 40Hrs Cycle Pla
+3.  3.899  Bose            Bose SoundSport Free, True Wireless Earbuds, (Sweatproof Blu
+4.  3.148  GPED            Bluetooth Earbuds Wireless Earbuds Bluetooth Headphones Earp
+5.  2.989  Sewowibo        Wireless Bluetooth Earpiece, Sewowibo Bluetooth Headset V5.0
+```
+
+The scores are now the reranker's, which are not on a 0 to 1 scale. The reranker can lift a product from deep in the pool when its title matches the query well.
+
+## Filter, boost and count by brand
+
+Shoppers narrow results with facets such as brand and color. A **filter** removes every product that does not match. A **boost** keeps every product and moves the matching ones up. A **facet count** tells the shopper how many results each brand has.
+
+### Filter by color
+
+Add a [filter](https://docs.weaviate.io/weaviate/search/filters) to the hybrid query. Weaviate applies it before it ranks, so all 5 results are black products.
+
+```python
+from weaviate.classes.query import Filter
+
+response = products.query.hybrid(
+    QUERY,
+    alpha=0.5,
+    limit=5,
+    filters=Filter.by_property("color").equal("black"),
+    return_properties=["title", "brand"],
+    return_metadata=MetadataQuery(score=True),
+)
+show(response.objects)
+```
+
+```text title="Output"
+1.  0.965  GPED            Bluetooth Earbuds Wireless Earbuds Bluetooth Headphones Earp
+2.  0.770  Bose            Bose SoundSport Free, True Wireless Earbuds, (Sweatproof Blu
+3.  0.661  sephia          sephia SP3060 Earbuds, Wired in-Ear Headphones with Tangle-F
+4.  0.656  AMZ VISION      Wireless Headphone, Waterproof Bluetooth Earphone Stereo Des
+5.  0.548  XIAOKOA         Wireless Microphone Headset, UHF Wireless Mic Headset and Ha
+```
+
+### Count results by brand
+
+The numbers next to each brand facet should count the results the shopper sees. An [aggregation](https://docs.weaviate.io/weaviate/search/aggregate) with a hybrid search counts something else: `object_limit` caps the keyword search and the vector search separately, and the aggregation counts every product in either list, so it can count brands that are not in the top results.
+
+Count the brands of the first 50 hybrid results instead. Use the same query and the same filters as the results, so each number matches what the shopper can page through.
+
+```python
+from collections import Counter
+
+response = products.query.hybrid(QUERY, alpha=0.5, limit=50, return_properties=["brand"])
+facets = Counter(o.properties["brand"] for o in response.objects if o.properties["brand"])
+for brand, count in sorted(facets.items(), key=lambda item: (-item[1], item[0]))[:6]:
+    print(f"{brand:<24} {count}")
+```
+
+```text title="Output"
+Skullcandy               4
+Betron                   3
+Bietrun                  2
+Bose                     2
+wireless future charger  2
+AILIHEN                  1
+```
+
+### Boost a brand instead of filtering
+
+When a shopper prefers a brand but should still see the alternatives, use a [boost](https://docs.weaviate.io/weaviate/search/boost) instead of a filter. Weaviate rescales the hybrid scores and the boost scores to 0 to 1 and blends them, with `weight` as the share of the boost. Boost Skullcandy, one of the brands in the facet counts.
+
+```python
+from weaviate.classes.query import Boost
+
+brand = "Skullcandy"
+response = products.query.hybrid(
+    QUERY,
+    alpha=0.5,
+    limit=5,
+    boost=Boost.filter(Filter.by_property("brand").equal(brand), weight=0.3),
+    return_properties=["title", "brand"],
+    return_metadata=MetadataQuery(score=True),
+)
+show(response.objects)
+```
+
+```text title="Output"
+1.  1.000  Knpaimly        True Wireless Earbuds, Bluetooth 5.0 Earbuds 40Hrs Cycle Pla
+2.  0.778  GPED            Bluetooth Earbuds Wireless Earbuds Bluetooth Headphones Earp
+3.  0.687  LASUNEY         Lasuney Waterproof Bluetooth 5.0 True Wireless Earbuds, 30H 
+4.  0.629  Skullcandy      Skullcandy Dime True Wireless in-Ear Earbud - Light Grey/Blu
+5.  0.624  Skullcandy      Skullcandy Ink'd 2.0 in-Ear Earbud - Camo, Green
+```
+
+The boosted brand moves up and the other products stay in the list. Raise `weight` to push the brand further, or filter when the shopper has chosen it.
+
+## Measure search quality
+
+One query proves little. Measure every method over all 300 sampled queries with **nDCG@10** (normalized discounted cumulative gain at rank 10), the metric of the ESCI paper's ranking task. It rewards relevant products near the top of the first 10 results and is 1.0 for a perfect order. The gains follow section 3.1 of the [ESCI paper](https://arxiv.org/abs/2206.06588): 1.0 for Exact, 0.1 for Substitute, 0.01 for Complement and 0 for Irrelevant.
+
+The ESCI task reranks only the judged products of each query. Here each query searches all products, so a product judged for another query counts as irrelevant. That makes the numbers lower than the paper's, and comparable with each other.
+
+```python
+import math
+
+GAINS = {"Exact": 1.0, "Substitute": 0.1, "Complement": 0.01, "Irrelevant": 0.0}
+
+
+def ndcg_at_10(query_id, ranked_ids):
+    gains = {pid: GAINS[label] for pid, label in labels[query_id].items()}
+    dcg = sum(gains.get(pid, 0.0) / math.log2(rank + 2) for rank, pid in enumerate(ranked_ids[:10]))
+    ideal = sorted(gains.values(), reverse=True)[:10]
+    return dcg / sum(g / math.log2(rank + 2) for rank, g in enumerate(ideal))
+
+
+def evaluate(search):
+    """Mean nDCG@10 over all queries, per-query scores and milliseconds per query."""
+    start = time.perf_counter()
+    scores = {qid: ndcg_at_10(qid, search(q)) for qid, q in queries.items()}
+    ms = (time.perf_counter() - start) / len(queries) * 1000
+    return sum(scores.values()) / len(scores), scores, ms
+
+
+def ids(response):
+    return [o.properties["product_id"] for o in response.objects]
+```
+
+Run keyword, vector and hybrid search, and hybrid search with the reranker on pools of 10, 20 and 50 results. The reranker rows always score the first 10 results after reranking. The time per query includes embedding the query and, for the reranker rows, reranking the pool on your CPU.
+
+```python
+def hybrid(alpha, fusion=None, pool=10, rerank=False):
+    def search(q):
+        response = products.query.hybrid(
+            q,
+            alpha=alpha,
+            fusion_type=fusion,
+            limit=pool,
+            rerank=Rerank(prop="title", query=q) if rerank else None,
+            return_properties=["product_id"],
+        )
+        return ids(response)[:10]
+    return search
+
+
+methods = {
+    "Keyword (BM25)": lambda q: ids(products.query.bm25(q, limit=10, return_properties=["product_id"])),
+    "Vector": hybrid(alpha=1.0),
+    "Hybrid, alpha 0.5": hybrid(alpha=0.5),
+    "Hybrid + rerank top 10": hybrid(alpha=0.5, pool=10, rerank=True),
+    "Hybrid + rerank top 20": hybrid(alpha=0.5, pool=20, rerank=True),
+    "Hybrid + rerank top 50": hybrid(alpha=0.5, pool=50, rerank=True),
+}
+results = {name: evaluate(search) for name, search in methods.items()}
+
+table = pd.DataFrame(
+    {"nDCG@10": [r[0] for r in results.values()], "ms per query": [r[2] for r in results.values()]},
+    index=list(results),
+)
+print(table.round({"nDCG@10": 3, "ms per query": 0}).to_string())
+```
+
+```text title="Output"
+                        nDCG@10  ms per query
+Keyword (BM25)            0.446           1.0
+Vector                    0.452          19.0
+Hybrid, alpha 0.5         0.496          19.0
+Hybrid + rerank top 10    0.520          60.0
+Hybrid + rerank top 20    0.549          79.0
+Hybrid + rerank top 50    0.562         160.0
+```
+
+The mean hides the per-query picture. Count the queries where one method scores higher than another, lower, or the same.
+
+```python
+def compare(a, b):
+    sa, sb = results[a][1], results[b][1]
+    better = sum(sa[q] > sb[q] + 1e-9 for q in sa)
+    worse = sum(sa[q] < sb[q] - 1e-9 for q in sa)
+    print(f"{a} vs {b}: better on {better}, worse on {worse}, tied on {len(sa) - better - worse} queries")
+
+
+compare("Hybrid, alpha 0.5", "Keyword (BM25)")
+compare("Hybrid, alpha 0.5", "Vector")
+compare("Hybrid + rerank top 50", "Hybrid, alpha 0.5")
+```
+
+```text title="Output"
+Hybrid, alpha 0.5 vs Keyword (BM25): better on 182, worse on 92, tied on 26 queries
+Hybrid, alpha 0.5 vs Vector: better on 170, worse on 107, tied on 23 queries
+Hybrid + rerank top 50 vs Hybrid, alpha 0.5: better on 180, worse on 99, tied on 21 queries
+```
+
+On these 300 queries hybrid search scores 0.496, against 0.446 for keyword search and 0.452 for vector search. Reranking the top 50 hybrid results raises it to 0.562. Neither gain holds for every query: hybrid search scores lower than keyword search on 92 queries, and the reranker makes 99 queries worse. A larger rerank pool scores higher and takes longer, from 60 ms per query for 10 results to 160 ms for 50 on a laptop CPU.
+
+### Sweep alpha
+
+Measure hybrid search at six values of `alpha`, with relative score fusion and with **ranked fusion**, the other [fusion method](https://docs.weaviate.io/weaviate/concepts/search/hybrid-search#fusion-strategies), which adds up the reciprocal ranks of each result instead of its scores.
+
+```python
+from weaviate.classes.query import HybridFusion
+
+alphas = [0.0, 0.2, 0.4, 0.6, 0.8, 1.0]
+sweep = pd.DataFrame(
+    {
+        "relative score": [evaluate(hybrid(a, HybridFusion.RELATIVE_SCORE))[0] for a in alphas],
+        "ranked": [evaluate(hybrid(a, HybridFusion.RANKED))[0] for a in alphas],
+    },
+    index=pd.Index(alphas, name="alpha"),
+)
+print(sweep.round(3).to_string())
+```
+
+```text title="Output"
+       relative score  ranked
+alpha                        
+0.0             0.449   0.449
+0.2             0.472   0.480
+0.4             0.495   0.482
+0.6             0.492   0.480
+0.8             0.473   0.474
+1.0             0.452   0.452
+```
+
+Alpha 0 is a keyword search and alpha 1 is a vector search. Every mix in between scores higher than both, and the curve is flat from 0.4 to 0.6, so `0.5` is a reasonable default for this catalog. Ranked fusion stays within about 0.01 of relative score fusion.
+
+Alpha 0 scores 0.449, not the 0.446 of the BM25 query. The keyword side of a hybrid query fetches 100 results, and with several searchable properties the first 10 keyword results can depend on how many results a query fetches.
+
+## Results and when to use it
+
+On 300 sampled ESCI queries:
+
+- Keyword search (0.446) and vector search (0.452) score about the same. Hybrid search at `alpha=0.5` scores higher than both (0.496), and reranking the top 50 hybrid results scores highest (0.562), at about 8 times the time per query.
+- In two runs of this recipe, each with a fresh import, every score came out the same to three decimals.
+- Every method loses on some queries, so look at the per-query counts and not only at the mean.
+
+Use hybrid search as the default for product search, because shoppers type exact terms such as brands, model numbers and sizes as well as descriptions of what they want. Add a reranker when your latency budget allows it, and measure the pool size. Use filters for constraints the shopper chose, such as a color or in stock, and boosts for preferences. These numbers come from one embedding model, one reranker and one sample of queries, so measure again on your own catalog and queries before you settle on `alpha` or a pool size.
+
+### Take it to production
+
+A real catalog changes every day, and a few things change with it:
+
+- **Updates.** Keep the UUID derived from your product ID, so a re-import updates products in place. When an [update](https://docs.weaviate.io/weaviate/manage-objects/update) leaves the source properties unchanged, Weaviate keeps the stored vector, so changes to fields outside the vector cost no embedding call.
+- **Price and stock.** Add them as `NUMBER` and `BOOLEAN` or `INT` properties. They are filterable by default, so "in stock under 50 dollars" is a filter on the same hybrid query. To prefer cheaper or newer products without hiding the rest, use a [numeric or time decay boost](https://docs.weaviate.io/weaviate/search/boost#numeric-decay).
+- **Rerank pool size.** The reranker's cost grows with `limit`, and it runs on every query. Measure the pool size against your latency budget as this recipe does, and run the reranker on a GPU or a hosted reranker for a large pool.
+- **Facet values.** Clean brand and color values at import, as this recipe lowercases colors, so each facet appears once.
+- **Weaviate Cloud.** The Transformers modules need their model containers, so they run only in self-hosted Weaviate. On [Weaviate Cloud](https://console.weaviate.cloud), connect with `weaviate.connect_to_weaviate_cloud()`, vectorize with [Weaviate Embeddings](https://docs.weaviate.io/weaviate/model-providers/weaviate/embeddings) (`Configure.Vectors.text2vec_weaviate`), and use a hosted reranker such as [Cohere](https://docs.weaviate.io/weaviate/model-providers/cohere/reranker) or [Voyage AI](https://docs.weaviate.io/weaviate/model-providers/voyageai/reranker) with its API key. The queries and the measurement code stay the same. Measure again, because a different model gives different numbers.
+
+## Clean up
+
+Delete the `EcommerceProduct` collection and close the client.
+
+```python
+client.collections.delete("EcommerceProduct")
+client.close()
+```
+
+To stop Weaviate and the model containers and delete their data, run `docker compose down -v` in the recipe's folder.
+
+## Next steps
+
+- [Hybrid search](https://docs.weaviate.io/weaviate/search/hybrid): fusion methods, property weights, thresholds and the other hybrid query options in every client library.
+- [Hybrid search concepts](https://docs.weaviate.io/weaviate/concepts/search/hybrid-search): how Weaviate fuses the keyword and vector results, and what `alpha` does.
+- [Rerank search results](https://docs.weaviate.io/weaviate/search/rerank): rerank vector and keyword search results with any reranker module.
+- [Boost search results](https://docs.weaviate.io/weaviate/search/boost): filter, property value and decay boosts, and how to blend them.
+- [Run hybrid search with local Transformers](https://docs.weaviate.io/weaviate/recipes/hybrid-search-transformers): a shorter recipe on the same local embedding model.
