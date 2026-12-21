@@ -147,6 +147,10 @@ You can provide the API key as well as some optional parameters at runtime throu
 
 Provide the headers as shown in the [API credentials examples](#api-credentials) above.
 
+import CustomBaseUrlNote from '../_includes/custom-base-url-note.md';
+
+<CustomBaseUrlNote />
+
 ## Retrieval augmented generation
 
 After configuring the generative AI integration, perform RAG operations, either with the [single prompt](#single-prompt) or [grouped task](#grouped-task) method.

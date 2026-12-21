@@ -1,7 +1,7 @@
 import 'dotenv/config'
 import weaviate from '@weaviate/node';
 import { ChatMessage } from '@weaviate/agents';
-const { loadClientInternally, populateWeaviate } = await import('./util.mjs').catch(() => import('../docs/query-agent/_includes/code/util.mjs'));
+const { loadClientInternally, populateWeaviate } = await import('./util.mjs');
 const client = await loadClientInternally();
 // Recreate ECommerce so it always has the `name_description_brand_vector` named
 // vector this snippet targets (a stale collection on the shared instance may

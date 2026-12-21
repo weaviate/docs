@@ -21,6 +21,20 @@
   padding-top: 0.25rem;
 }
 
+/* Recipe pages: at narrow widths the Copy page button wraps under the back button */
+.docHeaderWrap {
+  flex-wrap: wrap;
+  row-gap: 0.5rem;
+}
+
+.docHeaderWrap .docHeaderLeft {
+  flex: 0 1 auto;
+}
+
+.docHeaderWrap .docHeaderRight {
+  margin-left: auto;
+}
+
 @media (max-width: 768px) {
   .docHeader {
     align-items: center;

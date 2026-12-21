@@ -24,7 +24,7 @@ This recipe focuses on three things:
 - **Multi-turn conversations** with persisted chat history.
 - **Surfacing the agent's reasoning** so the user can see *what* it's doing, not just the final answer.
 
-> 💡 New to the Query Agent? Start with the [**Get Started**](./query-agent-get-started.md) recipe — it covers Ask Mode, Search Mode and Suggest Queries at a higher level.
+> 💡 New to the Query Agent? Start with the [**Get Started**](./query-agent-get-started.mdx) recipe — it covers Ask Mode, Search Mode and Suggest Queries at a higher level.
 
 ## What you'll build
 
@@ -32,7 +32,7 @@ When you run the app, the user types a question like *"recommend me some vintage
 
 ## What you'll need
 
-- A **Weaviate Cloud** cluster — [create a free cluster here](https://console.weaviate.cloud/). When you create the cluster, enable **Embeddings** so you don't need to provide an external embedding provider's API key.
+- A **Weaviate Cloud** database — [create a free database here](https://console.weaviate.cloud/). When you create the database, enable **Embeddings** so you don't need to provide an external embedding provider's API key.
 - The Weaviate client with the `agents` extras, plus Streamlit and `datasets` (for the one-time data import):
 
 ```bash
@@ -200,6 +200,6 @@ A few directions you can take this from here:
 ## Further resources
 
 - [**Ask Mode**](../guides/ask_mode.md) — Full details on `ask_stream`, the three streaming payload classes, and parameter reference.
-- [**Get Started with the Weaviate Query Agent**](./query-agent-get-started.md) — Walkthrough of Ask Mode, Search Mode and Suggest Queries at a higher level.
+- [**Get Started with the Weaviate Query Agent**](./query-agent-get-started.mdx) — Walkthrough of Ask Mode, Search Mode and Suggest Queries at a higher level.
 - [**Build a Query Agent E-Commerce Assistant**](./query-agent-ecommerce-assistant.md) — Use-case-focused tutorial that wraps the Query Agent into a reusable assistant class.
 - [**Using the Query Agent as a Tool**](./query-agent-as-a-tool.md) — Hand the agent to other frameworks (Gemini, Vertex AI, Ollama, LangChain, LlamaIndex) as a callable tool.

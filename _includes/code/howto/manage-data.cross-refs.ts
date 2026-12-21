@@ -6,19 +6,35 @@ import assert from 'assert';
 
 import weaviate from '@weaviate/node';
 
-const client = await weaviate.connectToWeaviateCloud(
-  'WEAVIATE_INSTANCE_URL',  // Replace WEAVIATE_INSTANCE_URL with your instance URL
- {
-   authCredentials: new weaviate.ApiKey('api-key'),
-   headers: {
-     'X-OpenAI-Api-Key': process.env.OPENAI_API_KEY || '',  // Replace with your inference API key
-   }
- } 
-)
+// The examples write to a local instance.
+// No vectorizer is needed: the collections below store no vectors
+const client = await weaviate.connectToLocal()
 
-const sfId = '00ff6900-e64f-5d94-90db-c8cfa3fc851b';
-const usCitiesId = '20ffc68d-986b-5e71-a680-228dba18d7ef';
-const museumsId = 'fec50326-dfa1-53c9-90e8-63d0240bd933';
+// Read-only source of the example objects: the preloaded JeopardyQuestion and
+// JeopardyCategory demo collections on the Weaviate Cloud cluster.
+// This script never writes to it, as other tests share it.
+const demo = await weaviate.connectToWeaviateCloud(process.env.WEAVIATE_URL!, {
+  authCredentials: new weaviate.ApiKey(process.env.WEAVIATE_API_KEY!),
+})
+
+const sfId = '00ff6900-e64f-5d94-90db-c8cfa3fc851b';  // "San Francisco" JeopardyQuestion
+const usCitiesId = '20ffc68d-986b-5e71-a680-228dba18d7ef';  // "U.S. CITIES" JeopardyCategory
+const museumsId = 'fec50326-dfa1-53c9-90e8-63d0240bd933';  // "MUSEUMS" JeopardyCategory
+
+// Copies demo objects (UUID and the given properties) from the cloud cluster
+// into the local collection of the same name
+async function copyFromDemo(collectionName: string, ids: string[], props: string[]) {
+  const objects = []
+  for (const id of ids) {
+    const obj = await demo.collections.use(collectionName).query.fetchObjectById(id, {
+      returnProperties: props,
+    })
+    assert.ok(obj, `${collectionName} ${id} is missing on the demo cluster`)
+    objects.push({ id, properties: obj.properties })
+  }
+  const resp = await client.collections.use(collectionName).data.insertMany(objects)
+  assert.equal(resp.hasErrors, false)
+}
 
 // async function delProp(uuid: string, propName: string, className: string) {
 //   const objectData = await client.data.getterById().withId(uuid).withClassName(className).do();
@@ -74,8 +90,13 @@ await client
 // ===========================================================
 
 /* PREP */
+// Clean slate (the question collection references the category collection)
+await client.collections.delete('JeopardyQuestion')
+await client.collections.delete('JeopardyCategory')
+
 await client.collections.create({
   name: 'JeopardyCategory',
+  properties: [{ name: 'title', dataType: 'text' }],
 })
 
 {
@@ -96,16 +117,28 @@ await client.collections.create({
 // END CrossRefDefinition
 }
 
+// Objects for the examples below, copied from the demo data
+await copyFromDemo('JeopardyCategory', [usCitiesId], ['title'])
+await copyFromDemo('JeopardyQuestion', [sfId], ['question', 'answer'])
+
+// Returns the UUIDs that a question's hasCategory property points to
+async function categoryRefs(questionId: string) {
+  const obj = await client.collections.use('JeopardyQuestion').query.fetchObjectById(questionId, {
+    returnReferences: [{ linkOn: 'hasCategory' }],
+  })
+  return (obj?.references?.hasCategory?.objects ?? []).map((o) => o.uuid).sort()
+}
+
 
 // =================================
 // ===== Add one-way cross-ref =====
 // =================================
 
 {
-const categoryObjectId = '...'
-const questionObjectId = '...'
+const categoryObjectId = usCitiesId
+const questionObjectId = sfId
 // START OneWay
-const jeopardy = client.collections.use('JeopardyCategory')
+const jeopardy = client.collections.use('JeopardyQuestion')
 
 // highlight-start
 await jeopardy.data.referenceAdd({
@@ -116,6 +149,7 @@ await jeopardy.data.referenceAdd({
 // highlight-end
 // END OneWay
 }
+assert.deepEqual(await categoryRefs(sfId), [usCitiesId])
 
 // // Test
 // let sf = await client.data.getterById().withClassName('JeopardyQuestion').withId(sfId).do();
@@ -138,14 +172,15 @@ await jeopardy.data.referenceAdd({
 // } catch (e) {
 //   console.log('Object not found, skipping deletion.');
 // }
+let objectWithCrossRefId = ''
 {
-const categoryId = '...'
+const categoryId = usCitiesId
 // START ObjectWithCrossRef
-const category = client.collections.use('JeopardyCategory')
+const questions = client.collections.use('JeopardyQuestion')
 
-const dataObject = {'name': 'Science'}
+const dataObject = {'question': 'This city is home to the Space Needle', 'answer': 'Seattle'}
 
-const response = await category.data.insert({
+const response = await questions.data.insert({
   properties: dataObject,
   // highlight-start
   references: {
@@ -156,7 +191,13 @@ const response = await category.data.insert({
 
 console.log('UUID: ', response)
 // END ObjectWithCrossRef
+objectWithCrossRefId = response
 }
+assert.deepEqual(await categoryRefs(objectWithCrossRefId), [usCitiesId])
+
+// The two-way examples re-create both collections
+await client.collections.delete('JeopardyQuestion')
+await client.collections.delete('JeopardyCategory')
 
 // // Test
 // let q_obj = await client.data.getterById().withClassName('JeopardyQuestion').withId(obj_uuid).do();
@@ -175,7 +216,7 @@ console.log('UUID: ', response)
 
 {
 // START Collections TwoWay Category1
-const category = client.collections.create({
+const category = await client.collections.create({
   name: "JeopardyCategory",
   description: "A Jeopardy! category",
   properties: [
@@ -187,7 +228,7 @@ const category = client.collections.create({
 
 {
 // START Collections TwoWay Question
-const jeopardyQuestionCollection = client.collections.create({
+const jeopardyQuestionCollection = await client.collections.create({
   name: 'JeopardyQuestion',
   properties: [
     { name: 'question' , dataType: 'text' },
@@ -217,9 +258,13 @@ await category.config.addReference({
 // END Collections TwoWay Category2
 }
 
+// Objects for the examples below, copied from the demo data
+await copyFromDemo('JeopardyCategory', [usCitiesId, museumsId], ['title'])
+await copyFromDemo('JeopardyQuestion', [sfId], ['question', 'answer'])
+
 {
-let questionObjectId = ''
-let catogoryObjectId = ''
+let questionObjectId = sfId
+let catogoryObjectId = usCitiesId
 // TwoWay TS
 // For the "San Francisco" JeopardyQuestion object, add a cross-reference to the "U.S. CITIES" JeopardyCategory object
 const questions = client.collections.use("JeopardyQuestion")
@@ -244,6 +289,13 @@ await category.data.referenceAdd({
 // highlight-end
 // END TwoWay TS
 }
+assert.deepEqual(await categoryRefs(sfId), [usCitiesId])
+{
+  const usCities = await client.collections.use('JeopardyCategory').query.fetchObjectById(usCitiesId, {
+    returnReferences: [{ linkOn: 'hasQuestion' }],
+  })
+  assert.deepEqual(usCities?.references?.hasQuestion?.objects.map((o) => o.uuid), [sfId])
+}
 
 // Test
 // sf = await client.data.getterById().withClassName('JeopardyQuestion').withId(sfId).do();
@@ -262,9 +314,9 @@ await category.data.referenceAdd({
 // Delete any existing cross-references from the source object
 // await delProp(sfId, 'hasCategory', 'JeopardyQuestion');
 {
-let questionObjectId = '' // question id 1
-let catogoryObjectId1 = '' // category id 1
-let catogoryObjectId2 = '' // category id 2
+let questionObjectId = sfId // question id 1
+let catogoryObjectId1 = usCitiesId // category id 1
+let catogoryObjectId2 = museumsId // category id 2
 // Multiple TS
 const questions = client.collections.use("JeopardyQuestion")
 
@@ -283,6 +335,7 @@ await questions.data.referenceAddMany(
 )
 // END Multiple TS
 }
+assert.ok((await categoryRefs(sfId)).includes(museumsId))
 // Test
 // sf = await client.data.getterById().withClassName('JeopardyQuestion').withId(sfId).do();
 // assert.equal(sf.class, 'JeopardyQuestion');
@@ -321,8 +374,8 @@ response.objects.forEach(item =>
 // =============================
 
 {
-let questionObjectId = ''
-let catogoryObjectId = ''
+let questionObjectId = sfId
+let catogoryObjectId = museumsId
 // Delete TS
 // From the "San Francisco" JeopardyQuestion object, delete the "MUSEUMS" category cross-reference
 const questions = client.collections.use("JeopardyQuestion")
@@ -336,6 +389,7 @@ await questions.data.referenceDelete({
 })
 // END Delete TS
 }
+assert.ok(!(await categoryRefs(sfId)).includes(museumsId))
 
 // Test
 // sf = await client.data.getterById().withClassName('JeopardyQuestion').withId(sfId).do();
@@ -351,8 +405,8 @@ await questions.data.referenceDelete({
 // ===== Update cross-refs =====
 // =============================
 {
-let questionObjectId = ''
-let catogoryObjectId = ''
+let questionObjectId = sfId
+let catogoryObjectId = museumsId
 // Update TS
 // In the "San Francisco" JeopardyQuestion object, set the "hasCategory" cross-reference only to "MUSEUMS"
 const questions = client.collections.use("JeopardyQuestion")
@@ -366,6 +420,7 @@ await questions.data.referenceReplace({
 })
 // END Update TS
 }
+assert.deepEqual(await categoryRefs(sfId), [museumsId])
 
 // Test
 // sf = await client.data.getterById().withClassName('JeopardyQuestion').withId(sfId).do();
@@ -376,3 +431,9 @@ await questions.data.referenceReplace({
 //   href: `/v1/objects/JeopardyCategory/${museumsId}`,
 // }]);
 // End test
+
+// Clean up the local instance (other tests on it use the same collection names)
+await client.collections.delete('JeopardyQuestion')
+await client.collections.delete('JeopardyCategory')
+await client.close()
+await demo.close()

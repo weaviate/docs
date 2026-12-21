@@ -1,0 +1,95 @@
+/* src/components/RecipeHeader/styles.module.css */
+
+.header {
+  margin: 0 0 1.5rem;
+}
+
+.banner {
+  /* Buttons left, status right. space-between puts a lone item at the start,
+     so a status that wraps under the buttons aligns left */
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding: 0.5rem 0.9rem;
+  border: 1px solid var(--ifm-color-emphasis-300);
+  border-left-width: 3px;
+  border-radius: 6px;
+  background: var(--ifm-background-surface-color);
+  line-height: 1.5;
+  color: var(--ifm-color-emphasis-800);
+}
+
+.ci {
+  border-left-color: var(--ifm-color-success);
+}
+
+.buttons {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  /* Lets the buttons wrap among themselves on a very narrow screen */
+  max-width: 100%;
+}
+
+.buttons :global(.button) {
+  /* A step up from button--sm (0.7rem) to sit beside the 14px Copy page button */
+  font-size: 0.875rem;
+  padding: 0.3rem 1rem;
+}
+
+.status {
+  /* No grow, so on a shared row it sits at the right edge. It only shares the
+     row when it fits on one line, so left-aligned text reads right either way */
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.backLink {
+  /* Mirrors the ContextualMenu trigger and main button so the two read as a pair */
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 0.25rem;
+  padding: 8px 16px;
+  background: var(--ifm-background-surface-color);
+  border: 1px solid var(--ifm-color-emphasis-300);
+  border-radius: 8px;
+  color: var(--ifm-font-color-base);
+  font-size: 14px;
+  font-weight: 500;
+  /* Fixed so the height matches the Copy page button, whose text renders in Arial */
+  line-height: 16px;
+  /* Never wider than the column. A label that does not fit on its own row wraps */
+  max-width: 100%;
+  transition: all 0.2s ease;
+}
+
+.backLink:hover {
+  background: var(--ifm-color-emphasis-100);
+  border-color: var(--ifm-color-emphasis-400);
+  color: var(--ifm-font-color-base);
+  text-decoration: none;
+}
+
+.backLinkIcon {
+  flex-shrink: 0;
+}
+
+[data-theme="dark"] .backLink {
+  border-color: var(--ifm-color-emphasis-400);
+}
+
+[data-theme="dark"] .backLink:hover {
+  background: var(--ifm-color-emphasis-200);
+  border-color: var(--ifm-color-emphasis-500);
+}
+
+@media (max-width: 768px) {
+  .backLink {
+    font-size: 13px;
+    padding: 6px 12px;
+  }
+}

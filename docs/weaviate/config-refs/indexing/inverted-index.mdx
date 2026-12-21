@@ -43,6 +43,8 @@ These parameters are set within the `invertedIndexConfig` object in your collect
 | `cleanupIntervalSeconds`                      | `integer` | `60`                       | How often the asynchronous inverted index cleanup runs, in seconds.                                                                                  |
 | `usingBlockMaxWAND`                           | `boolean` | `true` for collections created in `v1.30` and later | Whether the collection uses the [BlockMax WAND algorithm](../../concepts/indexing/inverted-index.md#blockmax-wand-algorithm) for BM25 and hybrid searches. Collections created before `v1.30` need [migration](/deploy/migration/weaviate-1-30.md). |
 
+`indexTimestamps`, `indexNullState` and `indexPropertyLength` cannot be changed after the collection is created.
+
 :::caution Performance Impact
 Enabling `indexTimestamps`, `indexNullState`, or `indexPropertyLength` adds overhead as these additional indexes must be created and maintained. Only enable them if you require these specific filtering capabilities.
 :::

@@ -88,8 +88,8 @@ export async function populateWeaviate(client: WeaviateClient, overwriteExisting
                 throw new Error(`Failed to fetch dataset: ${response.statusText}`);
             }
 
-            const data = await response.json();
-            return data.rows.map((row: any) => row.row);
+            const data = (await response.json()) as { rows: { row: DatasetItem }[] };
+            return data.rows.map((row) => row.row);
         } catch (error) {
             console.error(`Error loading dataset ${repo}/${config}:`, error);
             return [];

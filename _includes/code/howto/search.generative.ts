@@ -52,7 +52,7 @@ const searchResponse = await reviews.generate.nearText("a sweet German white win
   },
   // highlight-start
   config: generativeParameters.openAI({
-    model: "gpt-3.5-turbo",
+    model: "gpt-5-mini",
   }),
   // highlight-end
 }, {

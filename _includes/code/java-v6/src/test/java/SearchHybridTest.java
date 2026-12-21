@@ -39,6 +39,7 @@ class SearchHybridTest {
 
   @Test
   void testNamedVectorHybrid() {
+    // START NamedVectorHybrid
     CollectionHandle<Map<String, Object>> reviews =
         client.collections.use("WineReviewNV");
     var response = reviews.query.hybrid(
@@ -50,6 +51,7 @@ class SearchHybridTest {
     for (var o : response.objects()) {
       System.out.println(o.properties());
     }
+    // END NamedVectorHybrid
   }
 
   @Test
@@ -110,7 +112,7 @@ class SearchHybridTest {
 
   @Test
   void testAutocut() {
-    // START autolimit Python
+    // START autocut
     CollectionHandle<Map<String, Object>> jeopardy =
         client.collections.use("JeopardyQuestion");
     var response = jeopardy.query.hybrid("food", q -> q
@@ -123,7 +125,7 @@ class SearchHybridTest {
     for (var o : response.objects()) {
       System.out.println(o.properties());
     }
-    // END autolimit Python
+    // END autocut
   }
 
   @Test

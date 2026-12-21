@@ -1,0 +1,509 @@
+---
+title: "Control access with RBAC roles and users"
+description: "Set up role-based access control (RBAC) in Weaviate. Create database users, give them roles scoped to specific collections, and check what each user can do."
+sidebar_label: "Control access with RBAC roles and users"
+displayed_sidebar: othersSidebar
+custom_edit_url: "https://github.com/weaviate/recipes/blob/main/weaviate-features/rbac/simple-rbac.ipynb"
+keywords: ["RBAC", "Security"]
+---
+
+{/* Generated from weaviate/recipes@479ba01ef918402d4ac2c3f1d6b47fbf9aa890c3 weaviate-features/rbac/simple-rbac.ipynb. Do not edit here: edit the notebook. */}
+
+import RecipeHeader from '@site/src/components/RecipeHeader';
+
+<RecipeHeader slug="rbac" section="weaviate" />
+
+[**Role-based access control (RBAC)**](https://docs.weaviate.io/weaviate/configuration/rbac) in Weaviate lets you decide which users can read, write or manage which collections, tenants and other resources, so every user or application gets only the access it needs. In this recipe you create two **database users**, a developer and an intern, give each one a custom role that covers only the collections whose names start with `dev`, and then connect as each user to see what they can and cannot do. Database users are created and managed by Weaviate itself through the API. If your users come from an external identity provider, you can assign the same roles to OIDC users instead.
+
+## Prerequisites
+
+- **Docker with Docker Compose.** The [`compose.yaml`](https://github.com/weaviate/recipes/blob/479ba01ef918402d4ac2c3f1d6b47fbf9aa890c3/weaviate-features/rbac/compose.yaml) file next to this notebook starts Weaviate 1.41.3 on ports 8080 and 50051 with API key authentication, RBAC and database users turned on.
+- **Python 3.10 or later** with the `weaviate-client` package, version 4.18 or later (the install step below takes care of it).
+- **No model provider keys.** The recipe supplies its own vectors. The only key it uses is the root user's API key from the compose file.
+- **A local machine, not Colab.** The recipe connects to the Weaviate instance that Docker runs on your machine.
+- **Under a minute** to run, once Weaviate is up.
+
+## Set up
+
+RBAC and database users are turned on when Weaviate starts, through environment variables in the compose file. It defines the root user `root-user` with the API key `root-user-key`, which the next steps use. Start Weaviate from the recipe's folder:
+
+```bash
+docker compose up -d
+```
+
+Install the Python client.
+
+```python
+!pip install -Uq "weaviate-client>=4.18,<5"
+```
+
+Connect as the root user. The root user holds the predefined `root` role, which has full access to every resource, so it can create the users, roles and collections in this recipe.
+
+```python
+import weaviate
+
+client = weaviate.connect_to_local(
+    auth_credentials=weaviate.classes.init.Auth.api_key("root-user-key")
+)
+print(f"Connected: {client.is_ready()}, Weaviate {client.get_meta()['version']}")
+```
+
+```text title="Output"
+Connected: True, Weaviate 1.41.3
+```
+
+List the collections. The instance is new, so the result is empty.
+
+```python
+client.collections.list_all()
+```
+
+```text title="Output"
+{}
+```
+
+## Check the predefined roles and users
+
+Before you create anything, look at what Weaviate ships with. A role is a set of **permissions**, and each permission allows actions on one resource type, such as collections, tenants, data objects, backups, users or roles. See the [available permissions](https://docs.weaviate.io/weaviate/configuration/rbac#available-permissions) for the full list.
+
+This step prints a table of the predefined roles. An entry says `read` when a role has only read actions on a resource type, `all` when it has every action that the `root` role has, and `-` when it has none. This step also hides a client warning about permission types that the client does not know, such as namespaces.
+
+```python
+import warnings
+
+# Hide the client warning about permission types it does not know, such as namespaces
+warnings.filterwarnings("ignore", message="RBAC001")
+
+roles = client.roles.list_all()
+role_names = sorted(roles)
+resource_types = [name for name in vars(roles["root"]) if name.endswith("_permissions")]
+
+
+def actions(role, resource_type):
+    return {action for permission in getattr(role, resource_type) for action in permission.actions}
+
+
+def access(role, resource_type):
+    """read: read actions only, all: every action of the root role, -: none."""
+    granted = actions(role, resource_type)
+    if not granted:
+        return "-"
+    if all(action.value.startswith("read") for action in granted):
+        return "read"
+    return "all" if granted == actions(roles["root"], resource_type) else "some"
+
+
+print(("resource".ljust(13) + "".join(name.ljust(len(name) + 2) for name in role_names)).rstrip())
+for resource_type in resource_types:
+    row = resource_type.removesuffix("_permissions").ljust(13)
+    row += "".join(access(roles[name], resource_type).ljust(len(name) + 2) for name in role_names)
+    print(row.rstrip())
+```
+
+```text title="Output"
+resource     admin  operator_metadata_reader  read-only  root  viewer
+alias        all    read                      read       all   read
+cluster      read   read                      read       read  read
+collections  all    read                      read       all   read
+data         all    -                         read       all   read
+roles        all    read                      read       all   read
+users        all    read                      read       all   read
+backups      all    read                      read       all   read
+mcp          all    -                         read       all   read
+nodes        read   read                      read       read  read
+tenants      all    read                      read       all   read
+replicate    all    read                      read       all   read
+groups       all    read                      read       all   read
+```
+
+The `root` and `admin` roles have the same permissions: every action on every resource type. Cluster and node metadata have only read actions, so every role shows `read` there. The `viewer` and `read-only` roles allow only reads. The `operator_metadata_reader` role reads metadata, such as collection definitions, users and roles, but has no data or MCP permissions.
+
+Next, check which users hold the `root` role. The compose file makes `root-user` a root user.
+
+```python
+assigned_users = client.roles.get_user_assignments(role_name="root")
+
+for user in assigned_users:
+    print(user)
+```
+
+```text title="Output"
+UserAssignment(user_id='root-user', user_type=<UserTypes.DB_STATIC: 'db_env_user'>)
+```
+
+List all database users. At this point `root-user` is the only one. Its type is `db_env_user`, which means it is defined through environment variables and [cannot be changed through the API](https://docs.weaviate.io/weaviate/configuration/rbac/manage-users).
+
+```python
+for user in sorted(client.users.db.list_all(), key=lambda user: user.user_id):
+    print(f"{user.user_id}: type {user.user_type.value}, roles {user.role_names}")
+```
+
+```text title="Output"
+root-user: type db_env_user, roles ['root']
+```
+
+## Create the database users
+
+Create the two database users. Weaviate generates an API key for each new user and returns it when it creates the user. The recipe keeps the keys in variables to connect as these users later, and never prints them.
+
+```python
+developer_api_key = client.users.db.create(user_id="developer1")
+print("Created user developer1")  # The key stays in developer_api_key, never print it
+```
+
+```text title="Output"
+Created user developer1
+```
+
+Create the intern user the same way.
+
+```python
+intern_api_key = client.users.db.create(user_id="intern1")
+print("Created user intern1")  # The key stays in intern_api_key, never print it
+```
+
+```text title="Output"
+Created user intern1
+```
+
+List the users again. Both new users have the type `db_user`, which you can manage fully through the API, and neither has a role yet.
+
+```python
+for user in sorted(client.users.db.list_all(), key=lambda user: user.user_id):
+    print(f"{user.user_id}: type {user.user_type.value}, roles {user.role_names}")
+```
+
+```text title="Output"
+developer1: type db_user, roles []
+intern1: type db_user, roles []
+root-user: type db_env_user, roles ['root']
+```
+
+## Create the roles
+
+Each role in this recipe uses [**name filters**](https://docs.weaviate.io/weaviate/configuration/rbac#name-filters-in-permissions): in a filter like `dev*`, the `*` matches any characters, so the permission applies to every collection whose name starts with `dev`. The two roles differ as follows:
+
+| Resource | `developer` | `intern` |
+|---|---|---|
+| Collections starting with `dev` | Create, read, update, delete | Read |
+| Data in those collections | Create, read, update | Read |
+| Backups of those collections | Manage | None |
+
+Data permissions also take a tenant filter, and both roles set it to `*`. A tenant filter such as `dev*` never matches a collection without multi-tenancy, and the collections in this recipe do not use it, so a `dev*` tenant filter would deny access to their data. For the same reason the roles have no tenant permissions, which matter only for [multi-tenant collections](https://docs.weaviate.io/weaviate/configuration/rbac#collection-and-tenant-permissions).
+
+### Create the developer role
+
+This step builds the list of permissions for the developer and creates the role. [Setting a permission to `False`](https://docs.weaviate.io/weaviate/configuration/rbac#permission-behavior) leaves it unset, so the developer cannot delete data.
+
+```python
+from weaviate.classes.rbac import Permissions
+
+developer_permissions = [
+    # Full access to the collections whose names start with "dev"
+    Permissions.collections(
+        collection="dev*",
+        create_collection=True,
+        read_config=True,
+        update_config=True,  # Also needed to add new properties on insert
+        delete_collection=True,
+    ),
+    # Create, read and update data in those collections, but not delete it
+    Permissions.data(
+        collection="dev*",
+        tenant="*",  # A tenant filter like "dev*" never matches a collection without multi-tenancy
+        create=True,
+        read=True,
+        update=True,
+        delete=False,
+    ),
+    # Manage backups of those collections
+    Permissions.backup(
+        collection="dev*",
+        manage=True,
+    ),
+]
+
+client.roles.create(role_name="developer", permissions=developer_permissions)
+print("Created role developer")
+```
+
+```text title="Output"
+Created role developer
+```
+
+List the role names to confirm that `developer` now sits next to the predefined roles.
+
+```python
+print(sorted(client.roles.list_all()))
+```
+
+```text title="Output"
+['admin', 'developer', 'operator_metadata_reader', 'read-only', 'root', 'viewer']
+```
+
+Fetch the role by name to inspect its permissions. The helper prints the actions of each permission and the resources it applies to.
+
+```python
+def show_permissions(role_name):
+    """Print the actions and resource filters of each permission in a role."""
+    role = client.roles.get(role_name=role_name)
+    for name, permissions in vars(role).items():
+        if name.endswith("_permissions"):
+            for permission in permissions:
+                scope = {key: value for key, value in vars(permission).items() if key != "actions"}
+                print(sorted(action.value for action in permission.actions), scope)
+
+
+show_permissions("developer")
+```
+
+```text title="Output"
+['create_collections', 'delete_collections', 'read_collections', 'update_collections'] {'collection': 'Dev*'}
+['create_data', 'read_data', 'update_data'] {'collection': 'Dev*', 'tenant': '*'}
+['manage_backups'] {'collection': 'Dev*'}
+```
+
+Notice that Weaviate stores the collection filter as `Dev*`. Collection names start with an uppercase letter, so Weaviate capitalizes the first letter of the filter, and later turns `devCollection` into `DevCollection` as well.
+
+### Create the intern role
+
+The intern gets the same scope with read access only, and no backup permission.
+
+```python
+intern_permissions = [
+    # Read the configuration of the collections whose names start with "dev"
+    Permissions.collections(
+        collection="dev*",
+        create_collection=False,
+        read_config=True,
+        update_config=False,
+        delete_collection=False,
+    ),
+    # Read the data in those collections
+    Permissions.data(
+        collection="dev*",
+        tenant="*",
+        create=False,
+        read=True,
+        update=False,
+        delete=False,
+    ),
+]
+
+client.roles.create(role_name="intern", permissions=intern_permissions)
+print("Created role intern")
+```
+
+```text title="Output"
+Created role intern
+```
+
+Inspect the intern role. It holds only read actions.
+
+```python
+show_permissions("intern")
+```
+
+```text title="Output"
+['read_collections'] {'collection': 'Dev*'}
+['read_data'] {'collection': 'Dev*', 'tenant': '*'}
+```
+
+## Assign roles to users
+
+A user can hold any number of roles, and gets every permission that any of them grants. Give each user its role.
+
+```python
+client.users.db.assign_roles(user_id="developer1", role_names=["developer"])
+client.users.db.assign_roles(user_id="intern1", role_names=["intern"])
+```
+
+Earlier you listed the users that hold a role. Now do the reverse and list the roles that each user holds.
+
+```python
+for user_id in ["developer1", "intern1"]:
+    print(user_id, sorted(client.users.db.get_assigned_roles(user_id=user_id)))
+```
+
+```text title="Output"
+developer1 ['developer']
+intern1 ['intern']
+```
+
+Each user holds exactly the role you assigned.
+
+## Create the collections
+
+Still as the root user, create two collections with one object each. `ProductionCollection` falls outside both roles, so neither user can access it. Each step deletes the collection first, in case an earlier run left it behind.
+
+```python
+client.collections.delete("ProductionCollection")
+production = client.collections.create("ProductionCollection")
+production.data.insert({"text": "hello this is Production!"}, vector=[1, 2, 3])
+```
+
+```text title="Output"
+UUID('9cfabc8c-22e5-407b-8a06-2f462e67141b')
+```
+
+Now create `devCollection`, which matches the `dev*` filter, so both roles apply to it.
+
+```python
+client.collections.delete("devCollection")
+dev_collection = client.collections.create("devCollection")
+dev_collection.data.insert({"text": "hello this is dev!"}, vector=[1, 2, 3])
+```
+
+```text title="Output"
+UUID('dc03b4e4-3056-4f8b-a3f5-92f28321f793')
+```
+
+## Check what each user can do
+
+### Connect as each user
+
+Open one client per user, with the API keys that Weaviate returned when it created them.
+
+```python
+developer_client = weaviate.connect_to_local(
+    auth_credentials=weaviate.classes.init.Auth.api_key(developer_api_key)
+)
+intern_client = weaviate.connect_to_local(
+    auth_credentials=weaviate.classes.init.Auth.api_key(intern_api_key)
+)
+```
+
+### Write data
+
+The developer role can create data in `devCollection`, so this insert succeeds and returns the new object's UUID.
+
+```python
+developer_client.collections.use("devCollection").data.insert(
+    {"text": "hello this is dev from developer!"}, vector=[1, 2, 3]
+)
+```
+
+```text title="Output"
+UUID('b00be185-95b2-4377-bfda-43cf56716d53')
+```
+
+The intern role cannot create data. The same insert as the intern fails with an insufficient permissions error, which the code catches and prints.
+
+```python
+try:
+    intern_client.collections.use("devCollection").data.insert(
+        {"text": "hello this is dev from intern!"}, vector=[1, 2, 3]
+    )
+except weaviate.exceptions.InsufficientPermissionsError as e:
+    print("Intern does not have permissions to insert data into devCollection:", e)
+```
+
+```text title="Output"
+Intern does not have permissions to insert data into devCollection: forbidden! Unexpected status code: 403, with response body: {'error': [{'message': "rbac: authorization, forbidden action: user 'intern1' has insufficient permissions to create_data [[Domain: data, Collection: DevCollection, Tenant: *]]"}]}.
+```
+
+Weaviate answers with a 403 status code and names the missing permission, `create_data`, on `DevCollection`.
+
+### Update and delete data
+
+The developer role allows updates but not deletes. This step updates an object as the developer, then tries to delete the same object.
+
+```python
+import re
+
+developer_dev = developer_client.collections.use("devCollection")
+target = developer_dev.query.fetch_objects(limit=1).objects[0]
+
+developer_dev.data.update(uuid=target.uuid, properties={"text": "hello this is dev, updated by developer!"})
+print("developer1 updated:", developer_dev.query.fetch_object_by_id(target.uuid).properties["text"])
+
+try:
+    developer_dev.data.delete_by_id(target.uuid)
+    print("developer1 deleted the object")
+except weaviate.exceptions.InsufficientPermissionsError as e:
+    # The 403 response names the missing permission
+    missing = re.search(r"insufficient permissions to (\w+)", str(e)).group(1)
+    print(f"developer1 cannot delete: {type(e).__name__}, missing {missing}")
+```
+
+```text title="Output"
+developer1 updated: hello this is dev, updated by developer!
+developer1 cannot delete: InsufficientPermissionsError, missing delete_data
+```
+
+The update succeeds. The delete fails with an `InsufficientPermissionsError`, because no role of the developer grants `delete_data`.
+
+### List and read collections
+
+Print the collections that each user can list. Both roles cover the same `dev*` collections, and neither covers `ProductionCollection`.
+
+```python
+for user_id, user_client in [("developer1", developer_client), ("intern1", intern_client)]:
+    print(f"{user_id} can list: {sorted(user_client.collections.list_all())}")
+```
+
+```text title="Output"
+developer1 can list: ['DevCollection']
+intern1 can list: ['DevCollection']
+```
+
+Both users list only `DevCollection`. `ProductionCollection` exists, but neither role lets a user see it. Try to read `ProductionCollection` as each user.
+
+```python
+for user_id, user_client in [("developer1", developer_client), ("intern1", intern_client)]:
+    try:
+        user_client.collections.use("ProductionCollection").query.fetch_objects(limit=1)
+        print(f"{user_id} can read ProductionCollection")
+    except weaviate.exceptions.InsufficientPermissionsError:
+        print(f"{user_id} cannot read ProductionCollection")
+```
+
+```text title="Output"
+developer1 cannot read ProductionCollection
+intern1 cannot read ProductionCollection
+```
+
+Neither role covers that collection, so both reads fail. Finally, read `devCollection` as the intern.
+
+```python
+result = intern_client.collections.use("devCollection").query.fetch_objects(limit=10)
+print(f"intern1 can read devCollection: {len(result.objects)} objects")
+```
+
+```text title="Output"
+intern1 can read devCollection: 2 objects
+```
+
+The intern sees both objects: the one the root user inserted and the one the developer inserted.
+
+## Clean up
+
+Close the user clients, then delete the users, roles and collections this recipe created, so it can run again on the same instance.
+
+```python
+developer_client.close()
+intern_client.close()
+
+for user_id in ["developer1", "intern1"]:
+    client.users.db.delete(user_id=user_id)
+for role_name in ["developer", "intern"]:
+    client.roles.delete(role_name=role_name)
+client.collections.delete(["ProductionCollection", "devCollection"])
+
+client.close()
+print("Done.")
+```
+
+```text title="Output"
+Done.
+```
+
+To stop Weaviate, run `docker compose down` in the recipe's folder.
+
+## Next steps
+
+- [RBAC overview](https://docs.weaviate.io/weaviate/configuration/rbac): roles, permissions and how they combine.
+- [Manage roles](https://docs.weaviate.io/weaviate/configuration/rbac/manage-roles): create, update, inspect and delete roles, with examples for every permission type.
+- [Manage users](https://docs.weaviate.io/weaviate/configuration/rbac/manage-users): create database users, rotate their API keys and assign roles to database and OIDC users.
+- [Enable and configure RBAC](https://docs.weaviate.io/deploy/configuration/configuring-rbac): turn on RBAC and database users in Docker and Kubernetes deployments.
+- [Create tenants automatically on import](https://docs.weaviate.io/weaviate/recipes/automatic-tenant-creation): a recipe for multi-tenant collections, where tenant permissions apply.

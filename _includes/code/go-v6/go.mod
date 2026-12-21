@@ -2,8 +2,7 @@ module weaviate.io/docs-go-v6
 
 go 1.26.10
 
-// TODO: pin v6.0.0 once released, then run `go mod tidy` and commit go.sum.
-require github.com/weaviate/weaviate-go-client/v6 v6.0.0
+require github.com/weaviate/weaviate-go-client/v6 v6.0.1
 
 require (
 	github.com/google/uuid v1.6.0
@@ -28,7 +27,7 @@ require (
 	github.com/weaviate/weaviate/grpc/generated/protocol v0.0.0-20260910114322-ea6fe86ddafd // indirect
 	go.yaml.in/yaml/v3 v3.0.4 // indirect
 	golang.org/x/mod v0.41.0 // indirect
-	golang.org/x/net v0.59.0 // indirect
+	golang.org/x/net v0.60.0 // indirect
 	golang.org/x/sync v0.23.0 // indirect
 	golang.org/x/sys v0.48.0 // indirect
 	golang.org/x/text v0.42.0 // indirect

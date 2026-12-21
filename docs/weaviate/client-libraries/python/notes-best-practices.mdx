@@ -96,31 +96,14 @@ If you see errors while using the `generate` submodule, try increasing the query
 
 #### Authentication
 
-Some of the `connect` helper functions take authentication credentials. For example, `connect_to_weaviate_cloud` accepts a WCD API key or OIDC authentication credentials.
+Some of the `connect` helper functions take authentication credentials. For example, `connect_to_weaviate_cloud` accepts a Weaviate Cloud API key.
 
-<Tabs groupId="authentication">
-  <TabItem value="api_key" label="API Key">
-    <FilteredTextBlock
-      text={PythonCode}
-      startMarker="# WCDInstantiation"
-      endMarker="# END WCDInstantiation"
-      language="py"
-    />
-  </TabItem>
-  <TabItem value="oidc" label="OIDC Credentials">
-    <FilteredTextBlock
-      text={PythonCode}
-      startMarker="# WCDwOIDCInstantiation"
-      endMarker="# END WCDwOIDCInstantiation"
-      language="py"
-    />
-
-import WCDOIDCWarning from "/_includes/wcd-oidc.mdx";
-
-<WCDOIDCWarning />
-
-  </TabItem>
-</Tabs>
+<FilteredTextBlock
+  text={PythonCode}
+  startMarker="# WCDInstantiation"
+  endMarker="# END WCDInstantiation"
+  language="py"
+/>
 
 For OIDC authentication with the Client Credentials flow, use the `AuthClientCredentials` class.
 

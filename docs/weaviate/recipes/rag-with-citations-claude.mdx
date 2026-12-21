@@ -1,0 +1,323 @@
+---
+title: "Build RAG with citations using Claude"
+description: "Get RAG answers that cite their sources. Retrieve Wikipedia passages with Weaviate hybrid search and send them to Claude with the Anthropic Citations API."
+sidebar_label: "Build RAG with citations using Claude"
+displayed_sidebar: othersSidebar
+custom_edit_url: "https://github.com/weaviate/recipes/blob/main/weaviate-features/model-providers/anthropic/rag_with_citations_anthropic_claude-3-5-sonnet.ipynb"
+keywords: ["RAG", "Anthropic", "Citations"]
+---
+
+{/* Generated from weaviate/recipes@479ba01ef918402d4ac2c3f1d6b47fbf9aa890c3 weaviate-features/model-providers/anthropic/rag_with_citations_anthropic_claude-3-5-sonnet.ipynb. Do not edit here: edit the notebook. */}
+
+import RecipeHeader from '@site/src/components/RecipeHeader';
+
+<RecipeHeader slug="rag-with-citations-claude" section="weaviate" />
+
+RAG with citations combines Weaviate retrieval with Anthropic's [Citations API](https://www.anthropic.com/news/introducing-citations-api), so each part of Claude's answer points back to the exact passage of a retrieved document that it came from. In this recipe you scrape Wikipedia pages about machine learning into a Weaviate collection, retrieve the most relevant pages with a [hybrid search](https://docs.weaviate.io/weaviate/search/hybrid), and send them to Claude as documents with citations turned on. Weaviate handles the retrieval, and the recipe calls the Anthropic API directly, not through Weaviate's [generative integration](https://docs.weaviate.io/weaviate/model-providers/anthropic/generative), so it can read the citations from Claude's response. Use citations over a plain RAG prompt when readers need to check where each statement in an answer comes from.
+
+## Prerequisites
+
+- **A Weaviate Cloud database.** Create one in the [Weaviate Cloud console](https://console.weaviate.cloud/), and note its REST endpoint URL and an admin API key.
+- **Python 3.10 or later** with the `weaviate-client` package, version 4.16 or later, plus `wikipedia` and `anthropic` (the install step below takes care of them).
+- **An OpenAI API key** for the `text-embedding-3-large` embeddings that Weaviate creates on import and for each search query. OpenAI bills those calls.
+- **An Anthropic API key** for the call to `claude-sonnet-4-6`. Anthropic bills that call.
+- **Four environment variables**, which the recipe reads: `WEAVIATE_URL` (the REST endpoint URL), `WEAVIATE_API_KEY` (the admin API key), `OPENAI_API_KEY` and `ANTHROPIC_API_KEY`. In Colab, store them as Colab secrets with the same names. The Anthropic client reads `ANTHROPIC_API_KEY` by itself.
+- **A local machine or Colab.**
+
+## Set up
+
+Install the Weaviate Python client, the `wikipedia` library that fetches the pages, and the Anthropic SDK.
+
+```python
+%pip install -q "weaviate-client>=4.16,<5" wikipedia anthropic
+```
+
+Import the libraries. `textwrap` from the Python standard library wraps the printed answer.
+
+```python
+import os
+import textwrap
+
+import anthropic
+import weaviate
+import wikipedia
+from weaviate.classes.config import Configure, DataType, Property
+from weaviate.classes.init import Auth
+from wikipedia import WikipediaPage
+```
+
+Connect to your Weaviate Cloud database. The connection passes your OpenAI key in a header, because Weaviate calls OpenAI to create the embeddings on import and for each search query. In Colab, the cell reads the four keys from Colab secrets.
+
+```python
+try:  # Colab secrets, when running in Colab
+    from google.colab import userdata
+
+    for name in ("WEAVIATE_URL", "WEAVIATE_API_KEY", "OPENAI_API_KEY", "ANTHROPIC_API_KEY"):
+        try:
+            os.environ.setdefault(name, userdata.get(name))
+        except Exception:
+            pass
+except ImportError:
+    pass
+
+# OpenAI creates the embeddings only, Claude does the generation
+headers = {"X-OpenAI-Api-Key": os.environ["OPENAI_API_KEY"]}
+
+client = weaviate.connect_to_weaviate_cloud(
+    cluster_url=os.environ["WEAVIATE_URL"],
+    auth_credentials=Auth.api_key(os.environ["WEAVIATE_API_KEY"]),
+    headers=headers,
+)
+
+print(f"Connected: {client.is_ready()}, Weaviate {client.get_meta()['version']}")
+```
+
+```text title="Output"
+Connected: True, Weaviate 1.40.13
+```
+
+## Create the collection
+
+Create a `wikipedia` collection for the pages, with their title, content and categories. The collection uses the [OpenAI vectorizer](https://docs.weaviate.io/weaviate/model-providers/openai/embeddings) with `text-embedding-3-large` at 256 dimensions. The vectorizer only provides the embeddings for the hybrid search, so its choice does not matter for citations. The cell deletes the collection first, so you can run the recipe again.
+
+```python
+COLLECTION = "wikipedia"
+
+client.collections.delete(COLLECTION)  # no error if it does not exist
+collection = client.collections.create(
+    COLLECTION,
+    properties=[
+        Property(name="title", data_type=DataType.TEXT, description="The title of the Wikipedia page"),
+        Property(name="content", data_type=DataType.TEXT, description="The content of the Wikipedia page"),
+        Property(name="categories", data_type=DataType.TEXT_ARRAY, description="The categories of the Wikipedia page"),
+    ],
+    vector_config=Configure.Vectors.text2vec_openai(
+        model="text-embedding-3-large",
+        dimensions=256,
+    ),
+)
+```
+
+## Prepare the data
+
+The knowledge base is a small set of Wikipedia pages about machine learning. These helpers search Wikipedia for a term and take the top page. From the pages it links to, they keep the titles that contain the word "learning", sort them alphabetically and fetch the first `MAX_LINKED_PAGES` of them, so the dataset is the top page plus at most 40 linked pages. A link that leads to a disambiguation page or a missing page is skipped, and Wikipedia's links change over time, so the exact set of pages can differ between runs. Each page keeps its title, categories and its first 4,000 words, which stays under the vectorizer's token limit. The helpers identify the recipe to Wikipedia, as its [policy for scripts](https://foundation.wikimedia.org/wiki/Policy:Wikimedia_Foundation_User-Agent_Policy) asks, and pause between pages, so the scrape takes about two minutes. If Wikipedia still throttles a request, they retry it a few times before they stop with an error.
+
+```python
+import time
+
+import requests
+
+MAX_LINKED_PAGES = 40  # keeps the scrape and the embedding calls small
+MAX_WORDS = 4000  # stays under the vectorizer's token limit
+PAUSE = 1  # seconds between Wikipedia pages
+ATTEMPTS = 3
+
+# Wikipedia asks scripts to name themselves and give a contact URL
+wikipedia.set_user_agent("weaviate-recipes/1.0 (https://github.com/weaviate/recipes)")
+
+
+def polite(fetch, *args):
+    # Pauses before each call and retries a throttled one, which comes back as non-JSON or a timeout
+    for attempt in range(1, ATTEMPTS + 1):
+        time.sleep(PAUSE * attempt**2)
+        try:
+            return fetch(*args)
+        except (requests.exceptions.RequestException, wikipedia.exceptions.HTTPTimeoutError) as error:
+            last_error = error
+    raise RuntimeError("Wikipedia refused or throttled the requests. Wait a minute, then run this cell again.") from last_error
+
+
+def get_page(title):
+    try:
+        page = WikipediaPage(title)
+        words = page.content.split()
+        return page, {
+            "title": page.title.replace("/", "_"),
+            "content": " ".join(words[:MAX_WORDS]),
+            "categories": page.categories,
+        }
+    except (wikipedia.exceptions.DisambiguationError, wikipedia.exceptions.PageError):
+        return None, None
+
+
+def scrape_wikipedia_page(search_term, keyword="learning"):
+    top_title = polite(wikipedia.search, search_term, 1)[0]
+    top_page, top_contents = polite(get_page, top_title)
+    data = [top_contents]
+
+    # Sorted and capped, so every run fetches the same links
+    links = sorted(link for link in polite(lambda: top_page.links) if keyword in link.lower())
+    for link in links[:MAX_LINKED_PAGES]:
+        _, contents = polite(get_page, link)
+        if contents is not None:
+            data.append(contents)
+    return data
+```
+
+Scrape the pages and add them with a [batch import](https://docs.weaviate.io/weaviate/manage-objects/import), which sends the objects in groups instead of one request per page. After the batch closes, `collection.batch.failed_objects` holds the objects that failed, and the cell prints one summary line.
+
+```python
+data = scrape_wikipedia_page("machine learning")
+
+with collection.batch.fixed_size(batch_size=20) as batch:
+    for item in data:
+        batch.add_object(properties=item)
+
+failed = collection.batch.failed_objects
+print(f"Imported {len(data) - len(failed)} of {len(data)} pages, {len(failed)} failed")
+```
+
+```text title="Output"
+Imported 41 of 41 pages, 0 failed
+```
+
+The summary line shows how many pages reached the collection. The search in the next step runs over those pages only.
+
+## Build the RAG pipeline
+
+These functions make up the RAG pipeline. `query_wikipedia` runs a hybrid search and returns the five best pages. `create_message_with_documents` turns each page into a `document` content block with `"citations": {"enabled": True}`, followed by the question, and `generate_response` sends that message to Claude with a small `max_tokens` cap, which keeps the answer short.
+
+```python
+MODEL = "claude-sonnet-4-6"
+
+
+# Hybrid search returns the most relevant pages for the query
+def query_wikipedia(query):
+    response = collection.query.hybrid(query, limit=5)
+    return [obj.properties for obj in response.objects]
+
+
+# Each page becomes a document block with citations turned on
+def create_message_with_documents(prompt, objects):
+    content = []
+    for obj in objects:
+        content.append({
+            "type": "document",
+            "source": {
+                "type": "text",
+                "media_type": "text/plain",
+                "data": obj["content"],
+            },
+            "title": obj["title"],
+            "context": str(obj["categories"]),
+            "citations": {"enabled": True},
+        })
+    content.append({"type": "text", "text": prompt})
+    return [{"role": "user", "content": content}]
+
+
+# Retrieve the pages, then ask Claude to answer from them
+def generate_response(anthropic_client, prompt):
+    objects = query_wikipedia(prompt)
+    return anthropic_client.messages.create(
+        model=MODEL,
+        max_tokens=512,
+        messages=create_message_with_documents(prompt, objects),
+    )
+```
+
+## Generate an answer with citations
+
+Create the Anthropic client and ask a question that the retrieved pages answer. The question asks for a short answer, so the printed result stays readable.
+
+```python
+anthropic_client = anthropic.Anthropic()
+
+question = "In three or four sentences, what are the main types of machine learning and how do they differ?"
+response = generate_response(anthropic_client, question)
+```
+
+## Show the answer and its sources
+
+Claude returns its answer as a list of text blocks. A block that draws on a document carries `citations`, and each citation holds the cited text, the document's title and its index in the request. This step adds a numbered marker such as `[1]` after each cited block, then lists each marker with the title of its Wikipedia page and the start of the cited passage. The function caps the answer lines and the listed sources, so the output stays short whatever the answer holds.
+
+```python
+MAX_ANSWER_LINES = 20
+MAX_SOURCES = 10
+WIDTH = 90
+
+
+def printable(text):
+    # Drop control characters, such as terminal color codes
+    return "".join(ch for ch in text if ch.isspace() or ch.isprintable())
+
+
+def format_answer(response, width=WIDTH, max_answer_lines=MAX_ANSWER_LINES, max_sources=MAX_SOURCES):
+    answer = ""
+    sources = []  # (title, cited text), numbered from 1
+    numbers = {}  # the same passage cited twice keeps one number
+    for block in response.content:
+        if block.type != "text":
+            continue
+        text = block.text.rstrip()
+        markers = ""
+        for citation in block.citations or []:
+            key = (citation.document_index, citation.cited_text)
+            if key not in numbers:
+                sources.append((citation.document_title or "Untitled", citation.cited_text.strip()))
+                numbers[key] = len(sources)
+            markers += f"[{numbers[key]}]"
+        answer += text + markers + block.text[len(text):]
+
+    lines = []
+    for paragraph in printable(answer).strip().split("\n"):
+        lines.extend(textwrap.wrap(paragraph, width) or [""])
+    if len(lines) > max_answer_lines:
+        lines = lines[: max_answer_lines - 1] + ["..."]
+
+    lines += ["", "Sources:"]
+    for number, (title, quote) in enumerate(sources[:max_sources], start=1):
+        line = f'[{number}] {title[:40]}: "{quote}"'
+        lines.append(textwrap.shorten(printable(line), width, placeholder=' ..."'))
+    if len(sources) > max_sources:
+        lines.append(f"... and {len(sources) - max_sources} more")
+    if not sources:
+        lines.append("(no citations)")
+    return "\n".join(lines)
+
+
+print(format_answer(response))
+```
+
+```text title="Output"
+Based on the documents, here is a summary of the main types of machine learning and how
+they differ:
+
+Feature learning — a core part of machine learning — can be **supervised**,
+**unsupervised**, or **self-supervised**. In supervised learning, features are learned
+using labeled input data, where the model must produce a ground truth label as output. In
+unsupervised learning, features are learned from unlabeled data by analyzing relationships
+between points in the dataset. In self-supervised learning, features are also learned from
+unlabeled data, but input-label pairs are constructed from each data point, enabling
+learning through supervised methods such as gradient descent.[1][2][3]
+
+Beyond these, machine learning algorithms can broadly be used for **prediction**,
+**classification**, and **feature detection and selection**, where classification
+algorithms output a categorical class while prediction algorithms output a numerical
+valued feature.[4]
+
+Sources:
+[1] Representation learning: "Feature learning can be either supervised, ..."
+[2] Representation learning: "In unsupervised feature learning, features are learned ..."
+[3] Representation learning: "In self-supervised feature learning, features are ..."
+[4] Machine learning in biology: "== Tasks == Machine learning algorithms in ..."
+```
+
+The answer carries numbered markers, and the list below it maps each marker to the Wikipedia page and the passage that the text before the marker came from. The API extracts the cited text from the documents you sent, so each quote is an exact passage of a retrieved page, shortened to fit one line.
+
+## Clean up
+
+Delete the collection and close the client.
+
+```python
+client.collections.delete(COLLECTION)
+client.close()
+```
+
+## Next steps
+
+- [Anthropic generative AI](https://docs.weaviate.io/weaviate/model-providers/anthropic/generative): configure Claude as a collection's generative model and run RAG inside Weaviate.
+- [Retrieval augmented generation](https://docs.weaviate.io/weaviate/search/generative): single prompt and grouped task RAG queries in every client library.
+- [Hybrid search](https://docs.weaviate.io/weaviate/search/hybrid): fusion methods, `alpha` and the other options of the retrieval step.
+- [Embed and search with Weaviate Embeddings](https://docs.weaviate.io/weaviate/recipes/weaviate_embeddings_service): a recipe that runs RAG through Weaviate's generative integration.
+- [Run multimodal RAG on PDFs with ColPali](https://docs.weaviate.io/weaviate/recipes/multi-vector-colipali-rag): a recipe that answers questions about PDF pages with a vision language model.

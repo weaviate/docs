@@ -8,7 +8,7 @@ image: og/docs/query-agent.png
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
-The Query Agent is available as a remote [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) server hosted by Weaviate. Any MCP-compatible client can use it to query the data in your Weaviate Cloud cluster, with no client library to install. Examples include coding assistants such as Claude Code and Cursor, workspace assistants such as Notion AI, and agent frameworks such as LangChain or Pydantic AI.
+The Query Agent is available as a remote [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) server hosted by Weaviate. Any MCP-compatible client can use it to query the data in your Weaviate Cloud database, with no client library to install. Examples include coding assistants such as Claude Code and Cursor, workspace assistants such as Notion AI, and agent frameworks such as LangChain or Pydantic AI.
 
 The server exposes two tools that map to the Query Agent's [Ask Mode](../guides/ask_mode.md) and [Search Mode](../guides/search_mode.md):
 
@@ -30,8 +30,8 @@ The server reads the following HTTP headers. Every request must include `Authori
 
 | Header | Required | Value |
 | --- | --- | --- |
-| `Authorization` | Yes | `Bearer <WEAVIATE_API_KEY>`: an API key for your Weaviate Cloud cluster. |
-| `X-Weaviate-Cluster-Url` | Yes | Your Weaviate Cloud cluster URL, such as `https://abc123.c0.us-west3.gcp.weaviate.cloud`. |
+| `Authorization` | Yes | `Bearer <WEAVIATE_API_KEY>`: an API key for your Weaviate Cloud database. |
+| `X-Weaviate-Cluster-Url` | Yes | Your Weaviate Cloud database URL, such as `https://abc123.c0.us-west3.gcp.weaviate.cloud`. |
 | Model provider keys, such as `X-OpenAI-Api-Key` | Only if needed | Required if your collections use a third-party model provider (such as `text2vec-openai`) for embeddings. These headers are forwarded to Weaviate, just like the [headers you pass to the Weaviate client](/weaviate/model-providers). |
 
 :::info What does the MCP server have access to?
@@ -44,7 +44,7 @@ The MCP server uses the permissions of the API key you provide. It can only see 
 
 To connect any MCP client, point it at the server URL using the Streamable HTTP transport, and set the headers from [Connection details](#connection-details).
 
-The examples below read your cluster URL and API key from the `WEAVIATE_URL` and `WEAVIATE_API_KEY` environment variables. If your collections use a third-party model provider, add its header (such as `X-OpenAI-Api-Key`) alongside the others.
+The examples below read your database URL and API key from the `WEAVIATE_URL` and `WEAVIATE_API_KEY` environment variables. If your collections use a third-party model provider, add its header (such as `X-OpenAI-Api-Key`) alongside the others.
 
 <Tabs groupId="mcp-clients">
 <TabItem value="claude-code" label="Claude Code">
@@ -185,7 +185,7 @@ uv run query_agent_langchain.py
 
 ## Choosing collections
 
-Both tools take a required `collections` argument. You don't need to tell the model which collections exist: when a client lists the server's tools, each tool's description ends with the collections available in your cluster. For up to 100 collections, the `collections` parameter is also restricted to these names. The model therefore picks from your actual collections instead of guessing.
+Both tools take a required `collections` argument. You don't need to tell the model which collections exist: when a client lists the server's tools, each tool's description ends with the collections available in your database. For up to 100 collections, the `collections` parameter is also restricted to these names. The model therefore picks from your actual collections instead of guessing.
 
 Collection names are case-insensitive for the first letter (`eCommerce` resolves to `ECommerce`), matching the Query Agent client libraries.
 
@@ -205,7 +205,7 @@ Turns a natural-language question into searches and aggregations, then writes an
 <details>
 <summary>Tool description</summary>
 
-The model sees this tool description. The server adds the last line when a client lists the tools, naming the collections in your cluster (here, an example cluster with four collections):
+The model sees this tool description. The server adds the last line when a client lists the tools, naming the collections in your database (here, an example database with four collections):
 
 ```text
 Ask Mode transforms your query into actionable searches or
@@ -263,7 +263,7 @@ Combines AI-powered semantic search with structured filtering and returns the ma
 <details>
 <summary>Tool description</summary>
 
-The model sees this tool description. The server adds the last line when a client lists the tools, naming the collections in your cluster (here, an example cluster with four collections):
+The model sees this tool description. The server adds the last line when a client lists the tools, naming the collections in your database (here, an example database with four collections):
 
 ```text
 Search Mode combines AI-powered semantic search with structured
@@ -344,8 +344,8 @@ The two approaches share a single quota. Queries made through the MCP server cou
 | Error | Cause |
 | --- | --- |
 | `Missing authentication token` or `Missing cluster URL` | The `Authorization` or `X-Weaviate-Cluster-Url` header is missing, or the `Authorization` header does not start with `Bearer `. |
-| `Invalid API key or cluster URL.` | The API key is not valid for the cluster, or the cluster URL is wrong. |
-| `Only Weaviate Cloud clusters are supported...` | The cluster URL does not point to a Weaviate Cloud cluster. |
+| `Invalid API key or cluster URL.` | The API key is not valid for the database, or the database URL is wrong. |
+| `Only Weaviate Cloud clusters are supported...` | The database URL does not point to a Weaviate Cloud database. |
 | `Your organization has disabled Weaviate Agents...` | Enable agents in the **Agents** section of the [Weaviate Cloud console](/go/console?utm_content=agents). |
 | `Unknown or unsupported collection(s): ...` | A collection name does not exist, or the collection is multi-tenant or has multiple named vectors. The error lists the collections that the tools can query. |
 

@@ -6,12 +6,16 @@ import (
 	"fmt"
 	"net/http"
 	"os"
+	"strings"
 	"testing"
 	"time"
 
 	weaviate "github.com/weaviate/weaviate-go-client/v6"
 	"github.com/weaviate/weaviate-go-client/v6/collections"
 	"github.com/weaviate/weaviate-go-client/v6/data"
+	"github.com/weaviate/weaviate-go-client/v6/generate"
+	"github.com/weaviate/weaviate-go-client/v6/modules/anthropic"
+	"github.com/weaviate/weaviate-go-client/v6/modules/ollama"
 	wembed "github.com/weaviate/weaviate-go-client/v6/modules/weaviate"
 	"github.com/weaviate/weaviate-go-client/v6/query"
 )
@@ -341,14 +345,155 @@ func TestQuickstartCloud(t *testing.T) {
 	// END CloudNearText
 }
 
-// TestQuickstartRAG is the placeholder for the quickstart's retrieval augmented
-// generation (RAG) step. The v6 Go client has no generative/RAG support yet
-// (no collection-level generative config and no generate query), so this
-// compiles and skips; the rendered snippet shows only a "Coming soon" note.
-func TestQuickstartRAG(t *testing.T) {
-	t.Skip("not available at v6.0.0-rc.0: the client has no generative query and no collection-level generative config")
-	// TODO[g-despot]: generative (RAG) query pending v6 client support
-	// START RAG
-	// Coming soon
-	// END RAG
+// TestQuickstartLocalRAG runs the local quickstart's retrieval augmented
+// generation (RAG) step: a near-text search whose results go to the Ollama
+// generative integration (llama3.2) with a grouped task. It seeds the Movie
+// collection the earlier quickstart steps create.
+func TestQuickstartLocalRAG(t *testing.T) {
+	ctx := context.Background()
+
+	// START LocalRAG
+	// Step 2.1: Connect to your local Weaviate instance.
+	client, err := weaviate.NewLocal(ctx)
+	if err != nil {
+		// handle error
+		panic(err)
+	}
+	defer client.Close()
+	// END LocalRAG
+
+	// NOT SHOWN TO THE USER: use a client with a longer read timeout for the
+	// llama3.2 call. The deferred Close above still closes the first client.
+	client = connectLocalGenerative(t)
+	defer client.Close()
+
+	// NOT SHOWN TO THE USER: recreate the Movie collection from step 1.
+	_ = client.Collections.Delete(ctx, "Movie")
+	defer client.Collections.Delete(ctx, "Movie")
+	if _, err := client.Collections.Create(ctx, collections.Collection{
+		Name: "Movie",
+		Properties: []collections.Property{
+			{Name: "title", DataType: collections.DataTypeText},
+			{Name: "description", DataType: collections.DataTypeText},
+			{Name: "genre", DataType: collections.DataTypeText},
+		},
+		Vectors: map[string]collections.VectorConfig{
+			"default": {Vectorizer: text2vecOllama{
+				APIEndpoint: "http://ollama:11434",
+				Model:       "nomic-embed-text",
+			}},
+		},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := client.Collections.Use("Movie").Data.Insert(ctx,
+		&data.Object{Properties: map[string]any{
+			"title":       "The Matrix",
+			"description": "A computer hacker learns about the true nature of reality and his role in the war against its controllers.",
+			"genre":       "Science Fiction",
+		}},
+		&data.Object{Properties: map[string]any{
+			"title":       "Spirited Away",
+			"description": "A young girl becomes trapped in a mysterious world of spirits and must find a way to save her parents and return home.",
+			"genre":       "Animation",
+		}},
+	); err != nil {
+		t.Fatal(err)
+	}
+	waitForCount(t, client.Collections.Use("Movie"), 2)
+	waitForNearText(t, client.Collections.Use("Movie"), []string{"sci-fi"})
+
+	// START LocalRAG
+
+	// Step 2.2: Use this collection.
+	movies := client.Collections.Use("Movie")
+
+	// Step 2.3: Perform RAG with the near-text results.
+	// highlight-start
+	response, err := movies.Generate.NearText(ctx, generate.NearText{
+		Query: &query.NearText{
+			Concepts: []string{"sci-fi"},
+			Limit:    1,
+		},
+		Grouped: &generate.GroupedTask{
+			Prompt: "Write a tweet with emojis about this movie.",
+			// Configure the Ollama generative integration.
+			Provider: ollama.Generative{
+				APIEndpoint: "http://ollama:11434", // If using Docker you might need: http://host.docker.internal:11434
+				Model:       "llama3.2",            // The model to use
+			},
+		},
+	})
+	// highlight-end
+	if err != nil {
+		// handle error
+		panic(err)
+	}
+
+	fmt.Println(response.Generative.Text) // Inspect the results
+	// END LocalRAG
+
+	if strings.TrimSpace(response.Generative.Text) == "" {
+		t.Fatal("the RAG query returned no generated text")
+	}
+}
+
+// TestQuickstartCloudRAG is the Weaviate Cloud form of the quickstart's RAG
+// step. It runs when WEAVIATE_URL, WEAVIATE_API_KEY and ANTHROPIC_API_KEY are
+// set and the Cloud instance holds the quickstart's Movie collection.
+func TestQuickstartCloudRAG(t *testing.T) {
+	if os.Getenv("WEAVIATE_URL") == "" || os.Getenv("WEAVIATE_API_KEY") == "" || os.Getenv("ANTHROPIC_API_KEY") == "" {
+		t.Skip("WEAVIATE_URL, WEAVIATE_API_KEY and ANTHROPIC_API_KEY must be set for the Weaviate Cloud RAG test")
+	}
+	ctx := context.Background()
+
+	// START CloudRAG
+	// Best practice: store your credentials in environment variables.
+	// Step 2.1: Connect to your Weaviate Cloud instance.
+	client, err := weaviate.NewWeaviateCloud(
+		ctx,
+		os.Getenv("WEAVIATE_URL"),     // e.g. "my-cluster.weaviate.cloud"
+		os.Getenv("WEAVIATE_API_KEY"), // an admin API key
+		// highlight-start
+		weaviate.WithHeader(http.Header{
+			"X-Anthropic-Api-Key": []string{os.Getenv("ANTHROPIC_API_KEY")},
+		}),
+		// highlight-end
+	)
+	if err != nil {
+		// handle error
+		panic(err)
+	}
+	defer client.Close()
+
+	// Step 2.2: Use this collection.
+	movies := client.Collections.Use("Movie")
+
+	// Step 2.3: Perform RAG with the near-text results.
+	// highlight-start
+	response, err := movies.Generate.NearText(ctx, generate.NearText{
+		Query: &query.NearText{
+			Concepts: []string{"sci-fi"},
+			Limit:    1,
+		},
+		Grouped: &generate.GroupedTask{
+			Prompt: "Write a tweet with emojis about this movie.",
+			// Configure the Anthropic generative integration.
+			Provider: anthropic.Generative{
+				Model: "claude-haiku-4-5",
+			},
+		},
+	})
+	// highlight-end
+	if err != nil {
+		// handle error
+		panic(err)
+	}
+
+	fmt.Println(response.Generative.Text) // Inspect the results
+	// END CloudRAG
+
+	if strings.TrimSpace(response.Generative.Text) == "" {
+		t.Fatal("the RAG query returned no generated text")
+	}
 }

@@ -299,6 +299,10 @@ The custom base URL can be provided via the collection configuration as shown ab
 
 The default base URL is `https://api.anthropic.com`.
 
+import CustomBaseUrlNote from '../_includes/custom-base-url-note.md';
+
+<CustomBaseUrlNote />
+
 ### Available models
 
 Weaviate does not validate the model name, so you can set any model that your Anthropic account can reach.
@@ -325,6 +329,7 @@ Once the integrations are configured at the collection, the data management and 
 
 - The [How-to: Manage collections](../../manage-collections/index.mdx) and [How-to: Manage objects](../../manage-objects/index.mdx) guides show how to perform data operations (i.e. create, read, update, delete collections and objects within them).
 - The [How-to: Query & Search](../../search/index.mdx) guides show how to perform search operations (i.e. vector, keyword, hybrid) as well as retrieval augmented generation.
+- The [recipe on RAG with citations using Claude](../../recipes/rag-with-citations-claude.mdx) shows how to get answers that cite the retrieved passages.
 
 ### References
 

@@ -5283,10 +5283,10 @@
   resolved "https://registry.yarnpkg.com/@weaviate/agents/-/agents-1.8.0.tgz#01e0d2ab95d468e67e072fb5161d4023e5fc7262"
   integrity sha512-aRtI/aiY1tb6XpnOiuWPAS8J+3kSV5v1ZS7n0QPOPQpq7bHWKdA1yNwYr7o5oNxrZKdJUXYja4AY0pgV88Hoew==
 
-"@weaviate/core@3.15.2":
-  version "3.15.2"
-  resolved "https://registry.yarnpkg.com/@weaviate/core/-/core-3.15.2.tgz#1313d65424680bb533eef2961547e2118d0e8398"
-  integrity sha512-g/vrdRzkbrePyVqpFV6onJcfMaNweSVibKm1bZgJG5h8PCrKh17XbXy5sSmVU1xbMNxvs8byEASVUpFieuLtwg==
+"@weaviate/core@3.16.0":
+  version "3.16.0"
+  resolved "https://registry.yarnpkg.com/@weaviate/core/-/core-3.16.0.tgz#b200903abb6db579adf111425d130ea37df29f35"
+  integrity sha512-Vk86gkw+e0wUWrO7gSbSc/HNMG5wkg6O9DirUuQttCOliJXYf6awDccVhZTpGgJpOOgcaQIpmtaUjL0/GZw3xA==
   dependencies:
     "@datastructures-js/deque" "^1.0.8"
     abort-controller-x "^0.5.0"
@@ -5298,12 +5298,12 @@
     protobufjs "^7.5.5"
     uuid "^14.0.0"
 
-"@weaviate/node@^3.15.2":
-  version "3.15.2"
-  resolved "https://registry.yarnpkg.com/@weaviate/node/-/node-3.15.2.tgz#2d78deda56fa35f12a198193a885f10edfa71867"
-  integrity sha512-aMrrO0268IuO6Az7iojRSvpXloRHX28O9Id1EyH8rC4BvWjlT+cAsk+9yrcSou/4a9IjDCCRm0lSRdRUg0JsXg==
+"@weaviate/node@^3.16.0":
+  version "3.16.0"
+  resolved "https://registry.yarnpkg.com/@weaviate/node/-/node-3.16.0.tgz#e6d3b4b1a7173c6e68ad3e75c8994e9479322fb5"
+  integrity sha512-q35h2eVfqSp4ssHf9b6pU836x16E5vUPAXAFhNiytY7qg1tK1/vCL4WmhN61k7yREXKvgThS8di+I299h7wslw==
   dependencies:
-    "@weaviate/core" "3.15.2"
+    "@weaviate/core" "3.16.0"
     nice-grpc "^2.1.16"
     nice-grpc-client-middleware-retry "^3.1.15"
 

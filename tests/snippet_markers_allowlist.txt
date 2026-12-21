@@ -1,0 +1,9 @@
+# Known blank code tabs on main. Remove an entry once its tab is fixed.
+# Format: <file containing the FilteredTextBlock> <startMarker>
+_includes/code/quickstart/quickstart.short.import-vectors.query.rag.mdx // RAG
+_includes/code/quickstart/quickstart.short.import_vectors.query.nearvector.mdx //START  NearText
+docs/weaviate/model-providers/ollama/generative.md // START WorkingWithImagesOllama
+docs/weaviate/search/hybrid.md # START Expected NamedVectorNearText results
+docs/weaviate/search/similarity.md # START GetNearObjectGraphQL
+docs/weaviate/tutorials/cross-references.mdx # GetWithCrossRefsGraphQL
+docs/weaviate/tutorials/cross-references.mdx # CrossReferenceGraphQL

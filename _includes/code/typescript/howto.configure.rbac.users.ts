@@ -31,6 +31,30 @@ console.log(newApiKey)
 // END RotateApiKey
 assert.equal( (newApiKey.length > 0) && (newApiKey != userApiKey), true)
 
+// START DeactivateUser
+await client.users.db.deactivate("custom-user")
+// END DeactivateUser
+assert.equal((await client.users.db.byName("custom-user")).active, false)
+
+// START ActivateUser
+await client.users.db.activate("custom-user")
+// END ActivateUser
+assert.equal((await client.users.db.byName("custom-user")).active, true)
+
+// START DeactivateAndRevokeKey
+await client.users.db.deactivate("custom-user", { revokeKey: true })
+// END DeactivateAndRevokeKey
+assert.equal((await client.users.db.byName("custom-user")).active, false)
+
+// Activate the user again and issue a new key, as the old one was revoked
+await client.users.db.activate("custom-user")
+const oldKeyResponse = await fetch("http://localhost:8580/v1/users/own-info", {
+    headers: { Authorization: `Bearer ${newApiKey}` },
+})
+assert.equal(oldKeyResponse.status, 401)
+newApiKey = await client.users.db.rotateKey("custom-user")
+assert.equal((await client.users.db.byName("custom-user")).active, true)
+
 const { permissions } = weaviate
 
 const collectionPermissions = [
@@ -79,7 +103,7 @@ assert.equal((Object.keys(await client.users.db.getAssignedRoles("custom-user"))
 )), true)
 
 // START RevokeRoles
-await client.users.db.revokeRoles("custom-user", "testRole")
+await client.users.db.revokeRoles("testRole", "custom-user")
 // END RevokeRoles
 assert.equal((Object.keys(await client.users.db.getAssignedRoles("custom-user")).some(
     role => role == "testRole"

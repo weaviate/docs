@@ -52,13 +52,12 @@ To use RAG with a [generative model integration](../model-providers/index.md):
     />
   </TabItem>
   <TabItem value="go" label="Go">
-
-{/* TODO: Replace this placeholder with a Go v6 snippet once the full Go client `v6` release with generative search ships. */}
-
-```go
-// Go support coming soon
-```
-
+    <FilteredTextBlock
+      text={GoV6Code}
+      startMarker="// START GenerativeDynamicRag"
+      endMarker="// END GenerativeDynamicRag"
+      language="go6"
+    />
   </TabItem>
   <TabItem value="java" label="Java">
     <FilteredTextBlock
@@ -270,13 +269,12 @@ You can use *generative parameters* to specify additional options when performin
     />
   </TabItem>
   <TabItem value="go" label="Go">
-
-{/* TODO: Replace this placeholder with a Go v6 snippet once the full Go client `v6` release with generative search ships. */}
-
-```go
-// Go support coming soon
-```
-
+    <FilteredTextBlock
+      text={GoV6Code}
+      startMarker="// START GenerativeSingleParameters"
+      endMarker="// END GenerativeSingleParameters"
+      language="go6"
+    />
   </TabItem>
   <TabItem value="java" label="Java">
     <FilteredTextBlock
@@ -495,13 +493,12 @@ You can use *generative parameters* to specify additional options when performin
     />
   </TabItem>
   <TabItem value="go" label="Go">
-
-{/* TODO: Replace this placeholder with a Go v6 snippet once the full Go client `v6` release with generative search ships. */}
-
-```go
-// Go support coming soon
-```
-
+    <FilteredTextBlock
+      text={GoV6Code}
+      startMarker="// START GenerativeGroupedParameters"
+      endMarker="// END GenerativeGroupedParameters"
+      language="go6"
+    />
   </TabItem>
   <TabItem value="java" label="Java">
     <FilteredTextBlock

@@ -1,0 +1,1 @@
+From `v1.39.18`, `v1.40.9`, and `v1.41.1`, Weaviate sends an API key from its environment only to the provider's default URL or to an origin listed in `MODULES_ALLOWED_BASE_URLS`. For a custom base URL, see [Custom base URLs and server-side API keys](/weaviate/model-providers/index.md#custom-base-urls).

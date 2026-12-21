@@ -1,0 +1,378 @@
+---
+title: "Expire data with time to live (TTL)"
+description: "Expire data automatically with time to live (TTL) in Weaviate. Delete objects by creation time, after inactivity or by a date property, with no cleanup job."
+sidebar_label: "Expire data with time to live (TTL)"
+displayed_sidebar: othersSidebar
+custom_edit_url: "https://github.com/weaviate/recipes/blob/main/weaviate-features/ttl/time-to-live.ipynb"
+keywords: ["Time-to-live", "Data lifecycle"]
+---
+
+{/* Generated from weaviate/recipes@2746152c0aed591f01dd9cf31abc8f656d6e8221 weaviate-features/ttl/time-to-live.ipynb. Do not edit here: edit the notebook. */}
+
+import RecipeHeader from '@site/src/components/RecipeHeader';
+
+<RecipeHeader slug="time-to-live" section="weaviate" />
+
+[**Time to live (TTL)**](https://docs.weaviate.io/weaviate/manage-collections/time-to-live) lets Weaviate delete objects automatically once they expire, so you don't have to run your own cleanup job for caches, sessions or other short-lived data. In this recipe you create three collections from a sample of the HuffPost News Category dataset, one for each TTL mode: expire objects a fixed time after creation, after a period without updates, or relative to a date property of the object. You then watch the background deletion process remove the expired objects while the others survive. Use TTL when objects have a known lifetime, and delete objects yourself when their removal depends on events that only your application knows about.
+
+## Prerequisites
+
+- **The latest Weaviate version**, running in Docker with Docker Compose. The [`docker-compose.yml`](https://github.com/weaviate/recipes/blob/2746152c0aed591f01dd9cf31abc8f656d6e8221/weaviate-features/ttl/docker-compose.yml) file next to this notebook starts Weaviate 1.41.3 on ports 8080 and 50051 with the TTL deletion process scheduled every minute.
+- **Python 3.10 or later** with the `weaviate-client` package, version 4.19 or later, plus `datasets` (the install step below takes care of them).
+- **No API keys.** The collections have no vectorizer, and the recipe uses keyword search only.
+- **A local machine, not Colab.** The recipe connects to the Weaviate instance that Docker runs on your machine.
+- **About 5 minutes** to run. Each TTL section waits 1 to 3 minutes for objects to expire and be deleted.
+
+## Set up
+
+The TTL deletion process runs on the cron schedule in the [`OBJECTS_TTL_DELETE_SCHEDULE`](https://docs.weaviate.io/deploy/configuration/env-vars) environment variable. Without it, Weaviate refuses to create a collection with TTL. The compose file sets it to `"* * * * *"` (every minute), so you can watch objects disappear quickly. Start Weaviate from this recipe's folder:
+
+```bash
+docker compose up -d
+```
+
+Install the Weaviate Python client and the `datasets` library.
+
+```python
+!pip install -Uq "weaviate-client>=4.19,<5" datasets
+```
+
+Connect to the local Weaviate instance.
+
+```python
+import weaviate
+
+client = weaviate.connect_to_local()
+
+print(f"Connected: {client.is_ready()}, Weaviate {client.get_meta()['version']}")
+```
+
+```text title="Output"
+Connected: True, Weaviate 1.41.3
+```
+
+## Prepare the data
+
+Stream a sample of 150 articles from the public [HuffPost News Category dataset](https://huggingface.co/datasets/heegyu/news-category-dataset), which needs no auth token. The recipe keeps only the text fields. It does not use the real `date` field, because the date-property section assigns its own dates so the expiry window is observable in a short run.
+
+```python
+from itertools import islice
+from datasets import load_dataset
+
+# Stream the data so you don't download the full 87MB file.
+stream = load_dataset("heegyu/news-category-dataset", split="train", streaming=True)
+
+SAMPLE_SIZE = 150
+articles = [
+    {
+        "headline": row["headline"],
+        "category": row["category"],
+        "short_description": row["short_description"],
+    }
+    for row in islice(stream, SAMPLE_SIZE)
+]
+
+print(f"Loaded {len(articles)} articles")
+articles[0]
+```
+
+```text title="Output"
+Loaded 150 articles
+```
+
+```text title="Output"
+{'headline': 'Over 4 Million Americans Roll Up Sleeves For Omicron-Targeted COVID Boosters',
+ 'category': 'U.S. NEWS',
+ 'short_description': 'Health experts said it is too early to predict whether demand would match up with the 171 million doses of the new boosters the U.S. ordered for the fall.'}
+```
+
+## Define the helpers
+
+`count()` returns the number of objects in a collection, optionally matching a filter. It uses an aggregate query, so its counts include expired objects until the deletion process removes them. `watch()` prints the counts at a fixed interval until a condition is met or a timeout is reached, so you can see objects vanish.
+
+```python
+import time
+from weaviate.classes.query import Filter
+
+
+def count(collection, where=None):
+    """Total objects in the collection, optionally matching a filter."""
+    return collection.aggregate.over_all(filters=where).total_count
+
+
+def watch(collection, timeout=180, interval=15, groups=None, done=None):
+    """Poll the collection count every `interval`s until `done` or `timeout`.
+
+    `groups` is an optional dict of {label: Filter} to also print per-group counts.
+    `done` is an optional predicate `done(collection) -> bool`. Polling stops as soon as
+    it returns True (default: stop when the collection is empty). This lets the cell
+    finish automatically once expiry is complete, instead of always waiting the full
+    timeout (no need to interrupt the kernel manually).
+    """
+    groups = groups or {}
+    done = done or (lambda c: count(c) == 0)
+    start = time.time()
+    while True:
+        elapsed = int(time.time() - start)
+        parts = [f"total={count(collection)}"]
+        for label, f in groups.items():
+            parts.append(f"{label}={count(collection, f)}")
+        print(f"[{elapsed:>4}s]  " + "   ".join(parts))
+        if done(collection):
+            print("Done: expired objects have been deleted")
+            break
+        if time.time() - start >= timeout:
+            print("Timeout reached (increase `timeout` if needed)")
+            break
+        time.sleep(interval)
+```
+
+## Expire objects after creation
+
+[`delete_by_creation_time`](https://docs.weaviate.io/weaviate/manage-collections/time-to-live#relative-to-a-creation-time) expires every object a fixed duration after it was inserted. This fits **ephemeral data**: session context for an AI agent, cached results, one-time tokens, or anything else that should disappear after a short window.
+
+This step sets a 60-second TTL, the minimum by default, and `filter_expired_objects=True`, so search results leave out expired objects even before the deletion process runs. The counts below come from aggregate queries, which the filter does not apply to, so they drop only when the deletion process removes the objects.
+
+```python
+from weaviate.classes.config import Configure
+
+client.collections.delete("NewsEphemeral")
+ephemeral = client.collections.create(
+    name="NewsEphemeral",
+    object_ttl_config=Configure.ObjectTTL.delete_by_creation_time(
+        time_to_live=60,            # seconds (minimum allowed)
+        filter_expired_objects=True,
+    ),
+)
+
+with ephemeral.batch.fixed_size(50) as batch:
+    for a in articles:
+        batch.add_object(a)
+
+print("Inserted:", count(ephemeral))
+```
+
+```text title="Output"
+Inserted: 150
+```
+
+Run a [keyword search](https://docs.weaviate.io/weaviate/search/bm25) right after the import. The objects have not expired yet, so it returns matches.
+
+```python
+res = ephemeral.query.bm25(query="election", limit=3)
+for o in res.objects:
+    print("-", o.properties["headline"])
+```
+
+```text title="Output"
+- Michigan Secretary of State Worried About ‘Violence And Disruption’ Going Into Midterms
+- Democrats Nominate Seth Magaziner In Key Rhode Island House Race
+```
+
+Now wait. Every object was created at roughly the same moment, so they all expire about 60 seconds later and the next run of the deletion process removes them. The count should fall to 0.
+
+```python
+# Objects expire 60s after creation, and the deletion process runs every minute.
+# watch() stops once the collection is empty (the default `done`).
+watch(ephemeral, timeout=180, interval=15)
+print("\nFinal count:", count(ephemeral))
+assert count(ephemeral) == 0, "objects did not expire in time: the deletion ran later than expected, raise `timeout`"
+```
+
+```text title="Output"
+[   0s]  total=150
+[  15s]  total=150
+[  30s]  total=150
+[  45s]  total=150
+[  60s]  total=150
+[  75s]  total=0
+Done: expired objects have been deleted
+
+Final count: 0
+```
+
+The count stays at 150 until the first run of the deletion process after the objects expire, and then drops to 0 in one step.
+
+## Expire objects after inactivity
+
+[`delete_by_update_time`](https://docs.weaviate.io/weaviate/manage-collections/time-to-live#relative-to-a-last-update-time) resets the expiry clock every time an object is updated. Objects that keep being touched survive, and objects that go untouched expire. This models **inactivity-based retention**, for example keeping active user or session records and purging stale ones.
+
+This step tags half the objects with `kept_alive=True`. During the wait you update only those, which refreshes their clock, while the untouched half expires.
+
+```python
+client.collections.delete("NewsKeepAlive")
+keepalive = client.collections.create(
+    name="NewsKeepAlive",
+    object_ttl_config=Configure.ObjectTTL.delete_by_update_time(
+        time_to_live=60,            # seconds
+        filter_expired_objects=True,
+    ),
+)
+
+with keepalive.batch.fixed_size(50) as batch:
+    for i, a in enumerate(articles):
+        batch.add_object({**a, "kept_alive": i % 2 == 0, "refreshes": 0})
+
+kept = Filter.by_property("kept_alive").equal(True)
+stale = Filter.by_property("kept_alive").equal(False)
+
+# Remember the UUIDs to keep refreshing.
+kept_uuids = [o.uuid for o in keepalive.query.fetch_objects(filters=kept, limit=1000).objects]
+
+print("total:", count(keepalive), "| kept_alive:", count(keepalive, kept), "| untouched:", count(keepalive, stale))
+```
+
+```text title="Output"
+total: 150 | kept_alive: 75 | untouched: 75
+```
+
+Run for up to 3 minutes. Every 20 seconds the loop updates the `kept_alive` objects to reset their clock and leaves the others untouched. Watch `kept` stay constant while `stale` drops to 0.
+
+An update that writes the same values back does not change the object, so it does not reset the clock. Each update here increments a `refreshes` counter, and the `try/except` skips objects that already expired and were deleted.
+
+```python
+n = 0
+start = time.time()
+while time.time() - start < 180:
+    n += 1
+    # Refresh only the kept-alive objects, which resets their update-time TTL clock.
+    # The update must change a value (the `refreshes` counter). A no-op update does
+    # not reset the clock, and the object would expire anyway.
+    for u in kept_uuids:
+        try:
+            keepalive.data.update(uuid=u, properties={"refreshes": n})
+        except Exception:
+            pass  # object may have already expired and been swept (404)
+
+    elapsed = int(time.time() - start)
+    print(f"[{elapsed:>4}s]  total={count(keepalive)}   kept={count(keepalive, kept)}   stale={count(keepalive, stale)}")
+
+    # Stop once the untouched half is gone (the kept-alive half has survived).
+    if count(keepalive, stale) == 0:
+        print("Done: untouched objects expired, kept-alive objects survived")
+        break
+    time.sleep(20)
+
+print("\nFinal: kept:", count(keepalive, kept), "| untouched:", count(keepalive, stale))
+assert count(keepalive, stale) == 0 and count(keepalive, kept) == len(kept_uuids)
+```
+
+```text title="Output"
+[   0s]  total=150   kept=75   stale=75
+[  20s]  total=150   kept=75   stale=75
+[  40s]  total=150   kept=75   stale=75
+[  60s]  total=150   kept=75   stale=75
+[  80s]  total=150   kept=75   stale=75
+[ 101s]  total=150   kept=75   stale=75
+[ 121s]  total=75   kept=75   stale=0
+Done: untouched objects expired, kept-alive objects survived
+
+Final: kept: 75 | untouched: 0
+```
+
+The kept-alive half survives every run of the deletion process. The untouched half is removed by a run that comes after its 60 seconds without an update.
+
+## Expire objects by a date property
+
+[`delete_by_date_property`](https://docs.weaviate.io/weaviate/manage-collections/time-to-live#relative-to-a-specific-date-property) expires an object based on one of its own `DATE` properties: the object expires at `value_of(property) + ttl_offset`, and the offset may even be negative. This fits a **freshness window**: keep recent news searchable and let old news age out automatically.
+
+The real articles are from 2022, so this step gives each one a synthetic `publishedDate` purely so the window is observable in a short run: half are "fresh" (published now) and half are "old" (published an hour ago). With a 5-minute offset, the old ones are already past expiry and get deleted on the next run, while the fresh ones survive.
+
+```python
+from datetime import datetime, timezone, timedelta
+from weaviate.classes.config import Property, DataType
+
+client.collections.delete("NewsFreshness")
+freshness = client.collections.create(
+    name="NewsFreshness",
+    properties=[
+        Property(name="headline", data_type=DataType.TEXT),
+        Property(name="category", data_type=DataType.TEXT),
+        Property(name="freshness", data_type=DataType.TEXT),
+        Property(name="publishedDate", data_type=DataType.DATE),
+    ],
+    object_ttl_config=Configure.ObjectTTL.delete_by_date_property(
+        property_name="publishedDate",
+        ttl_offset=timedelta(minutes=5),   # expire 5 min after publishedDate
+        filter_expired_objects=True,
+    ),
+)
+
+now = datetime.now(timezone.utc)
+with freshness.batch.fixed_size(50) as batch:
+    for i, a in enumerate(articles):
+        is_fresh = i % 2 == 0
+        published = now if is_fresh else now - timedelta(hours=1)  # old: already past expiry
+        batch.add_object({
+            "headline": a["headline"],
+            "category": a["category"],
+            "freshness": "fresh" if is_fresh else "old",
+            "publishedDate": published,   # tz-aware datetime (Weaviate DATE = RFC3339)
+        })
+
+fresh = Filter.by_property("freshness").equal("fresh")
+old = Filter.by_property("freshness").equal("old")
+print("total:", count(freshness), "| fresh:", count(freshness, fresh), "| old:", count(freshness, old))
+```
+
+```text title="Output"
+total: 150 | fresh: 75 | old: 75
+```
+
+The "old" articles (`publishedDate` plus 5 minutes is already in the past) are deleted on the next run. The "fresh" ones remain. Watch `old` drop to 0 while `fresh` stays.
+
+```python
+# Stop as soon as the "old" articles are gone (the "fresh" ones persist).
+watch(freshness, timeout=180, interval=15, groups={"fresh": fresh, "old": old},
+      done=lambda c: count(c, old) == 0)
+print("\nFinal: fresh:", count(freshness, fresh), "| old:", count(freshness, old))
+assert count(freshness, old) == 0 and count(freshness, fresh) > 0
+```
+
+```text title="Output"
+[   0s]  total=150   fresh=75   old=75
+[  15s]  total=150   fresh=75   old=75
+[  30s]  total=150   fresh=75   old=75
+[  45s]  total=150   fresh=75   old=75
+[  60s]  total=75   fresh=75   old=0
+Done: expired objects have been deleted
+
+Final: fresh: 75 | old: 0
+```
+
+The old articles are removed by the next run of the deletion process, and the fresh ones stay until 5 minutes after their `publishedDate`.
+
+## Choose a TTL mode
+
+Pick the mode from what should start the clock:
+
+| Mode | Constructor | Object expires at | Use it for |
+|------|-------------|-------------------|------------|
+| Creation time | `Configure.ObjectTTL.delete_by_creation_time` | `created + time_to_live` | Ephemeral caches and session stores |
+| Update time | `Configure.ObjectTTL.delete_by_update_time` | `last_updated + time_to_live` | Keep-alive and inactivity-based retention |
+| Date property | `Configure.ObjectTTL.delete_by_date_property` | `value_of(property) + ttl_offset` | Freshness windows, or a different expiry per object |
+
+In every mode, `filter_expired_objects=True` keeps expired objects out of search results until they are deleted. Aggregate counts include them until then.
+
+## Clean up
+
+Delete the three collections and close the client.
+
+```python
+client.collections.delete(["NewsEphemeral", "NewsKeepAlive", "NewsFreshness"])
+client.close()
+print("Done.")
+```
+
+```text title="Output"
+Done.
+```
+
+To stop Weaviate, run `docker compose down` in the recipe's folder.
+
+## Next steps
+
+- [Time to live (TTL)](https://docs.weaviate.io/weaviate/manage-collections/time-to-live): configure each TTL mode in every client library, and enable TTL on an existing collection.
+- [Object TTL configuration](https://docs.weaviate.io/weaviate/config-refs/collections#object-ttl): the reference for the collection's TTL settings, including `filterExpiredObjects`.
+- [Environment variables](https://docs.weaviate.io/deploy/configuration/env-vars): `OBJECTS_TTL_DELETE_SCHEDULE`, `OBJECTS_TTL_MINIMUM_DEFAULT_TTL` and the other settings of the deletion process.
+- [Create tenants automatically on import](https://docs.weaviate.io/weaviate/recipes/automatic-tenant-creation): a recipe for another collection setting that manages data for you.
