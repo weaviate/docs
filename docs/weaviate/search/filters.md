@@ -1128,6 +1128,14 @@ This filter requires the [property length](../config-refs/indexing/inverted-inde
 
 This filter requires the [property null state](../config-refs/indexing/inverted-index.mdx#indexnullstate) to [be indexed](../manage-collections/inverted-index.mdx#set-inverted-index-parameters).
 
+For `object` and `object[]` properties, null state is based on whether the property contains an object. A present empty object
+(`{}`), or an object whose nested fields are all `null`, is not null and matches `IsNull: false`. A missing object matches
+`IsNull: true`. For an `object[]` property, an empty array (`[]`) is null, while an array containing an empty object (`[{}]`)
+is not. This differs from scalar properties, where empty strings and zero-length arrays are equivalent to null.
+
+To find a present object whose nested fields have no values, combine `IsNull: true` filters for those nested fields. These
+nested filters do not match documents where the parent object is absent.
+
 <Tabs className="code" groupId="languages">
   <TabItem value="py" label="Python">
     <FilteredTextBlock

@@ -584,7 +584,11 @@ import GeoLimitations from '/_includes/geo-limitations.mdx';
 
 ### By null state
 
-Using the `IsNull` operator allows you to do filter for objects where given properties are `null` or `not null`. Note that zero-length arrays and empty strings are equivalent to a null value.
+Using the `IsNull` operator allows you to filter for objects where given properties are `null` or `not null`. Zero-length
+arrays and empty strings are equivalent to a null value. For `object` and `object[]` properties, null state is based on
+whether the property contains an object: a present empty object or an object whose nested fields are all `null` is
+non-null, while a missing object is null. For an `object[]` property, `[]` is null but `[{}]` is non-null. See the
+[object null state guide](../../search/filters.md#by-object-null-state) for details.
 
 ```graphql
 {
