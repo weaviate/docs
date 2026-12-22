@@ -48,7 +48,7 @@ This integration is enabled by default on Weaviate Cloud (WCD) instances.
 
 ### API credentials
 
-You must provide [access key based AWS credentials](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_access-keys.html) to Weaviate for these integrations. Go to [AWS](https://aws.amazon.com/) to sign up and obtain an AWS access key ID and a corresponding AWS secret access key.
+You must provide AWS credentials to Weaviate for these integrations: [access key based AWS credentials](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_access-keys.html), or an [IAM role](#iam-role-credentials). Go to [AWS](https://aws.amazon.com/) to sign up and obtain an AWS access key ID and a corresponding AWS secret access key.
 
 Provide the API credentials to Weaviate using one of the following methods:
 
@@ -76,6 +76,12 @@ Provide the API credentials to Weaviate using one of the following methods:
   </TabItem>
 
 </Tabs>
+
+### IAM role credentials
+
+import AwsDefaultCredentials from '../_includes/aws-default-credentials.md';
+
+<AwsDefaultCredentials />
 
 ### AWS model access
 
