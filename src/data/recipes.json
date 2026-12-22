@@ -12,10 +12,10 @@
     "verify": "manual",
     "notebook": "query-agent/query-agent-get-started.ipynb",
     "colab": true,
-    "github_url": "https://github.com/weaviate/recipes/blob/89c50b24240bfa2e0673546eb51a85314bc40815/query-agent/query-agent-get-started.ipynb",
-    "colab_url": "https://colab.research.google.com/github/weaviate/recipes/blob/89c50b24240bfa2e0673546eb51a85314bc40815/query-agent/query-agent-get-started.ipynb",
-    "source_sha": "89c50b24240bfa2e0673546eb51a85314bc40815",
-    "updated": "2026-12-19",
+    "github_url": "https://github.com/weaviate/recipes/blob/c406a012876c7d1cf7f1939c13ef42b95595cf92/query-agent/query-agent-get-started.ipynb",
+    "colab_url": "https://colab.research.google.com/github/weaviate/recipes/blob/c406a012876c7d1cf7f1939c13ef42b95595cf92/query-agent/query-agent-get-started.ipynb",
+    "source_sha": "c406a012876c7d1cf7f1939c13ef42b95595cf92",
+    "updated": "2026-12-21",
     "tested": null
   },
   {
@@ -37,6 +37,27 @@
     "tested": null
   },
   {
+    "slug": "ecommerce-search",
+    "section": "weaviate",
+    "title": "Build hybrid product search for ecommerce",
+    "description": "Build ecommerce product search in Weaviate with hybrid search, filters, brand facets and a reranker, and measure nDCG@10 on Amazon's ESCI shopping queries.",
+    "group": "search",
+    "tags": [
+      "Hybrid search",
+      "Reranking",
+      "Ecommerce",
+      "Use case"
+    ],
+    "verify": "manual",
+    "notebook": "use-cases/ecommerce-search/ecommerce-search.ipynb",
+    "colab": false,
+    "github_url": "https://github.com/weaviate/recipes/blob/4346e22beb7e5af2865ecab10f512162617f1f7e/use-cases/ecommerce-search/ecommerce-search.ipynb",
+    "colab_url": "https://colab.research.google.com/github/weaviate/recipes/blob/4346e22beb7e5af2865ecab10f512162617f1f7e/use-cases/ecommerce-search/ecommerce-search.ipynb",
+    "source_sha": "4346e22beb7e5af2865ecab10f512162617f1f7e",
+    "updated": "2026-12-21",
+    "tested": null
+  },
+  {
     "slug": "filter-strategies",
     "section": "weaviate",
     "title": "Compare filter strategies: ACORN and PathSeer",
@@ -50,10 +71,10 @@
     "verify": "ci",
     "notebook": "weaviate-features/filter-strategies/filter-strategies.ipynb",
     "colab": true,
-    "github_url": "https://github.com/weaviate/recipes/blob/2746152c0aed591f01dd9cf31abc8f656d6e8221/weaviate-features/filter-strategies/filter-strategies.ipynb",
-    "colab_url": "https://colab.research.google.com/github/weaviate/recipes/blob/2746152c0aed591f01dd9cf31abc8f656d6e8221/weaviate-features/filter-strategies/filter-strategies.ipynb",
-    "source_sha": "2746152c0aed591f01dd9cf31abc8f656d6e8221",
-    "updated": "2026-12-20",
+    "github_url": "https://github.com/weaviate/recipes/blob/c406a012876c7d1cf7f1939c13ef42b95595cf92/weaviate-features/filter-strategies/filter-strategies.ipynb",
+    "colab_url": "https://colab.research.google.com/github/weaviate/recipes/blob/c406a012876c7d1cf7f1939c13ef42b95595cf92/weaviate-features/filter-strategies/filter-strategies.ipynb",
+    "source_sha": "c406a012876c7d1cf7f1939c13ef42b95595cf92",
+    "updated": "2026-12-21",
     "tested": null
   },
   {
@@ -70,10 +91,10 @@
     "verify": "manual",
     "notebook": "weaviate-features/model-providers/transformers/hybrid_search_transformers.ipynb",
     "colab": false,
-    "github_url": "https://github.com/weaviate/recipes/blob/479ba01ef918402d4ac2c3f1d6b47fbf9aa890c3/weaviate-features/model-providers/transformers/hybrid_search_transformers.ipynb",
-    "colab_url": "https://colab.research.google.com/github/weaviate/recipes/blob/479ba01ef918402d4ac2c3f1d6b47fbf9aa890c3/weaviate-features/model-providers/transformers/hybrid_search_transformers.ipynb",
-    "source_sha": "479ba01ef918402d4ac2c3f1d6b47fbf9aa890c3",
-    "updated": "2026-12-19",
+    "github_url": "https://github.com/weaviate/recipes/blob/c406a012876c7d1cf7f1939c13ef42b95595cf92/weaviate-features/model-providers/transformers/hybrid_search_transformers.ipynb",
+    "colab_url": "https://colab.research.google.com/github/weaviate/recipes/blob/c406a012876c7d1cf7f1939c13ef42b95595cf92/weaviate-features/model-providers/transformers/hybrid_search_transformers.ipynb",
+    "source_sha": "c406a012876c7d1cf7f1939c13ef42b95595cf92",
+    "updated": "2026-12-21",
     "tested": null
   },
   {
@@ -90,10 +111,10 @@
     "verify": "manual",
     "notebook": "weaviate-features/multi-vector/multi-vector-colipali-rag.ipynb",
     "colab": true,
-    "github_url": "https://github.com/weaviate/recipes/blob/2746152c0aed591f01dd9cf31abc8f656d6e8221/weaviate-features/multi-vector/multi-vector-colipali-rag.ipynb",
-    "colab_url": "https://colab.research.google.com/github/weaviate/recipes/blob/2746152c0aed591f01dd9cf31abc8f656d6e8221/weaviate-features/multi-vector/multi-vector-colipali-rag.ipynb",
-    "source_sha": "2746152c0aed591f01dd9cf31abc8f656d6e8221",
-    "updated": "2026-12-20",
+    "github_url": "https://github.com/weaviate/recipes/blob/c406a012876c7d1cf7f1939c13ef42b95595cf92/weaviate-features/multi-vector/multi-vector-colipali-rag.ipynb",
+    "colab_url": "https://colab.research.google.com/github/weaviate/recipes/blob/c406a012876c7d1cf7f1939c13ef42b95595cf92/weaviate-features/multi-vector/multi-vector-colipali-rag.ipynb",
+    "source_sha": "c406a012876c7d1cf7f1939c13ef42b95595cf92",
+    "updated": "2026-12-21",
     "tested": null
   },
   {
@@ -149,10 +170,10 @@
     "verify": "ci",
     "notebook": "weaviate-features/quantization/rotational-quantization-rq4.ipynb",
     "colab": true,
-    "github_url": "https://github.com/weaviate/recipes/blob/2746152c0aed591f01dd9cf31abc8f656d6e8221/weaviate-features/quantization/rotational-quantization-rq4.ipynb",
-    "colab_url": "https://colab.research.google.com/github/weaviate/recipes/blob/2746152c0aed591f01dd9cf31abc8f656d6e8221/weaviate-features/quantization/rotational-quantization-rq4.ipynb",
-    "source_sha": "2746152c0aed591f01dd9cf31abc8f656d6e8221",
-    "updated": "2026-12-20",
+    "github_url": "https://github.com/weaviate/recipes/blob/c406a012876c7d1cf7f1939c13ef42b95595cf92/weaviate-features/quantization/rotational-quantization-rq4.ipynb",
+    "colab_url": "https://colab.research.google.com/github/weaviate/recipes/blob/c406a012876c7d1cf7f1939c13ef42b95595cf92/weaviate-features/quantization/rotational-quantization-rq4.ipynb",
+    "source_sha": "c406a012876c7d1cf7f1939c13ef42b95595cf92",
+    "updated": "2026-12-21",
     "tested": null
   },
   {
@@ -227,10 +248,10 @@
     "verify": "manual",
     "notebook": "weaviate-features/model-providers/weaviate/weaviate_embeddings_service.ipynb",
     "colab": true,
-    "github_url": "https://github.com/weaviate/recipes/blob/479ba01ef918402d4ac2c3f1d6b47fbf9aa890c3/weaviate-features/model-providers/weaviate/weaviate_embeddings_service.ipynb",
-    "colab_url": "https://colab.research.google.com/github/weaviate/recipes/blob/479ba01ef918402d4ac2c3f1d6b47fbf9aa890c3/weaviate-features/model-providers/weaviate/weaviate_embeddings_service.ipynb",
-    "source_sha": "479ba01ef918402d4ac2c3f1d6b47fbf9aa890c3",
-    "updated": "2026-12-19",
+    "github_url": "https://github.com/weaviate/recipes/blob/c406a012876c7d1cf7f1939c13ef42b95595cf92/weaviate-features/model-providers/weaviate/weaviate_embeddings_service.ipynb",
+    "colab_url": "https://colab.research.google.com/github/weaviate/recipes/blob/c406a012876c7d1cf7f1939c13ef42b95595cf92/weaviate-features/model-providers/weaviate/weaviate_embeddings_service.ipynb",
+    "source_sha": "c406a012876c7d1cf7f1939c13ef42b95595cf92",
+    "updated": "2026-12-21",
     "tested": null
   }
 ]
