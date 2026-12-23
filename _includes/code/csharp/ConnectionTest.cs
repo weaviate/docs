@@ -119,7 +119,6 @@ public class ConnectionTest
         string httpHost = Environment.GetEnvironmentVariable("WEAVIATE_HTTP_HOST");
         string grpcHost = Environment.GetEnvironmentVariable("WEAVIATE_GRPC_HOST");
         string weaviateApiKey = Environment.GetEnvironmentVariable("WEAVIATE_API_KEY");
-        string cohereApiKey = Environment.GetEnvironmentVariable("COHERE_API_KEY");
 
         WeaviateClient client = await WeaviateClientBuilder
             .Custom(
@@ -130,7 +129,6 @@ public class ConnectionTest
                 useSsl: true
             )
             .WithCredentials(Auth.ApiKey(weaviateApiKey))
-            .WithHeaders(new Dictionary<string, string> { { "X-Cohere-Api-Key", cohereApiKey } })
             .BuildAsync();
 
         var isReady = await client.IsReady();

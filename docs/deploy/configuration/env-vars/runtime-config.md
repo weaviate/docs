@@ -144,7 +144,7 @@ Refer to the [Environment variables](./index.md) page for descriptions on each c
 ## Operation and monitoring
 
 Runtime configuration is based on tracking configuration file changes, which involves certain operational considerations.
-If Weaviate attempts to start with an invalid runtime configuration file (e.g., malformed YAML), the process will fail to start and exit.
+If Weaviate cannot read or parse the runtime configuration file at startup (e.g., malformed YAML), it logs an error and starts with the environment variable values. It does not load the file again until the next restart.
 
 When modifying the runtime configuration file for a running Weaviate instance, if the new configuration is invalid, Weaviate continues using the last valid configuration that is stored in memory. Error logs and metrics will indicate when configuration loading fails.
 
@@ -179,17 +179,17 @@ loading runtime config every 2m failed, using old config: invalid yaml
 
 ### Failure modes
 
-A file Weaviate cannot parse at all follows a "fail early, fail fast" principle. A single bad value does not: it is skipped and logged, and the rest of the file still applies. An unrecognized key is not read at all.
+If Weaviate cannot parse the file at all, it applies nothing from it. A single bad value is different: it is skipped and logged, and the rest of the file still applies. An unrecognized key is not read at all.
 
-**1. Startup with a malformed file** - If Weaviate attempts to start with a runtime configuration file it cannot parse, such as malformed YAML, the process will fail to start and exit. This ensures Weaviate never runs with incorrect settings.
+**1. Startup with a missing or malformed file** - If Weaviate attempts to start with a runtime configuration file it cannot read or parse, it logs an error and starts with the environment variable values. The periodic reload does not run, so fixing the file takes effect only after another restart.
 
 **2. A malformed file during runtime** - When Weaviate is running and the runtime configuration file becomes unparseable:
 
 - Weaviate continues using the last valid configuration stored in memory
 - Error logs and metrics indicate the configuration loading failure
-- If Weaviate crashes or runs out of memory, it will fail to restart until the configuration is fixed
+- If Weaviate restarts before the file is fixed, it starts with the environment variable values, as described above
 
-This design prevents Weaviate from falling back to environment variable defaults when runtime overrides fail, which could lead to unintended behavior or data issues.
+The last valid configuration is held only in memory. It protects a running instance from falling back to the environment variable values, but it does not survive a restart.
 
 Here is an example scenario:
 
@@ -197,7 +197,7 @@ Here is an example scenario:
 2.  Runtime configuration `MaximumAllowedCollectionsCount` overrides this to 4
 3.  After some time, the runtime configuration file becomes invalid
 4.  Weaviate continues using the last valid value (4) while running
-5.  If Weaviate crashes, it will fail to restart until the configuration file is fixed
-6.  This prevents starting with the environment default (10), which would be incorrect
+5.  If Weaviate restarts before the file is fixed, it starts with the environment variable value (10)
+6.  The value stays at 10 until the file is fixed and Weaviate is restarted again
 
 This is why it's important to set up monitoring and alerting based on the provided metrics and logs to proactively identify and resolve configuration issues.

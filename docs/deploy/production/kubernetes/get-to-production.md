@@ -150,6 +150,9 @@ resources:
 <summary> An example of enabling service monitoring </summary>
 
 ```yaml
+env:
+  PROMETHEUS_MONITORING_ENABLED: true
+
 serviceMonitor:
   enabled: true
   interval: 30s
