@@ -601,7 +601,7 @@ Most of the metrics above are for investigating a problem you already know about
 | Deletes are not being cleaned up | `vector_index_tombstones` rising while `vector_index_tombstone_cleaned` is flat | Tombstones accumulate, costing memory and search quality. |
 | The store cannot persist | `lsm_memtable_flush_failures_total` or `lsm_bucket_compaction_failure_count` rising | Disk-level failures. Left alone, they end in a read-only node. |
 | Memory mappings are running out | `mmap_proc_maps` approaching the host's `vm.max_map_count` | Shards stop loading once the limit is near — see [not enough memory mappings](/errors/cluster-resources#not-enough-memory-mappings). |
-| Runtime overrides stopped applying | `weaviate_runtime_config_last_load_success` equal to `0` | The overrides file is unreadable, so the cluster is running the last good configuration. |
+| Runtime overrides stopped applying | `weaviate_runtime_config_last_load_success` equal to `0` | The last attempt to load the overrides file failed. The node keeps the last good configuration, or runs on its environment variable values if the load failed [at startup](./env-vars/runtime-config.md#failure-modes). After a failure at startup, the metric stays at `0` until you fix the file and restart the node. |
 | A model provider is rate-limiting you | `weaviate_module_response_status_total{status="429"}` rising | Imports slow down or fail while a provider throttles requests. |
 
 ## OpenTelemetry tracing

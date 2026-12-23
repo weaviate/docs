@@ -125,7 +125,7 @@ authorization:
     users:
       - someuser@example.com
       - admin@example.com
-    readonly_users:
+    read_only_users:
       - readonly@example.com
 ```
 

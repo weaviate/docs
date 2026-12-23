@@ -191,8 +191,8 @@ Exports produce [Apache Parquet](https://parquet.apache.org/) files with Zstd co
 | Column          | Type   | Description                            |
 | :-------------- | :----- | :------------------------------------- |
 | `id`            | string | Object UUID                            |
-| `creation_time` | int64  | Creation timestamp (nanoseconds)       |
-| `update_time`   | int64  | Last update timestamp (nanoseconds)    |
+| `creation_time` | int64  | Creation timestamp (Unix milliseconds) |
+| `update_time`   | int64  | Last update timestamp (Unix milliseconds) |
 | `vector`        | bytes  | Primary vector (little-endian float32) |
 | `named_vectors` | bytes  | JSON-encoded named vectors             |
 | `multi_vectors` | bytes  | JSON-encoded multi-vectors             |

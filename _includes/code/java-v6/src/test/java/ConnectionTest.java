@@ -44,13 +44,13 @@ class ConnectionTest {
 
   @Test
   void testGetMetaInfo() throws Exception {
-    // START GetNodes
+    // START GetServerMeta
     WeaviateClient client = WeaviateClient.connectToLocal();
 
     System.out.println(client.meta()); // all
 
     client.close(); // Free up resources
-    // END GetNodes
+    // END GetServerMeta
   }
 
   @Test
@@ -113,7 +113,6 @@ class ConnectionTest {
     String httpHost = System.getenv("WEAVIATE_HTTP_HOST");
     String grpcHost = System.getenv("WEAVIATE_GRPC_HOST");
     String weaviateApiKey = System.getenv("WEAVIATE_API_KEY");
-    String cohereApiKey = System.getenv("COHERE_API_KEY");
 
     WeaviateClient client =
         WeaviateClient.connectToCustom(config -> config.scheme("https") // Corresponds to http_secure=True and grpc_secure=True
@@ -121,8 +120,7 @@ class ConnectionTest {
             .httpPort(443)
             .grpcHost(grpcHost)
             .grpcPort(443)
-            .authentication(Authentication.apiKey(weaviateApiKey))
-            .setHeaders(Map.of("X-Cohere-Api-Key", cohereApiKey)));
+            .authentication(Authentication.apiKey(weaviateApiKey)));
 
     System.out.println(client.isReady()); // Should print: `True`
 
