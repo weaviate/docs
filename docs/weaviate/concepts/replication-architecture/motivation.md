@@ -28,9 +28,11 @@ Examples of applications where High Availability is desired are emergency servic
 
 
 High Availability can be illustrated by the following configuration examples:
-1. Write `ALL`, Read `ONE` - There is no High Availability during writing because `ALL` nodes need to respond to write requests. There is High Availability on read requests: all nodes can go down except one while reading and the read operations are still available.
+1. Write `ALL`, Read `ONE` - Write requests wait for every reachable replica node, and fail if fewer than a majority of the replica nodes are reachable. There is High Availability on read requests: all replica nodes except one can go down and searches are still possible. REST requests for an object by ID also still work, with the multi-tenancy exception described in item 3.
 2. Write `QUORUM`, Read `QUORUM` (n/2+1) - A minority of nodes could go down, the majority of nodes should be up and running, and you can still do both reading and writing.
-3. Write `ONE`, Read `ONE` - This is the most available configuration. All but one node can go down and both read and write operations are still possible. Note that this super High Availability comes with a cost of Low Consistency guarantees. Due to eventual consistency, your application must be able to deal with temporarily showing out-of-date data.
+3. Write `ONE`, Read `ONE` - This is the most available configuration. All but one replica node can go down and searches are still possible. REST requests for an object by ID also still work, except in multi-tenant collections, where they need the Raft leader. Note that this super High Availability comes with a cost of Low Consistency guarantees. Due to eventual consistency, your application must be able to deal with temporarily showing out-of-date data.
+
+   Write operations need one reachable replica node. By default, they also need the Raft leader, which provides the collection definition, so they stop unless a majority of the Raft voter nodes is up. For collections without multi-tenancy, you can remove this dependency by setting [`COLLECTION_RETRIEVAL_STRATEGY`](./consistency.md#collection-definition-requests-in-queries) to `LocalOnly`, unless the write changes the collection definition.
 
 
 ## Increased (Read) Throughput

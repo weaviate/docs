@@ -295,7 +295,7 @@ client.collections.create(
         async_enabled=True,
         async_config=Configure.Replication.async_config(
             hashtree_height=16,
-            frequency=30,
+            frequency=30000,  # milliseconds
         ),
     ),
     # highlight-end

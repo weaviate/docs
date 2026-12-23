@@ -140,7 +140,7 @@ func TestAllReplicationSettings(t *testing.T) {
 			DeletionStrategy: collections.TimeBasedResolution,
 			AsyncReplication: &collections.AsyncReplicationConfig{
 				HashTreeHeight:       16,
-				ReplicationFrequency: 30 * time.Millisecond,
+				ReplicationFrequency: 30 * time.Second,
 			},
 		},
 		// highlight-end

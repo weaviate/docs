@@ -713,7 +713,7 @@ await replicationClient.collections.create({
     deletionStrategy: 'TimeBasedResolution',
     asyncConfig: {
       hashtreeHeight: 16,
-      frequency: 30,
+      frequency: 30000, // milliseconds
     },
   }),
   // highlight-end
@@ -727,7 +727,7 @@ const articleReplication = replicationClient.collections.use('Article')
 await articleReplication.config.update({
   replication: reconfigure.replication({
     asyncConfig: {
-      frequency: 60,
+      frequency: 60000, // milliseconds
     },
   }),
 })

@@ -53,7 +53,7 @@ Weaviate fails safely when it runs out of a resource: shards go read-only or ref
 A single-node cluster has no bad days, only outages. If Weaviate holds data you cannot rebuild quickly from somewhere else, it needs more than one copy.
 
 <Checklist items={[
-  { title: "Set a replication factor above one", text: "On collections that matter, and when you create them: raising it later copies data across the network at a moment you probably did not choose.", link: "/deploy/configuration/replication", linkText: "Replication", subitems: [
+  { title: "Set a replication factor above one", text: "On collections that matter, and when you create them: a higher factor is rejected later unless every shard already has that many replicas, and adding replicas to existing shards takes replica movement.", link: "/deploy/configuration/replication", linkText: "Replication", subitems: [
     { title: "Use an odd number of nodes", text: "so the cluster can still form a majority when one is lost." },
   ] },
   { title: "Choose consistency levels deliberately", text: "Weaviate lets you pick per request, so the write path and the read path can make different trade-offs.", link: "/weaviate/concepts/replication-architecture/consistency", linkText: "Consistency" },

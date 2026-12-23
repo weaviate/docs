@@ -90,10 +90,10 @@ Adding or changing data objects are **write** operations.
 Write operations are tunable starting with Weaviate v1.18, to `ONE`, `QUORUM` (default) or `ALL`. In v1.17, write operations are always set to `ALL` (highest consistency).
 :::
 
-The main reason for introducing configurable write consistency in v1.18 is because that is also when automatic repairs are introduced. A write will always be written to n (replication factor) nodes, regardless of the chosen consistency level. The coordinator node however waits for acknowledgments from `ONE`, `QUORUM` or `ALL` nodes before it returns. To guarantee that a write is acknowledged everywhere before the request returns, without relying on read-time repairs, set write consistency to `ALL`. Possible settings in v1.18+ are:
+The main reason for introducing configurable write consistency in v1.18 is because that is also when automatic repairs are introduced. A write will always be written to n (replication factor) nodes, regardless of the chosen consistency level. The coordinator node however waits for acknowledgments from `ONE`, `QUORUM` or `ALL` nodes before it returns. To wait for every reachable replica to acknowledge a write before the request returns, set write consistency to `ALL`. Possible settings in v1.18+ are:
 * **ONE** - a write must receive an acknowledgment from at least one replica node. This is the fastest (most available), but least consistent option.
 * **QUORUM** - a write must receive an acknowledgment from at least `QUORUM` replica nodes. `QUORUM` is calculated as _n / 2 + 1_, where _n_ is the number of replicas (replication factor). For example, using a replication factor of 6, the quorum is 4, which means the cluster can tolerate 2 replicas down.
-* **ALL** - a write must receive an acknowledgment from all replica nodes. This is the most consistent, but 'slowest' (least available) option.
+* **ALL** - a write must receive an acknowledgment from every reachable replica node. A replica on a node that the cluster has detected as down is not counted. Until the cluster detects a failed node as down, `ALL` writes and `ALL` REST requests for an object by ID wait for it and fail with a timeout. The write also fails if fewer than _n / 2 + 1_ replicas are reachable. This is the most consistent, but 'slowest' (least available) option.
 
 
 *Figure below: a replicated Weaviate setup with write consistency of ONE. There are 8 nodes in total out of which 3 replicas.*
@@ -126,7 +126,7 @@ The following consistency levels are applicable to most read operations:
 
 * **ONE** - a read response must be returned by at least one replica. This is the fastest (most available), but least consistent option.
 * **QUORUM** - a response must be returned by `QUORUM` amount of replica nodes. `QUORUM` is calculated as _n / 2 + 1_, where _n_ is the number of replicas (replication factor). For example, using a replication factor of 6, the quorum is 4, which means the cluster can tolerate 2 replicas down.
-* **ALL** - a read response must be returned by all replicas. The read operation will fail if at least one replica fails to respond. This is the most consistent, but 'slowest' (least available) option.
+* **ALL** - a read response must be returned by every reachable replica. A replica on a node that the cluster has detected as down is not counted. A REST request for an object by ID fails if fewer than _n / 2 + 1_ replicas are reachable. Searches still return results in that case. This is the most consistent, but 'slowest' (least available) option.
 
 Examples:
 * **ONE**<br/>
@@ -140,7 +140,7 @@ Examples:
   <p align="center"><img src="/img/docs/replication-architecture/replication-rf3-c-QUORUM.png" alt="Write consistency QUORUM" width="60%"/></p>
 
 * **ALL**<br/>
-  In a single datacenter with a replication factor of 3 and a read consistency level of `ALL`, the coordinator node will wait for all 3 replicas nodes to return a response.
+  In a single datacenter with a replication factor of 3 and a read consistency level of `ALL`, the coordinator node will wait for every reachable replica node to return a response. That is all 3 replica nodes when none of them is down.
 
   <p align="center"><img src="/img/docs/replication-architecture/replication-rf3-c-ALL.png" alt="Write consistency ALL" width="60%"/></p>
 
@@ -157,7 +157,7 @@ Note that tunable consistency levels for read operations do not affect consisten
 
 This is due to the fact that each query is performed by the coordinator node and any other shards required to answer the query. Even if the read consistency level is set to `ALL`, it does not mean that multiple replicas will be queried and the results merged together.
 
-Where the read consistency level is applied is in retrieving the identified objects from the replicas. For example, if the read consistency level is set to `ALL`, the coordinator node will wait for all replicas to return the identified objects. And if the read consistency level is set to `ONE`, the coordinator node may simply return the objects from itself.
+Where the read consistency level is applied is in retrieving the identified objects from the replicas. For example, if the read consistency level is set to `ALL`, the coordinator node will wait for every reachable replica to return the identified objects. And if the read consistency level is set to `ONE`, the coordinator node may simply return the objects from itself.
 
 In other words, the read consistency level only affects which versions of the objects are retrieved, but it does not lead to a more (or less) consistent query result.
 
@@ -321,7 +321,7 @@ The read repair process also depends on the read and write consistency levels us
 | :- | :- | :- |
 | `ONE` | `ALL` | Weaviate has to verify all nodes to guarantee repair. |
 | `QUORUM` | `QUORUM` or `ALL` | Weaviate attempts to fix the sync issues. |
-| `ALL` | - | This situation should not occur. The write should have failed. |
+| `ALL` | `QUORUM` or `ALL` | Only needed if a replica was unreachable during the write. Weaviate attempts to fix the sync issues. |
 
 Repairs only happen on read, so they do not create a lot of background overhead. While nodes are in an inconsistent state, read operations with consistency level of `ONE` may return stale data.
 
