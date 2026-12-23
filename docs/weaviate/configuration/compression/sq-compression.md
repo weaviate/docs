@@ -21,9 +21,13 @@ import CompressionByDefault from '/\_includes/compression-by-default.mdx';
 
 [**Scalar quantization (SQ)**](/weaviate/concepts/vector-quantization#scalar-quantization) is a vector compression technique that can reduce the size of a vector.
 
-To use SQ, enable it in the collection definition, then add data to the collection.
+To use SQ, enable it in the collection definition.
 
 ## Enable compression for new collection
+
+:::info SQ on a new collection requires `ASYNC_INDEXING`
+SQ trains and starts to compress once a shard holds more vectors than the [training limit](#sq-parameters), which requires [asynchronous indexing](/weaviate/config-refs/indexing/vector-index.mdx#asynchronous-indexing). Without it, load your data first, then [enable SQ on the existing collection](#enable-compression-for-existing-collection).
+:::
 
 SQ can be enabled at collection creation time through the collection definition:
 
