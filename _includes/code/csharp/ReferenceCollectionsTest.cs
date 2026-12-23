@@ -220,7 +220,7 @@ public class ReferenceCollectionsTest : IAsyncLifetime
                     AsyncConfig = new ReplicationAsyncConfig
                     {
                         HashtreeHeight = 16,
-                        Frequency = 30,
+                        Frequency = 30000, // milliseconds
                     },
                 },
                 // highlight-end

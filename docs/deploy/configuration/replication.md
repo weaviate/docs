@@ -28,7 +28,7 @@ To enable replication, you can set one or both of the following:
 
 The `REPLICATION_MINIMUM_FACTOR` environment variable sets the minimum replication factor for all collections in the Weaviate instance.
 
-If you set the [replication factor for a collection](#replication-factor-for-a-collection), the collection's replication factor overrides the minimum replication factor.
+It is also the default for collections that do not set a [replication factor](#replication-factor-for-a-collection). A collection can set a higher factor, but a lower one is rejected.
 
 ### Replication factor for a collection
 
@@ -38,7 +38,7 @@ import SchemaReplication from '/\_includes/code/schema.things.create.replication
 
 In this example, there are three replicas. If you set the replication factor before you import data, all of the data is replicated three times.
 
-The replication factor can be modified after you add data to a collection. If you modify the replication factor afterwards, new data is copied across the new and pre-existing replica nodes.
+Set the replication factor when you create the collection. Updating it later does not change existing shards. A higher factor is rejected unless every shard already has that many replicas. A lower factor is accepted, but existing shards keep all their replicas, and only tenants created afterwards use the lower factor. To add replicas to an existing shard, use [replica movement](./replica-movement.mdx).
 
 The example data schema has a [write consistency](/weaviate/concepts/replication-architecture/consistency.md#tunable-write-consistency) level of `ALL`. When you upload or update a schema, the changes are sent to `ALL` nodes (via a coordinator node). The coordinator node waits for a successful acknowledgment from `ALL` nodes before sending a success message back to the client. This ensures a highly consistent schema in your distributed Weaviate setup.
 

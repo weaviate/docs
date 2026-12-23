@@ -830,7 +830,7 @@ More details about the `vectorIndexType` and `vectorIndexConfig` parameters can 
 
 | Parameter          | Type    | Description                                                                                                                                   | Default                   | Mutable                                 |
 | :----------------- | :------ | :-------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------ | :-------------------------------------- |
-| `factor`           | Integer | The number of copies (replicas) to maintain for each shard. A factor of `3` means one primary and two replicas.                               | `1`                       | No |
+| `factor`           | Integer | The number of copies (replicas) to maintain for each shard. A factor of `3` means one primary and two replicas.                               | `1`                       | Limited. See [Replication factor](/deploy/configuration/replication.md#replication-factor-for-a-collection). |
 | `deletionStrategy` | String  | Strategy for handling deletions in replication. Can be `NoAutomatedResolution`, `DeleteOnConflict` or `TimeBasedResolution`.  | `"TimeBasedResolution"` | Yes                                     |
 | `asyncConfig`      | Object  | Configuration for async replication tuning. See [`asyncConfig` parameters](#async-config) below. Added in `v1.36`                              | See below                 | Yes                                     |
 
@@ -875,8 +875,8 @@ Some `asyncConfig` parameters have different defaults depending on whether the c
 | Parameter | Type | Description | Default (single-tenant) | Default (multi-tenant) |
 | :--- | :--- | :--- | :--- | :--- |
 | `hashtreeHeight` | Integer | Height of the hash tree used for data comparison between nodes. Min: `0`, Max: `20` | `16` | `10` |
-| `frequency` | Integer | Frequency of periodic data comparison between nodes, in milliseconds. | `30000` | `30000` |
-| `frequencyWhilePropagating` | Integer | Frequency of data comparison while propagation is active, in milliseconds. | `5000` | `5000` |
+| `frequency` | Integer | Frequency of periodic data comparison between nodes, in milliseconds. Min: `5000`. Lower values are accepted, but the minimum is applied. | `30000` | `30000` |
+| `frequencyWhilePropagating` | Integer | Frequency of data comparison while propagation is active, in milliseconds. Min: `1000`. Lower values are accepted, but the minimum is applied. | `5000` | `5000` |
 | `loggingFrequency` | Integer | How often the async replication process logs its activity, in seconds. | `60` | `60` |
 | `diffBatchSize` | Integer | Number of object keys fetched per request during comparison. Min: `1`, Max: `10000` | `1000` | `1000` |
 | `diffPerNodeTimeout` | Integer | Timeout for a comparison response from a remote node, in seconds. | `10` | `10` |
@@ -1142,7 +1142,7 @@ Some, but not all, parameters are mutable after you create your collection. To m
 | `vectorIndexType`                    | No                                                                 | -                                                                                                                       | Create a new collection and [migrate the data](../manage-collections/migrate.mdx).                          |
 | `vectorIndexConfig`                  | Some settings. See the mutability column in the [vector index reference](./indexing/vector-index.mdx). | [Update the collection definition](../manage-collections/collection-operations.mdx#update-a-collection-definition) | For an immutable setting such as `distance` or `efConstruction`, create a new collection and [migrate the data](../manage-collections/migrate.mdx). |
 | `moduleConfig`                       | Generative and reranker modules only, from `v1.26.8` and `v1.27.1` | [Update the collection definition](../manage-collections/collection-operations.mdx#update-a-collection-definition)       | For other module settings, create a new collection and [migrate the data](../manage-collections/migrate.mdx). |
-| `replicationConfig.factor`           | No, from `v1.25`                                                   | -                                                                                                                       | See the [replication section](#replication).                                                                |
+| `replicationConfig.factor`           | Limited. Existing shards keep their replicas.                      | -                                                                                                                       | See [Replication factor](/deploy/configuration/replication.md#replication-factor-for-a-collection).         |
 | `replicationConfig.deletionStrategy` | Yes, from `v1.27.0`                                                | [Update the collection definition](../manage-collections/collection-operations.mdx#update-a-collection-definition)       | -                                                                                                           |
 | `multiTenancyConfig.enabled`         | No                                                                 | -                                                                                                                       | Create a new collection with multi-tenancy enabled and [migrate the data](../manage-collections/migrate.mdx). |
 | `multiTenancyConfig.autoTenantCreation`, `multiTenancyConfig.autoTenantActivation` | Yes                           | [Update the collection definition](../manage-collections/collection-operations.mdx#update-a-collection-definition)       | -                                                                                                           |
@@ -1152,8 +1152,6 @@ Some, but not all, parameters are mutable after you create your collection. To m
   <summary>Mutable parameters</summary>
 
 import RaftRFChangeWarning from "/_includes/1-25-replication-factor.mdx";
-
-<!-- Note: remove below "(not mutable in `v1.25`)" note when the feature is released. -->
 
 <RaftRFChangeWarning />
 

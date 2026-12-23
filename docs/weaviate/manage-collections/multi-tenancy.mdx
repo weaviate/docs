@@ -204,7 +204,7 @@ Use the client to update the auto-tenant creation setting. Auto-tenant is only a
 
 ## Add new tenants manually
 
-To add tenants to a collection, specify the collection and the new tenants. Optionally, specify the tenant activity status as `ACTIVE`(available, default), `INACTIVE` (not available, on disk), or `OFFLOADED` (not available, [offloaded to cloud](../concepts/data.md#tenant-states)).
+To add tenants to a collection, specify the collection and the new tenants. Optionally, specify the [tenant activity status](../concepts/data.md#tenant-states) as `ACTIVE` (available, default) or `INACTIVE` (not available, on disk). To offload a tenant to the cloud, create it first and then [change its state](#manage-tenant-states).
 
 This example adds `tenantA` to the `MultiTenancyCollection` collection:
 

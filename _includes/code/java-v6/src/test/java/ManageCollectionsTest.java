@@ -426,7 +426,7 @@ class ManageCollectionsTest {
             .asyncReplication(AsyncReplicationConfig.of(async -> async
                 .propagationConcurrency(5)
                 .hashTreeHeight(16)
-                .frequencyMillis(30))))));
+                .frequencyMillis(30000))))));
     // END AllReplicationSettings
 
     var config = threeNodeClient.collections.getConfig("Article").get();
@@ -439,7 +439,7 @@ class ManageCollectionsTest {
     collection.config.update(col -> col.replication(Replication.of(
         rep -> rep.asyncReplication(AsyncReplicationConfig.of(async -> async
             .propagationConcurrency(10)
-            .frequencyMillis(60))))));
+            .frequencyMillis(60000))))));
     // highlight-end
     // END UpdateReplicationSettings
 

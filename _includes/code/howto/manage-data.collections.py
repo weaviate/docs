@@ -835,7 +835,7 @@ client.collections.create(
         deletion_strategy=ReplicationDeletionStrategy.TIME_BASED_RESOLUTION,
         async_config=Configure.Replication.async_config(
             hashtree_height=16,
-            frequency=30,
+            frequency=30000,  # milliseconds
         ),
     ),
     # highlight-end
@@ -851,7 +851,7 @@ collection = client.collections.get("Article")
 collection.config.update(
     replication_config=Reconfigure.replication(
         async_config=Reconfigure.Replication.async_config(
-            frequency=60,
+            frequency=60000,  # milliseconds
         ),
     ),
 )
