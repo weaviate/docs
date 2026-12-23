@@ -91,7 +91,7 @@ import BqPostCreation from '/_includes/feature-notes/bq-post-creation.mdx';
 
 <BqPostCreation/>
 
-BQ can also be enabled for an existing collection by updating the collection definition:
+On a flat index, BQ can only be enabled when you create the collection. For an existing collection that uses an HNSW index, enable BQ by updating the collection definition:
 
 <Tabs className="code" groupId="languages">
   <TabItem value="py" label="Python">

@@ -90,7 +90,7 @@ To configure PQ in a collection, use the [PQ parameters](./pq-compression.md#pq-
 
 Load your data. You do not have to load an initial set of training data.
 
-AutoPQ creates the PQ codebook when the object count reaches the training limit. By default, the training limit is 100,000 objects per shard.
+AutoPQ creates the PQ codebook when the object count exceeds the training limit. By default, the training limit is 100,000 objects per shard.
 
 ## Manually configure PQ
 

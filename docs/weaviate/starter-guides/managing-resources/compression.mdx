@@ -112,14 +112,14 @@ Starting in v1.22, Weaviate has an optional, [asynchronous indexing](/weaviate/c
 
 ### Activate compression
 
-- BQ, SQ, and RQ have to be enabled when you create the collection.
+- On an HNSW index, you can enable BQ, SQ, and RQ when you create the collection or later. On a flat index, you can enable BQ and RQ only when you create the collection.
 
 - PQ and SQ both require training data before they begin to compress data.
   - PQ's training step defines centroids for each segment.
   - SQ's training step determines the minimum and maximum values for bucket boundaries.
-  - PQ and SQ both begin to compress data after you have imported a large enough training set and the training step is complete.
+  - PQ and SQ both begin to compress data after you have imported a large enough training set and the training step is complete. If you enable them when you create the collection, compression requires [asynchronous indexing](/weaviate/config-refs/indexing/vector-index.mdx#asynchronous-indexing).
 
-- RQ requires no training and begins compressing data immediately upon vector insertion. This makes RQ ideal for applications that need immediate compression without waiting for a training phase.
+- Without `centering`, RQ requires no training and begins compressing data immediately upon vector insertion. This makes RQ ideal for applications that need immediate compression without waiting for a training phase.
 
 - If you have async indexing and [AutoPQ enabled](/weaviate/configuration/compression/pq-compression#configure-autopq), PQ compression can be enabled anytime. If AutoPQ is not enabled, you should only enable PQ after you have imported enough objects to [train the algorithm](/weaviate/configuration/compression/pq-compression#manually-configure-pq).
 

@@ -3,7 +3,7 @@ import weaviate from '@weaviate/node';
 
 const client = await weaviate.connectToLocal();
 
-const collectionName = 'MyCollection';
+const collectionName = 'Question';
 
 // Prep
 await client.collections.delete(collectionName);
@@ -11,7 +11,7 @@ await client.collections.delete(collectionName);
 // START InitClassDef
 const collection = await client.collections.create({
   name: 'Question',
-  vectorizer: weaviate.configure.vectors.text2VecOpenAI({
+  vectorizers: weaviate.configure.vectors.text2VecOpenAI({
     sourceProperties: ["title"],
   })
 })
@@ -21,7 +21,7 @@ let collectionConfig = await collection.config.get();
 
 console.log(JSON.stringify(collectionConfig))
 
-assert.equal(collectionConfig.vectorizer.default.indexConfig.quantizer, undefined)
+assert.equal(collectionConfig.vectorizers.default.indexConfig.quantizer, undefined)
 }
 
 {
@@ -48,11 +48,11 @@ console.log(JSON.stringify(collectionConfig))
 
 // START ViewConfig
 
-console.log(collectionConfig.vectorizer['default'].indexConfig.quantizer)
+console.log(collectionConfig.vectorizers['default'].indexConfig.quantizer)
 // END ViewConfig
 
-assert.equal(collectionConfig.vectorizer.default.indexConfig.quantizer.type, "pq")
-assert.equal(collectionConfig.vectorizer.default.indexConfig.quantizer.trainingLimit, 50000)
+assert.equal(collectionConfig.vectorizers.default.indexConfig.quantizer.type, "pq")
+assert.equal(collectionConfig.vectorizers.default.indexConfig.quantizer.trainingLimit, 50000)
 }
 
 // Clean-up

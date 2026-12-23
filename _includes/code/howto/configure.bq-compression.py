@@ -66,6 +66,18 @@ client.collections.create(
 # =====  UPDATE SCHEMA =====
 # ==============================
 
+# Start from an uncompressed HNSW collection
+client.collections.delete("MyCollection")
+client.collections.create(
+    name="MyCollection",
+    vector_config=Configure.Vectors.text2vec_openai(
+        name="default",
+        vector_index_config=Configure.VectorIndex.hnsw(),
+    ),
+)
+config = client.collections.use("MyCollection").config.get()
+assert config.vector_config["default"].vector_index_config.quantizer is None
+
 # START UpdateSchema
 from weaviate.classes.config import Reconfigure
 
@@ -73,10 +85,8 @@ collection = client.collections.use("MyCollection")
 collection.config.update(
     vector_config=Reconfigure.Vectors.update(
         name="default",
-        vector_index_config=Reconfigure.VectorIndex.flat(
-            quantizer=Reconfigure.VectorIndex.Quantizer.bq(
-                rescore_limit=20,
-            ),
+        vector_index_config=Reconfigure.VectorIndex.hnsw(
+            quantizer=Reconfigure.VectorIndex.Quantizer.bq(),
         ),
     )
 )
