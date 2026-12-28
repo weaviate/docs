@@ -9,6 +9,7 @@ import Tabs from "@theme/Tabs";
 import TabItem from "@theme/TabItem";
 import FilteredTextBlock from "@site/src/components/Documentation/FilteredTextBlock";
 import PyCode from "!!raw-loader!/_includes/code/howto/manage-data.collections.py";
+import PyTokenizerUserDictCode from "!!raw-loader!/_includes/code/howto/manage-collections.tokenizer-user-dict.py";
 import TSCode from "!!raw-loader!/_includes/code/howto/manage-data.collections.ts";
 import JavaV6Code from "!!raw-loader!/_includes/code/java-v6/src/test/java/ManageCollectionsTest.java";
 import CSharpCode from "!!raw-loader!/_includes/code/csharp/ManageCollectionsTest.cs";
@@ -293,6 +294,70 @@ For the full list of supported tokenizers (including `kagome_ja`, `kagome_kr`, a
     />
   </TabItem>
 </Tabs>
+
+## Set a tokenizer user dictionary
+
+:::info Added in `v1.34.1`
+:::
+
+The Japanese (`kagome_ja`) and Korean (`kagome_kr`) tokenizers split text using a built-in dictionary. When it splits a term in an unhelpful way, add a [user dictionary](../config-refs/indexing/inverted-index.mdx#tokenizeruserdict) to the collection. Each entry maps a term (the source) to how it should be split into tokens (the target), with a space between tokens. The dictionary applies to every property in the collection that uses that tokenizer.
+
+For example, `kagome_ja` splits `東京スカイツリー` (Tokyo Skytree) into `東京`, `スカイ` and `ツリー`. A keyword search for `ツリー` ("tree") would then match it. The dictionary below keeps `スカイツリー` as one token:
+
+<Tabs className="code" groupId="languages">
+  <TabItem value="py" label="Python">
+    <FilteredTextBlock
+      text={PyTokenizerUserDictCode}
+      startMarker="# START CreateTokenizerUserDict"
+      endMarker="# END CreateTokenizerUserDict"
+      language="py"
+    />
+  </TabItem>
+</Tabs>
+
+Keep these points in mind:
+
+- **Query text uses the dictionary too.** That is why the example also has an entry for `スカイツリー` on its own. Without it, a search for `スカイツリー` would still be split into `スカイ` and `ツリー`, and would not match the indexed token. Add an entry for each form of a term that users search for.
+- **One dictionary per tokenizer.** A collection can have one user dictionary for `kagome_ja` and one for `kagome_kr`. Each source can appear only once in a dictionary.
+- **The tokenizer must be enabled.** `kagome_ja` and `kagome_kr` are disabled by default. Enable them with the `ENABLE_TOKENIZER_KAGOME_JA` and `ENABLE_TOKENIZER_KAGOME_KR` [environment variables](/deploy/configuration/env-vars/index.md).
+
+:::caution Use Weaviate `v1.38.8` or later with `kagome_ja`
+On Weaviate versions before `v1.38.8`, inserting or searching `kagome_ja` text in a collection that has a `kagome_ja` user dictionary can hang. `kagome_kr` is not affected.
+:::
+
+### Update a tokenizer user dictionary
+
+User dictionaries can be changed after the collection is created. An update replaces all of the collection's user dictionaries, so include every entry you want to keep. Pass an empty list to remove them.
+
+<Tabs className="code" groupId="languages">
+  <TabItem value="py" label="Python">
+    <FilteredTextBlock
+      text={PyTokenizerUserDictCode}
+      startMarker="# START UpdateTokenizerUserDict"
+      endMarker="# END UpdateTokenizerUserDict"
+      language="py"
+    />
+  </TabItem>
+</Tabs>
+
+:::caution Existing data is not re-tokenized
+A new dictionary only applies to objects written after the change. Objects that are already indexed keep their old tokens until you re-import them.
+:::
+
+To read a collection's user dictionaries, get the collection configuration:
+
+<Tabs className="code" groupId="languages">
+  <TabItem value="py" label="Python">
+    <FilteredTextBlock
+      text={PyTokenizerUserDictCode}
+      startMarker="# START ReadTokenizerUserDict"
+      endMarker="# END ReadTokenizerUserDict"
+      language="py"
+    />
+  </TabItem>
+</Tabs>
+
+The Python client supports tokenizer user dictionaries. Other client libraries don't have a dedicated option yet.
 
 ## Further resources
 
