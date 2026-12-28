@@ -7,7 +7,7 @@ image: og/docs/model-provider-integrations.jpg
 
 <!-- Note: for images, use https://docs.google.com/presentation/d/15opIcJuaIjEEcs_1Zm8B6pccox2p7_MHSjCnRv4dPfU/edit?usp=sharing -->
 
-[DigitalOcean's Serverless Inference](https://docs.digitalocean.com/products/inference/how-to/use-serverless-inference/) hosts a curated set of open-weight embedding and language models behind a single OpenAI-compatible API. Weaviate integrates with DigitalOcean's embedding and chat completions endpoints so you can vectorize, search, and generate over your data using DigitalOcean-hosted models directly from your Weaviate instance.
+[DigitalOcean's Serverless Inference](https://docs.digitalocean.com/products/inference/how-to/use-serverless-inference/) hosts a curated set of open-weight embedding, reranker and language models behind a single OpenAI-compatible API. Weaviate integrates with DigitalOcean's embedding, rerank and chat completions endpoints so you can vectorize, search, rerank, and generate over your data using DigitalOcean-hosted models directly from your Weaviate instance.
 
 :::note
 Looking to *host* Weaviate on DigitalOcean? See [DigitalOcean Managed Weaviate](/deploy/installation-guides/digitalocean).
@@ -35,16 +35,25 @@ DigitalOcean Serverless Inference exposes chat models (e.g. `llama-4-maverick`) 
 
 [DigitalOcean generative integration page](./generative.md)
 
+### Reranker models
+
+DigitalOcean Serverless Inference exposes reranker models (e.g. `bge-reranker-v2-m3`) over a `/v1/rerank` API at `https://inference.do-ai.run`.
+
+[Weaviate integrates with DigitalOcean's reranker models](./reranker.md) through the `reranker-digitalocean` module. Configure a collection to use a DigitalOcean reranker and Weaviate reorders the results of any search with it.
+
+[DigitalOcean reranker integration page](./reranker.md)
+
 ## Summary
 
-These integrations let you leverage DigitalOcean's hosted embedding and generative models from Weaviate without managing inference infrastructure yourself.
+These integrations let you leverage DigitalOcean's hosted embedding, generative and reranker models from Weaviate without managing inference infrastructure yourself.
 
 ## Get started
 
-Generate an API key in the [DigitalOcean Cloud console](https://cloud.digitalocean.com/) and supply it to Weaviate via the `DIGITALOCEAN_APIKEY` environment variable or the `X-Digitalocean-Api-Key` request header. The same key serves both integrations. Then see the integration pages:
+Generate an API key in the [DigitalOcean Cloud console](https://cloud.digitalocean.com/) and supply it to Weaviate via the `DIGITALOCEAN_APIKEY` environment variable or the `X-Digitalocean-Api-Key` request header. The same key serves all three integrations. Then see the integration pages:
 
 - [Text Embeddings](./embeddings.md)
 - [Generative AI](./generative.md)
+- [Reranker](./reranker.md)
 
 ## Questions and feedback
 

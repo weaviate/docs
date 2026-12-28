@@ -159,6 +159,39 @@ client.collections.create(
 # Clean up
 client.collections.delete("DemoCollection")
 
+# START RerankerDigitalOceanBasic
+from weaviate.classes.config import Configure
+
+client.collections.create(
+    "DemoCollection",
+    # highlight-start
+    reranker_config=Configure.Reranker.digitalocean()
+    # highlight-end
+    # Additional parameters not shown
+)
+# END RerankerDigitalOceanBasic
+
+# Clean up
+client.collections.delete("DemoCollection")
+
+# START RerankerDigitalOceanCustomModel
+from weaviate.classes.config import Configure
+
+client.collections.create(
+    "DemoCollection",
+    # highlight-start
+    reranker_config=Configure.Reranker.digitalocean(
+        model="bge-reranker-v2-m3",
+        # base_url="https://inference.do-ai.run",  # Optional; for providing a custom base URL
+    )
+    # highlight-end
+    # Additional parameters not shown
+)
+# END RerankerDigitalOceanCustomModel
+
+# Clean up
+client.collections.delete("DemoCollection")
+
 # START RerankerVoyageAI
 client.collections.create(
     "DemoCollection",

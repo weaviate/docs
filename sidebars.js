@@ -260,6 +260,7 @@ const sidebars = {
               items: [
                 "weaviate/model-providers/digitalocean/embeddings",
                 "weaviate/model-providers/digitalocean/generative",
+                "weaviate/model-providers/digitalocean/reranker",
               ],
             },
             {
