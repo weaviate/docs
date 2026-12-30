@@ -495,7 +495,7 @@ Cross-references like these are not supported:
 
 - Each tenant has a dedicated, high-performance vector index. Dedicated indexes mean faster query speeds. Instead of searching a shared index space, each tenant responds as if it was the only user on the cluster.
 - Each tenant's data is isolated on a dedicated shard. This means that deletes are fast and do not affect other tenants.
-- To scale out, add a new node to your cluster. Weaviate does not redistribute existing tenants, however Weaviate adds new tenants to the node with the least resource usage.
+- To scale out, add a new node to your cluster. Weaviate does not redistribute existing tenants. It assigns new tenants using candidate nodes ordered by free disk space (most free first), distributing tenants in a batch across those nodes.
 
 :::info Related pages
 - [How-to: Manage Data | Multi-tenancy operations](../manage-collections/multi-tenancy.mdx)
